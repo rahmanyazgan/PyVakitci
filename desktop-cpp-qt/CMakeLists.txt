@@ -5,6 +5,10 @@ project(PyVakitci VERSION 1.8 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
@@ -16,18 +20,18 @@ set(PROJECT_SOURCES
     src/main.cpp
     src/MainWindow.h
     src/MainWindow.cpp
-    src/VakitGorselleri.h
-    src/VakitGorselleri.cpp
-    src/HavaDurumu.h
-    src/HavaDurumu.cpp
-    src/Vakitler.h
-    src/Vakitler.cpp
+    src/PrayerVisuals.h
+    src/PrayerVisuals.cpp
+    src/Weather.h
+    src/Weather.cpp
+    src/PrayerTimes.h
+    src/PrayerTimes.cpp
     src/Calverter.h
     src/Calverter.cpp
-    src/DiyanetUlkeler.h
-    src/DiyanetUlkeler.cpp
-    src/Temalar.h
-    src/Temalar.cpp
+    src/DiyanetCountries.h
+    src/DiyanetCountries.cpp
+    src/Themes.h
+    src/Themes.cpp
     src/Clever.h
     src/Clever.cpp
     src/HttpClient.h

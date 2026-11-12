@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PyVakitci</string>
+    <string name="vakit_saati">নামাজের ঘড়ি</string>
+    <string name="hava_durumu">আবহাওয়া</string>
+    <string name="kible_pusulasi">কিবলা কম্পাস</string>
+    <string name="ayarlar">সেটিংস</string>
+    <string name="ses_ayarlari">শব্দ সেটিংস</string>
+    <string name="imsak">ফজর</string>
+    <string name="gunes">সূর্যোদয়</string>
+    <string name="ogle">যোহর</string>
+    <string name="ikindi">আসর</string>
+    <string name="aksam">মাগরিব</string>
+    <string name="yatsi">ইশা</string>
+    <string name="kaynak_diyanet">উৎস: diyanet.gov.tr</string>
+</resources>

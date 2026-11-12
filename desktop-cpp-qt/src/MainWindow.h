@@ -21,9 +21,9 @@
 #include <QCloseEvent>
 #include <QKeyEvent>
 
-#include "VakitGorselleri.h"
-#include "HavaDurumu.h"
-#include "Vakitler.h"
+#include "PrayerVisuals.h"
+#include "Weather.h"
+#include "PrayerTimes.h"
 #include "Calverter.h"
 
 class MainWindow : public QMainWindow {

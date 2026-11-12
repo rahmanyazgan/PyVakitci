@@ -1,14 +1,22 @@
 <RCC>
     <qresource prefix="/">
-        <file>resimler/ayarlar.png</file>
-        <file>resimler/android.png</file>
-        <file>resimler/ios.png</file>
-        <file>resimler/cami.png</file>
-        <file>resimler/cami.ico</file>
-        <file>resimler/cikis.png</file>
-        <file>resimler/linkler.png</file>
-        <file>resimler/ses_dosyalari.png</file>
-        <file>resimler/world.png</file>
+        <file alias="images/ayarlar.png">images/ayarlar.png</file>
+        <file alias="images/android.png">images/android.png</file>
+        <file alias="images/ios.png">images/ios.png</file>
+        <file alias="images/cami.png">images/cami.png</file>
+        <file alias="images/cami.ico">images/cami.ico</file>
+        <file alias="images/cikis.png">images/cikis.png</file>
+        <file alias="images/linkler.png">images/linkler.png</file>
+        <file alias="images/audio.png">images/audio.png</file>
+        <file alias="images/world.png">images/world.png</file>
+        <file alias="resimler/ayarlar.png">images/ayarlar.png</file>
+        <file alias="resimler/android.png">images/android.png</file>
+        <file alias="resimler/ios.png">images/ios.png</file>
+        <file alias="resimler/cami.png">images/cami.png</file>
+        <file alias="resimler/cami.ico">images/cami.ico</file>
+        <file alias="resimler/cikis.png">images/cikis.png</file>
+        <file alias="resimler/linkler.png">images/linkler.png</file>
+        <file alias="resimler/ses_dosyalari.png">images/audio.png</file>
+        <file alias="resimler/world.png">images/world.png</file>
     </qresource>
 </RCC>
-

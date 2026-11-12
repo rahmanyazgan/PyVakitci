@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PyVakitci</string>
+    <string name="vakit_saati">Reloj de Oración</string>
+    <string name="hava_durumu">Clima</string>
+    <string name="kible_pusulasi">Brújula Alquibla</string>
+    <string name="ayarlar">Ajustes</string>
+    <string name="ses_ayarlari">Ajustes de Sonido</string>
+    <string name="imsak">Fajr</string>
+    <string name="gunes">Amanecer</string>
+    <string name="ogle">Dhuhr</string>
+    <string name="ikindi">Asr</string>
+    <string name="aksam">Maghrib</string>
+    <string name="yatsi">Isha</string>
+    <string name="kaynak_diyanet">Fuente: diyanet.gov.tr</string>
+</resources>

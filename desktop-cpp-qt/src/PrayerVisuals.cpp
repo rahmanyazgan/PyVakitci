@@ -1,4 +1,4 @@
-#include "VakitGorselleri.h"
+#include "PrayerVisuals.h"
 #include "Localization.h"
 #include <QPainter>
 #include <QPainterPath>

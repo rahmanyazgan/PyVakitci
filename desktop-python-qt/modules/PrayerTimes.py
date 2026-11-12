@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 
-# Hazırlayan : Rahman Yazgan (rahmanyazgan@gmail.com)
-# Lisans : GPL v.3
+# Author: Rahman Yazgan (rahmanyazgan@gmail.com)
+# License: GPL v.3
 
 import datetime, re, requests, sqlite3, threading
 from PyQt5 import QtGui, QtCore, QtWidgets
 from bs4 import BeautifulSoup
 
-from moduller.SiteyeBaglan import SiteyeBaglan
-from moduller.DiyanetUlkeler import DiyanetUlkeler
+from modules.NetworkClient import NetworkClient, SiteyeBaglan
+from modules.DiyanetCountries import DiyanetCountries, DiyanetUlkeler
 
 class Vakitler(threading.Thread):
     baglantiSorunu = None
@@ -218,4 +218,7 @@ class Vakitler(threading.Thread):
                 else:
                     Vakitler.baglantiSorunu = True
         except Exception as e:
-            print("Vakitler kaydedilirken hata:", e)
+            print("Error while saving prayer times:", e)
+
+# Backward compatibility alias
+PrayerTimes = Vakitler

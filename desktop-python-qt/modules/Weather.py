@@ -5,7 +5,7 @@ import math
 import urllib.parse
 import urllib.request
 from PyQt5 import QtCore, QtGui, QtWidgets
-from moduller.Localization import tr, day_name, weather_description
+from modules.Localization import tr, day_name, weather_description
 
 WMO_DURUMLAR = {
     0: ("Açık", "gunesli"),
@@ -527,3 +527,7 @@ class HavaDurumuWidget(QtWidgets.QWidget):
                 QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter,
                 f"{g['max']}° / {g['min']}°",
             )
+
+# Backward compatibility alias
+WeatherWidget = HavaDurumuWidget
+

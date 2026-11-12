@@ -10,28 +10,33 @@ TEMPLATE = app
 SOURCES += \
     src/main.cpp \
     src/MainWindow.cpp \
-    src/VakitGorselleri.cpp \
-    src/HavaDurumu.cpp \
-    src/Vakitler.cpp \
+    src/PrayerVisuals.cpp \
+    src/Weather.cpp \
+    src/PrayerTimes.cpp \
     src/Calverter.cpp \
-    src/DiyanetUlkeler.cpp \
-    src/Temalar.cpp \
-    src/Clever.cpp
+    src/DiyanetCountries.cpp \
+    src/Themes.cpp \
+    src/Clever.cpp \
+    src/HttpClient.cpp \
+    src/Dialogs.cpp \
+    src/Localization.cpp
 
 HEADERS += \
     src/MainWindow.h \
-    src/VakitGorselleri.h \
-    src/HavaDurumu.h \
-    src/Vakitler.h \
+    src/PrayerVisuals.h \
+    src/Weather.h \
+    src/PrayerTimes.h \
     src/Calverter.h \
-    src/DiyanetUlkeler.h \
-    src/Temalar.h \
-    src/Clever.h
+    src/DiyanetCountries.h \
+    src/Themes.h \
+    src/Clever.h \
+    src/HttpClient.h \
+    src/Dialogs.h \
+    src/Localization.h
 
 RESOURCES += \
     resources/resources.qrc
 
 RC_ICONS = resources/cami.ico
 
-win32: LIBS += -luser32
-
+win32: LIBS += -luser32 -lwininet

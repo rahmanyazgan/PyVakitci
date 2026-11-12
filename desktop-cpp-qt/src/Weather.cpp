@@ -1,4 +1,4 @@
-#include "HavaDurumu.h"
+#include "Weather.h"
 #include "HttpClient.h"
 #include "Localization.h"
 #include <QPainter>

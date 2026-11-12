@@ -1,6 +1,6 @@
 #include "MainWindow.h"
-#include "Temalar.h"
-#include "DiyanetUlkeler.h"
+#include "Themes.h"
+#include "DiyanetCountries.h"
 #include "HttpClient.h"
 #include "Dialogs.h"
 #include "Clever.h"
@@ -36,17 +36,19 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setFont(mainFont);
     m_windowFlags = windowFlags();
 
-    // Uygulama dizini ve ses dosyaları konumu
+    // Application directory and audio/sounds location
     m_programinKonumu = QCoreApplication::applicationDirPath().replace("\\", "/");
-    if (!QFile::exists(m_programinKonumu + "/ses_dosyalari")) {
+    QString soundsSub = QFile::exists(m_programinKonumu + "/sounds") ? "/sounds" : "/ses_dosyalari";
+    if (!QFile::exists(m_programinKonumu + soundsSub)) {
         QDir upDir(m_programinKonumu);
-        if (upDir.cdUp() && QFile::exists(upDir.absolutePath() + "/desktop-python-qt/ses_dosyalari")) {
+        if (upDir.cdUp() && (QFile::exists(upDir.absolutePath() + "/desktop-python-qt/sounds") || QFile::exists(upDir.absolutePath() + "/desktop-python-qt/ses_dosyalari"))) {
             m_programinKonumu = upDir.absolutePath().replace("\\", "/") + "/desktop-python-qt";
-        } else if (QFile::exists("C:/Users/Rahman/source/apps/PyVakitci/desktop-python-qt/ses_dosyalari")) {
-            m_programinKonumu = "C:/Users/Rahman/source/apps/PyVakitci/desktop-python-qt";
+        } else if (QFile::exists("C:/Users/Rahman/source/apps/pyvaktici/desktop-python-qt/sounds") || QFile::exists("C:/Users/Rahman/source/apps/pyvaktici/desktop-python-qt/ses_dosyalari")) {
+            m_programinKonumu = "C:/Users/Rahman/source/apps/pyvaktici/desktop-python-qt";
         }
     }
-    m_sesDosyalariKonum = m_programinKonumu + "/ses_dosyalari/";
+    soundsSub = QFile::exists(m_programinKonumu + "/sounds") ? "/sounds/" : "/ses_dosyalari/";
+    m_sesDosyalariKonum = m_programinKonumu + soundsSub;
 
     m_ayarlarKonum = QDir::homePath().replace("\\", "/") + "/.PyVakitci-1.8";
     QDir().mkpath(m_ayarlarKonum);
@@ -1139,7 +1141,9 @@ void MainWindow::varsayilanAyarlar() {
     if (QFile::exists(m_ayarDosyasi)) QFile::remove(m_ayarDosyasi);
     if (QFile::exists(m_veritabaniDosyasi)) QFile::remove(m_veritabaniDosyasi);
 
-    QString ontanimli = m_programinKonumu + "/ontanimli_ayarlar.ini";
+    QString ontanimli = QFile::exists(m_programinKonumu + "/default_settings.ini")
+        ? (m_programinKonumu + "/default_settings.ini")
+        : (m_programinKonumu + "/ontanimli_ayarlar.ini");
     if (QFile::exists(ontanimli)) {
         QFile::copy(ontanimli, m_ayarDosyasi);
     }

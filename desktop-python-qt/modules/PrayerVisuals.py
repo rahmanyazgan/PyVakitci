@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import math
 from PyQt5 import QtCore, QtGui, QtWidgets
-from moduller.Localization import tr
+from modules.Localization import tr
 
 def get_vakit_upper(vakit_key):
     k = str(vakit_key).lower().strip()
@@ -571,3 +571,7 @@ class GokyuzuWidget(QtWidgets.QWidget):
                 p.setPen(QtCore.Qt.NoPen)
                 p.setBrush(QtGui.QColor(251, 191, 36))
                 p.drawEllipse(QtCore.QPointF(kx + cardW / 2.0, ky + 70), 3.0, 3.0)
+
+# Backward compatibility aliases
+PrayerClockWidget = VakitSaatiWidget
+SkyWidget = GokyuzuWidget

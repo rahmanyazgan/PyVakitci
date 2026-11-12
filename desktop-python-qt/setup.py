@@ -1,15 +1,18 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-import sys
+# Author: Rahman Yazgan (rahmanyazgan@gmail.com)
+# License: GPL v.3
+
+import os, sys
 from cx_Freeze import setup, Executable
 
-includes = ["atexit","PyQt5"]
+includes = ["atexit", "PyQt5"]
 
-includefiles = ["GPLv3_EN.html",
-                "GPLv3_TR.html",
-                "ontanimli_ayarlar.ini",
-                "ses_dosyalari"]
+includefiles = []
+for f in ["GPLv3_EN.html", "GPLv3_TR.html", "default_settings.ini", "ontanimli_ayarlar.ini", "sounds", "ses_dosyalari"]:
+    if os.path.exists(f):
+        includefiles.append(f)
 
 excludes = [
     "tkinter",
@@ -27,26 +30,28 @@ excludes = [
     "js",
     "win_inet_pton",
 ]
-packages = []
+packages = ["modules"]
 path = []
 
 base = None
 if sys.platform == "win32":
     base = "gui"
 
+icon_path = "images/cami.ico" if os.path.exists("images/cami.ico") else "resimler/cami.ico"
+
 exe = Executable(
-    script = "Program.py",
+    script = "main.py",
     base = base,
     target_name = "PyVakitci.exe",
-    icon = "resimler/cami.ico",
-    )
+    icon = icon_path,
+)
 
 setup(
     author = "Rahman Yazgan",
     author_email = 'rahmanyazgan@gmail.com',
     name = "PyVakitci",
     version = "1.8",
-    description = "Diyanet verilerine göre tüm ülkeler için namaz vakitlerini gösterir. Ezan ve ezan duasını okur.",
+    description = "Displays prayer times according to Diyanet data for all countries. Plays adhan and prayer audio.",
     options = {"build_exe": {"includes": includes,
                              "include_files": includefiles,
                              "excludes": excludes,
@@ -57,4 +62,4 @@ setup(
                              }
                },
     executables = [exe]
-    )
+)

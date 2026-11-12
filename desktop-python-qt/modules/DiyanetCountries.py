@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 
-# Hazırlayan : Rahman Yazgan (rahmanyazgan@gmail.com)
-# Lisans : GPL v.3
+# Author: Rahman Yazgan (rahmanyazgan@gmail.com)
+# License: GPL v.3
 
-class DiyanetUlkeler:
+class DiyanetCountries:
+    """Diyanet country and Turkish city mappings for prayer times API."""
     BASE_URL = "https://namazvakitleri.diyanet.gov.tr"
     
     REQUEST_URL = BASE_URL + "/tr-TR/home/GetRegList?"
@@ -12,7 +13,7 @@ class DiyanetUlkeler:
 
     PRAYER_URL_STATE = "ChangeType=state&CountryId=[COUNTRY_ID]&StateId=[STATE_ID]"
     
-    ulkeler = {"ABD": 33, "AFGANISTAN": 166, "ALMANYA": 13, "ANDORRA": 17, "ANGOLA": 140, "ANGUILLA": 125, "ANTIGUA VE BARBUDA": 90, "ARJANTIN": 199,
+    countries = {"ABD": 33, "AFGANISTAN": 166, "ALMANYA": 13, "ANDORRA": 17, "ANGOLA": 140, "ANGUILLA": 125, "ANTIGUA VE BARBUDA": 90, "ARJANTIN": 199,
                "ARNAVUTLUK": 25, "ARUBA": 153, "ASCENSION": 213, "ATLANTİK OKYANUSU": 1216, "AVUSTRALYA": 59, "AVUSTURYA": 35, "AZERBAYCAN": 5,
                "BAHAMALAR": 54, "BAHREYN": 132, "BANGLADES": 177, "BARBADOS": 188, "BELARUS": 208, "BELCIKA": 11, "BELIZE": 182, "BENIN": 181,
                "BERMUDA": 51, "BIRLESIK ARAP EMIRLIGI": 93, "BOLIVYA": 83, "BOSNA HERSEK": 9, "BOTSVANA": 167, "BREZILYA": 146, "BRUNEI": 97,
@@ -40,9 +41,11 @@ class DiyanetUlkeler:
                "TURKMENISTAN": 159, "UGANDA": 75, "UKRAYNA": 40, "UKRAYNA-KIRIM": 29, "UMMAN": 173, "URDUN": 192, "URUGUAY": 201, "VANUATU": 56,
                "VATIKAN": 10, "VENEZUELA": 186, "VIETNAM": 135, "YEMEN": 148, "YENI KALEDONYA": 115, "YENI ZELANDA": 193, "YESIL BURUN": 144,
                "YUNANISTAN": 22, "ZAMBIYA": 158, "ZIMBABVE": 216}
+    
+    ulkeler = countries
 
-    # Turkiye icin sehirler
-    sehirler = {"ADANA": 500, "ADIYAMAN": 501, "AFYONKARAHİSAR": 502, "AĞRI": 503, "AKSARAY": 504, "AMASYA": 505, "ANKARA": 506, "ANTALYA": 507, 
+    # Cities for Turkey
+    cities = {"ADANA": 500, "ADIYAMAN": 501, "AFYONKARAHİSAR": 502, "AĞRI": 503, "AKSARAY": 504, "AMASYA": 505, "ANKARA": 506, "ANTALYA": 507, 
                 "ARDAHAN": 508, "ARTVİN": 509, "AYDIN": 510, "BALIKESİR": 511, "BARTIN": 512, "BATMAN": 513, "BAYBURT": 514, "BİLECİK": 515, 
                 "BİNGÖL": 516, "BİTLİS": 517, "BOLU": 518, "BURDUR": 519, "BURSA": 520, "ÇANAKKALE": 521, "ÇANKIRI": 522, "ÇORUM": 523, 
                 "DENİZLİ": 524, "DİYARBAKIR": 525, "DÜZCE": 526, "EDİRNE": 527, "ELAZIĞ": 528, "ERZİNCAN": 529, "ERZURUM": 530, 
@@ -53,4 +56,10 @@ class DiyanetUlkeler:
                 "NEVŞEHİR": 560, "NİĞDE": 561, "ORDU": 562, "OSMANİYE": 563, "RİZE": 564, "SAKARYA": 565, "SAMSUN": 566, "ŞANLIURFA": 567, 
                 "SİİRT": 568, "SİNOP": 569, "ŞIRNAK": 570, "SİVAS": 571, "TEKİRDAĞ": 572, "TOKAT": 573, "TRABZON": 574, "TUNCELİ": 575, 
                 "UŞAK": 576, "VAN": 577, "YALOVA": 578, "YOZGAT": 579, "ZONGULDAK": 580 }
+
+    sehirler = cities
+
+# Backward compatibility alias
+DiyanetUlkeler = DiyanetCountries
+
 

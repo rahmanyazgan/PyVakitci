@@ -1,6 +1,6 @@
-#include "Vakitler.h"
+#include "PrayerTimes.h"
 #include "HttpClient.h"
-#include "DiyanetUlkeler.h"
+#include "DiyanetCountries.h"
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QFile>

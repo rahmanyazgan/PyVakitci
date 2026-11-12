@@ -1,79 +1,9 @@
-#include "Temalar.h"
+# -*- coding: utf-8 -*-
 
-QStringList Temalar::getTemaAnahtarlari() {
-    return {"varsayilan", "koyu", "zumrut", "gece_mavisi", "kehribar"};
-}
-
-QString Temalar::getOrtakQss() {
-    return R"(
-    QLabel#modern_ulke_label {
-        font-size: 10px;
-    }
-    QLabel#modern_sehir_label {
-        font-size: 15px;
-        font-weight: bold;
-    }
-    QLabel#modern_saat_label {
-        font-size: 12px;
-        font-weight: bold;
-    }
-    QLabel#modern_miladi_label {
-        font-size: 11px;
-    }
-    QLabel#modern_hicri_label {
-        font-size: 11px;
-    }
-    QLabel#modern_dini_gun_label {
-        font-size: 11px;
-        font-weight: bold;
-    }
-    QLabel#modern_vakit_durum_label {
-        font-size: 13px;
-        font-weight: bold;
-    }
-    QLabel#modern_kalan_baslik_label {
-        font-size: 11px;
-    }
-    QLabel#modern_kalan_sure_label {
-        font-size: 20px;
-        font-weight: bold;
-    }
-    QLabel[vakitAd="true"] {
-        font-size: 13px;
-    }
-    QLabel[vakitSaat="true"] {
-        font-size: 14px;
-        font-weight: bold;
-    }
-    QLabel[vakitBadge="true"] {
-        font-size: 10px;
-        font-weight: bold;
-    }
-    QPushButton[ayarAltSekme="true"] {
-        font-size: 11px;
-        font-weight: bold;
-        border-radius: 6px;
-        padding: 4px 8px;
-        border: 1px solid rgba(148, 163, 184, 90);
-    }
-    QPushButton[ayarAltSekme="true"]:checked {
-        background-color: #2563eb;
-        color: #ffffff;
-        border: 1px solid #1d4ed8;
-    }
-    QGroupBox#ayarlar_groupBox, QGroupBox#bolgesel_ayarlar_groupBox {
-        margin-top: 0px;
-    }
-)";
-}
-
-const QMap<QString, TemaVeri>& Temalar::getTemalar() {
-    static QMap<QString, TemaVeri> temalar;
-    if (!temalar.isEmpty()) return temalar;
-
-    temalar["varsayilan"] = {
-        "Varsayılan (Açık)",
-        R"(
+TEMALAR = {
+    "varsayilan": {
+        "ad": "Varsayılan (Açık)",
+        "qss": """
             QTabWidget::tab-bar {
                 alignment: center;
             }
@@ -205,12 +135,11 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
-    };
-
-    temalar["koyu"] = {
-        "Modern Koyu (Dark)",
-        R"(
+        """
+    },
+    "koyu": {
+        "ad": "Modern Koyu (Dark)",
+        "qss": """
             QMainWindow, QWidget#centralwidget {
                 background-color: #1e1e24;
                 color: #f3f4f6;
@@ -484,12 +413,11 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
-    };
-
-    temalar["zumrut"] = {
-        "Zümrüt Yeşili (İslamî)",
-        R"(
+        """
+    },
+    "zumrut": {
+        "ad": "Zümrüt Yeşili (İslamî)",
+        "qss": """
             QMainWindow, QWidget#centralwidget {
                 background-color: #0b1d17;
                 color: #e6f4ea;
@@ -763,12 +691,11 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
-    };
-
-    temalar["gece_mavisi"] = {
-        "Gece Mavisi (Navy)",
-        R"(
+        """
+    },
+    "gece_mavisi": {
+        "ad": "Gece Mavisi (Navy)",
+        "qss": """
             QMainWindow, QWidget#centralwidget {
                 background-color: #0d1527;
                 color: #f0f4f8;
@@ -1042,12 +969,11 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
-    };
-
-    temalar["kehribar"] = {
-        "Sıcak Kehribar (Amber)",
-        R"(
+        """
+    },
+    "kehribar": {
+        "ad": "Sıcak Kehribar (Amber)",
+        "qss": """
             QMainWindow, QWidget#centralwidget {
                 background-color: #211a16;
                 color: #fef3c7;
@@ -1321,16 +1247,75 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
-    };
-
-    return temalar;
-}
-
-QString Temalar::getTemaQss(const QString& temaKey) {
-    const auto& t = getTemalar();
-    if (t.contains(temaKey)) {
-        return t[temaKey].qss;
+        """
     }
-    return t["varsayilan"].qss;
 }
+
+MODERN_ORTAK_QSS = """
+    QLabel#modern_ulke_label {
+        font-size: 10px;
+    }
+    QLabel#modern_sehir_label {
+        font-size: 15px;
+        font-weight: bold;
+    }
+    QLabel#modern_saat_label {
+        font-size: 12px;
+        font-weight: bold;
+    }
+    QLabel#modern_miladi_label {
+        font-size: 11px;
+    }
+    QLabel#modern_hicri_label {
+        font-size: 11px;
+    }
+    QLabel#modern_dini_gun_label {
+        font-size: 11px;
+        font-weight: bold;
+    }
+    QLabel#modern_vakit_durum_label {
+        font-size: 13px;
+        font-weight: bold;
+    }
+    QLabel#modern_kalan_baslik_label {
+        font-size: 11px;
+    }
+    QLabel#modern_kalan_sure_label {
+        font-size: 20px;
+        font-weight: bold;
+    }
+    QLabel[vakitAd="true"] {
+        font-size: 13px;
+    }
+    QLabel[vakitSaat="true"] {
+        font-size: 14px;
+        font-weight: bold;
+    }
+    QLabel[vakitBadge="true"] {
+        font-size: 10px;
+        font-weight: bold;
+    }
+    QPushButton[ayarAltSekme="true"] {
+        font-size: 11px;
+        font-weight: bold;
+        border-radius: 6px;
+        padding: 4px 8px;
+        border: 1px solid rgba(148, 163, 184, 90);
+    }
+    QPushButton[ayarAltSekme="true"]:checked {
+        background-color: #2563eb;
+        color: #ffffff;
+        border: 1px solid #1d4ed8;
+    }
+    QGroupBox#ayarlar_groupBox, QGroupBox#bolgesel_ayarlar_groupBox {
+        margin-top: 0px;
+    }
+"""
+
+for _tema in TEMALAR.values():
+    _tema["qss"] = _tema["qss"] + "\n" + MODERN_ORTAK_QSS
+
+
+# Backward compatibility alias
+THEMES = TEMALAR
+

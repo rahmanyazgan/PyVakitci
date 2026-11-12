@@ -13,22 +13,22 @@ from win32con import VK_MEDIA_PLAY_PAUSE, KEYEVENTF_EXTENDEDKEY
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5 import QtMultimedia, QtNetwork
    
-from moduller.DiyanetUlkeler import DiyanetUlkeler
-from moduller.SehirleriAl import SehirleriAl
-from moduller.IlceleriAl import IlceleriAl
+from modules.DiyanetCountries import DiyanetCountries, DiyanetUlkeler
+from modules.GetCities import GetCities, SehirleriAl
+from modules.GetDistricts import GetDistricts, IlceleriAl
 
-from moduller.SiteyeBaglan import SiteyeBaglan
-from moduller.Vakitler import Vakitler
+from modules.NetworkClient import NetworkClient, SiteyeBaglan
+from modules.PrayerTimes import PrayerTimes, Vakitler
 
-from moduller.Calverter import Calverter
-from moduller.Clever import Clever
+from modules.Calverter import Calverter
+from modules.Clever import Clever
 
-from moduller.AylikVakitler import AylikVakitler
-from moduller.HavaDurumu import HavaDurumuWidget
-from moduller.Temalar import TEMALAR
-from moduller.Ui_PyVakitci import Ui_MainWindow
-from moduller.VakitGorselleri import VakitSaatiWidget, GokyuzuWidget
-from moduller.Localization import (
+from modules.MonthlyPrayerTimes import MonthlyPrayerTimes, AylikVakitler
+from modules.Weather import WeatherWidget, HavaDurumuWidget
+from modules.Themes import THEMES, TEMALAR
+from modules.Ui_PyVakitci import Ui_MainWindow
+from modules.PrayerVisuals import PrayerClockWidget, SkyWidget, VakitSaatiWidget, GokyuzuWidget
+from modules.Localization import (
     set_language, get_language, tr, get_license_file, detect_system_language,
     LANGUAGES, format_current_prayer, format_remaining_time, format_remaining_short
 )
@@ -87,7 +87,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             self.programinKonumu = os.path.dirname(sys.executable).replace(os.sep, "/")
         else:
             self.programinKonumu = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace(os.sep, "/")
-        self.sesDosyalariKonum = self.programinKonumu + "/ses_dosyalari/"
+        sounds_dir = self.programinKonumu + "/sounds/" if os.path.exists(self.programinKonumu + "/sounds") else self.programinKonumu + "/ses_dosyalari/"
+        self.sesDosyalariKonum = sounds_dir
         self.tempPath = QtCore.QDir.tempPath()
         self.ayarlarKonum = QtCore.QDir.homePath() + "/.PyVakitci-" + str(self.version)
         self.ayarDosyasi = self.ayarlarKonum + "/ayarlar.ini"
@@ -97,7 +98,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         SehirleriAl.ayarDosyasi = self.ayarDosyasi
         IlceleriAl.ayarDosyasi = self.ayarDosyasi
        
-        self.ontanimliAyarDosyasi = self.programinKonumu + "/ontanimli_ayarlar.ini"
+        default_ini = self.programinKonumu + "/default_settings.ini" if os.path.exists(self.programinKonumu + "/default_settings.ini") else self.programinKonumu + "/ontanimli_ayarlar.ini"
+        self.ontanimliAyarDosyasi = default_ini
        
         self.settings = QtCore.QSettings(self.ayarDosyasi, QtCore.QSettings.IniFormat)
         self.settingsVarsayilan = QtCore.QSettings(self.ontanimliAyarDosyasi, QtCore.QSettings.IniFormat)
@@ -288,8 +290,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         PyVakitci.veritabaniDosyasi = str(self.calismaDizini + "/diyanet.db")
        
     def varsayilanAyarlariKopyala(self):
-        kaynakAyarDosyasi = self.programinKonumu + "/ontanimli_ayarlar.ini"
-        self.ontanimliAyarDosyasiYeni = self.tempPath + "/ontanimli_ayarlar.ini"
+        kaynakAyarDosyasi = self.programinKonumu + "/default_settings.ini" if os.path.exists(self.programinKonumu + "/default_settings.ini") else self.programinKonumu + "/ontanimli_ayarlar.ini"
+        self.ontanimliAyarDosyasiYeni = self.tempPath + "/default_settings.ini"
        
         if QtCore.QFile.exists(QtCore.QFile(kaynakAyarDosyasi)):
             shutil.copy(kaynakAyarDosyasi, self.ontanimliAyarDosyasiYeni)
@@ -2306,8 +2308,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             self.saatiGuncelle()
 
     def hakkindaDialog(self):
-        from moduller.Hakkinda import Hakkinda
-        dialog = Hakkinda()
+        from modules.About import About, Hakkinda
+        dialog = About(self)
         dialog.exec_()
 
     def closeEvent(self, event):
