@@ -454,18 +454,11 @@ void MainWindow::setupAyarlarTab() {
     m_chkBesmele->setFont(ayarFont);
     m_chkBesmele->setObjectName("besmele_ile_basla_checkBox");
 
-    m_chkSpotify = new QCheckBox("Spotifyı duraklat", m_genelAyarlarBox);
-    m_chkSpotify->setGeometry(10, 156, 137, 22);
-    m_chkSpotify->setFont(ayarFont);
-    m_chkSpotify->setToolTip("Spotify'da çalan şarkıyı duraklat.");
-    m_chkSpotify->setObjectName("stopify_duraklat_checkBox");
-
-    m_chkWinamp = new QCheckBox("Winampı duraklat", m_genelAyarlarBox);
-    m_chkWinamp->setGeometry(153, 156, 141, 22);
-    m_chkWinamp->setFont(ayarFont);
-    m_chkWinamp->setToolTip("Winamp'ta çalan şarkıyı duraklat.");
-    m_chkWinamp->setObjectName("winamp_duraklat_checkBox");
-    connect(m_chkWinamp, &QCheckBox::stateChanged, this, &MainWindow::winampVarMi);
+    m_chkMedyaDuraklat = new QCheckBox("Çalan medyayı duraklat", m_genelAyarlarBox);
+    m_chkMedyaDuraklat->setGeometry(10, 156, 285, 22);
+    m_chkMedyaDuraklat->setFont(ayarFont);
+    m_chkMedyaDuraklat->setToolTip(Localization::tr("medya_duraklat"));
+    m_chkMedyaDuraklat->setObjectName("medya_duraklat_checkBox");
 
     m_chkErkenUyari = new QCheckBox("Vakit girmeden önce uyar (dk) :", m_genelAyarlarBox);
     m_chkErkenUyari->setGeometry(10, 180, 225, 22);
@@ -715,7 +708,20 @@ void MainWindow::setupLinklerTab() {
         lbl->setObjectName(info.objName);
         lbl->setGeometry(15, info.y, info.w, 23);
         lbl->setFont(QFont("Arial", 11));
-        lbl->setOpenExternalLinks(true);
+        if (info.objName == "site_11_label") {
+            lbl->setOpenExternalLinks(false);
+            connect(lbl, &QLabel::linkActivated, this, [](const QString&) {
+                QString anaUrl = "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=153";
+                bool ok = false;
+                QByteArray body = HttpClient::get(anaUrl, 3000, &ok);
+                QString hedef = (ok && !body.isEmpty())
+                    ? anaUrl
+                    : QString("https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil=%1").arg(QDate::currentDate().year());
+                QDesktopServices::openUrl(QUrl(hedef));
+            });
+        } else {
+            lbl->setOpenExternalLinks(true);
+        }
         QString html = QString(
             "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n"
             "<html><head><meta name=\"qrichtext\" content=\"1\" /><style type=\"text/css\">\n"
@@ -785,10 +791,10 @@ void MainWindow::setupMenuBar() {
 
     struct ArayuzSecenek { QString key; QString text; };
     QVector<ArayuzSecenek> modlar = {
-        {"saat", "⏱️ Vakit Saati (Kadran & Canlı)"},
-        {"gokyuzu", "🌙 Dinamik Gökyüzü & Hilal"},
+        {"saat", "⏱️ Vakit Saati"},
+        {"gokyuzu", "🌙 Dinamik Gökyüzü"},
         {"kartlar", "📋 Modern Kartlar"},
-        {"klasik", "🏛️ Klasik Görünüm"}
+        {"klasik", "🏛️ Klasik"}
     };
 
     for (const auto& m : modlar) {
@@ -863,12 +869,12 @@ void MainWindow::setupMenuBar() {
 }
 
 void MainWindow::setupTray() {
-    m_actVakitleriGoster = new QAction(QIcon(":/resimler/cami.png"), "Vakitleri Göster", this);
+    m_actVakitleriGoster = new QAction(QIcon(":/resimler/cami.ico"), "Vakitleri Göster", this);
     m_actVakitleriGoster->setFont(QFont("Arial", 11));
     m_actVakitleriGoster->setIconVisibleInMenu(true);
     connect(m_actVakitleriGoster, &QAction::triggered, this, &MainWindow::vakitleriGoster);
 
-    m_trayIcon = new QSystemTrayIcon(QIcon(":/resimler/cami.png"), this);
+    m_trayIcon = new QSystemTrayIcon(QIcon(":/resimler/cami.ico"), this);
     QMenu* trayMenu = new QMenu(this);
     trayMenu->addAction(m_actVakitleriGoster);
     trayMenu->addAction(m_actCikis);
@@ -1087,8 +1093,7 @@ void MainWindow::ayarlariUygula() {
     m_chkOtoGuncelle->setChecked(ayarInt(m_settings->value("Ayarlar/otomatik_guncelle"), 2) == 2);
     m_chkHerZamanUstte->setChecked(ayarInt(m_settings->value("Ayarlar/her_zaman_ustte"), 0) == 2);
     m_chkBesmele->setChecked(ayarInt(m_settings->value("Ayarlar/besmele_ile_basla"), 0) == 2);
-    m_chkWinamp->setChecked(ayarInt(m_settings->value("Ayarlar/winamp_duraklat"), 0) == 2);
-    m_chkSpotify->setChecked(ayarInt(m_settings->value("Ayarlar/stopify_duraklat"), 0) == 2);
+    m_chkMedyaDuraklat->setChecked(ayarInt(m_settings->value("Ayarlar/medya_duraklat"), 0) == 2);
 
     m_sesChecks["sabah"]->setChecked(ayarInt(m_settings->value("Ayarlar/sabah_ezani_oku"), 2) == 2);
     m_sesChecks["ogle"]->setChecked(ayarInt(m_settings->value("Ayarlar/ogle_ezani_oku"), 2) == 2);
@@ -1167,8 +1172,7 @@ void MainWindow::ayarlariKaydet() {
     m_settings->setValue("Ayarlar/otomatik_guncelle", static_cast<int>(m_chkOtoGuncelle->checkState()));
     m_settings->setValue("Ayarlar/her_zaman_ustte", static_cast<int>(m_chkHerZamanUstte->checkState()));
     m_settings->setValue("Ayarlar/besmele_ile_basla", static_cast<int>(m_chkBesmele->checkState()));
-    m_settings->setValue("Ayarlar/winamp_duraklat", static_cast<int>(m_chkWinamp->checkState()));
-    m_settings->setValue("Ayarlar/stopify_duraklat", static_cast<int>(m_chkSpotify->checkState()));
+    m_settings->setValue("Ayarlar/medya_duraklat", static_cast<int>(m_chkMedyaDuraklat->checkState()));
     m_settings->setValue("Ayarlar/sabah_ezani_oku", static_cast<int>(m_sesChecks["sabah"]->checkState()));
     m_settings->setValue("Ayarlar/ogle_ezani_oku", static_cast<int>(m_sesChecks["ogle"]->checkState()));
     m_settings->setValue("Ayarlar/ikindi_ezani_oku", static_cast<int>(m_sesChecks["ikindi"]->checkState()));
@@ -1214,13 +1218,17 @@ void MainWindow::trayIconGoster() {
 }
 
 void MainWindow::herZamanUstte() {
+    bool gorunurMu = isVisible();
+    Qt::WindowStates durum = windowState();
     if (m_chkHerZamanUstte->isChecked()) {
         setWindowFlags(m_windowFlags | Qt::WindowStaysOnTopHint);
     } else {
         setWindowFlags(m_windowFlags & ~Qt::WindowStaysOnTopHint);
     }
-    if (!isVisible()) show();
-    ekrandaOrtala();
+    if (gorunurMu) {
+        show();
+        setWindowState(durum);
+    }
 }
 
 void MainWindow::ezanOkuKontrol() {
@@ -1246,35 +1254,13 @@ void MainWindow::erkenUyariKontrolWidget() {
     m_sesChecks["uyari"]->setEnabled(true);
 }
 
-void MainWindow::winampVarMi() {
-    if (m_chkWinamp->isChecked()) {
-        QString winampKonum = m_settings->value("Ayarlar/winamp_konum").toString();
-        if (winampKonum.isEmpty() || winampKonum == "None") {
-            QMessageBox::information(this, "Bilgilendirme",
-                                     "Winamp programını seçmeniz gerekiyor. \nProgram seçerken aşağıdaki konumlara bakın:\n\n"
-                                     "C:\\Program Files\\Winamp\n"
-                                     "C:\\Program Files (x86)\\Winamp\n"
-                                     "C:\\Program Dosyaları (x86)\\Winamp\n"
-                                     "C:\\Program Dosyaları\\Winamp\n",
-                                     QMessageBox::Ok);
-            QString konum = QFileDialog::getOpenFileName(this, "Aç", "", "Exe Dosyaları (winamp.exe)");
-            if (!konum.isEmpty()) {
-                m_settings->setValue("Ayarlar/winamp_konum", konum);
-                m_chkWinamp->setChecked(true);
-            } else {
-                m_chkWinamp->setChecked(false);
-            }
-        }
-    }
-}
-
 void MainWindow::onTrayActivated(QSystemTrayIcon::ActivationReason reason) {
     if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick) {
-        if (isVisible()) {
+        if (isVisible() && !isMinimized()) {
             hide();
         } else {
             m_tabWidget->setCurrentIndex(0);
-            show();
+            showNormal();
             activateWindow();
         }
     }
@@ -1345,7 +1331,7 @@ void MainWindow::onSesDurumDegisti(QMediaPlayer::MediaStatus status) {
 }
 
 void MainWindow::onAnimasyonTick() {
-    if (!isVisible()) return;
+    if (!isVisible() || isMinimized()) return;
     int idx = m_tabWidget->currentIndex();
     if (idx == 0) {
         if (m_arayuzModu == "saat") m_vakitSaatiWidget->animasyonAdimi();
@@ -1625,7 +1611,7 @@ void MainWindow::erkenUyariKontrol(int toplamDakika) {
     if (toplamDakika == m_spnErkenUyari->value() && m_chkErkenUyari->isChecked() && !m_mesajGosterildi) {
         m_trayIcon->showMessage(Localization::tr("erken_uyari"),
                                 m_klasikSonrakiVakitLabel->text() + " " + QString::number(toplamDakika) + " " + Localization::tr("dakika"),
-                                QSystemTrayIcon::Information, 20000);
+                                QSystemTrayIcon::NoIcon, 20000);
         m_mesajGosterildi = true;
         if (m_sesChecks["uyari"]->isChecked()) {
             sesDosyasiniAc(m_sesEdits["uyari"]->text());
@@ -1643,8 +1629,11 @@ void MainWindow::selaOkuKontrol(int toplamDakika) {
     QDate bugun = QDate::currentDate();
     if (bugun.dayOfWeek() == 5) {
         if (toplamDakika == m_spnErkenSela->value() && !m_mesajGosterildi) {
-            m_trayIcon->showMessage("Hâyırlı Cumalar", "\nSela okunuyor.", QSystemTrayIcon::Information, 20000);
+            m_trayIcon->showMessage("Hâyırlı Cumalar", "\nSela okunuyor.", QSystemTrayIcon::NoIcon, 20000);
             m_mesajGosterildi = true;
+            if (m_chkMedyaDuraklat && m_chkMedyaDuraklat->isChecked()) {
+                Clever::pauseActiveMedia();
+            }
             sesDosyasiniAc(m_sesEdits["sela"]->text());
             if (!m_mesajTimer) {
                 m_mesajTimer = new QTimer(this);
@@ -1663,7 +1652,7 @@ void MainWindow::vakitKontrol(const QString& baslik, const QString& dosya, const
     QString saat = match.captured(1);
 
     if (saat == m_saat.left(5) && !m_mesajGosterildi) {
-        m_trayIcon->showMessage(baslik, vakitlerMesaj(), QSystemTrayIcon::Information, 20000);
+        m_trayIcon->showMessage(baslik, vakitlerMesaj(), QSystemTrayIcon::NoIcon, 20000);
         m_mesajGosterildi = true;
 
         static const QMap<QString, QString> eslesme = {
@@ -1692,16 +1681,24 @@ void MainWindow::sesDosyasiniAc(const QString& dosya) {
 }
 
 void MainWindow::ezanOku(const QString& dosya) {
+    if (m_chkMedyaDuraklat && m_chkMedyaDuraklat->isChecked()) {
+        Clever::pauseActiveMedia();
+    }
+    disconnect(m_player, &QMediaPlayer::mediaStatusChanged, nullptr, nullptr);
     sesDosyasiniAc(dosya);
+    connect(m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::EndOfMedia) {
+            disconnect(m_player, &QMediaPlayer::mediaStatusChanged, nullptr, nullptr);
+            if (m_sesChecks.contains("dua") && m_sesChecks["dua"]->isChecked()) {
+                sesDosyasiniAc(m_sesEdits["dua"]->text());
+            }
+        }
+    });
 }
 
 QString MainWindow::vakitlerMesaj() const {
-    QString yer = !m_cmbIlce->currentText().isEmpty() ? m_cmbIlce->currentText() : m_cmbSehir->currentText();
-    QString durum = m_namazVaktiStr;
-    QString header = Localization::tr("vakitler_icin_fmt").arg(yer, durum);
-    return QString("%1\n%2: %3\t%4: %5\n%6: %7\t%8: %9\n%10: %11\t%12: %13")
-        .arg(header,
-             Localization::tr("imsak"), m_vakitler->imsak,
+    return QString("%1: %2\t%3: %4\n%5: %6\t%7: %8\n%9: %10\t%11: %12")
+        .arg(Localization::tr("imsak"), m_vakitler->imsak,
              Localization::tr("gunes"), m_vakitler->gunes,
              Localization::tr("ogle"), m_vakitler->ogle,
              Localization::tr("ikindi"), m_vakitler->ikindi,
@@ -1710,7 +1707,11 @@ QString MainWindow::vakitlerMesaj() const {
 }
 
 void MainWindow::vakitleriGoster() {
-    m_trayIcon->showMessage(Localization::tr("namaz_vakitleri_tray"), vakitlerMesaj(), QSystemTrayIcon::Information, 20000);
+    QString yer = !m_cmbIlce->currentText().isEmpty() ? m_cmbIlce->currentText() : m_cmbSehir->currentText();
+    QString durum = m_namazVaktiStr;
+    durum.remove("Şimdi ");
+    QString baslik = Localization::tr("vakitler_icin_fmt").arg(yer, durum);
+    m_trayIcon->showMessage(baslik, vakitlerMesaj(), QSystemTrayIcon::NoIcon, 20000);
 }
 
 void MainWindow::lisansAc() {
@@ -1739,7 +1740,7 @@ void MainWindow::onDilDegisti(int index) {
 }
 
 void MainWindow::retranslateUi() {
-    setWindowTitle(QString("PyVakitci 1.8 - %1").arg(Localization::tr("tab_saat")));
+    setWindowTitle("PyVakitci");
 
     if (m_tabWidget) {
         m_tabWidget->setTabText(0, "");
@@ -1800,8 +1801,10 @@ void MainWindow::retranslateUi() {
     if (m_chkOtoGuncelle) m_chkOtoGuncelle->setText(Localization::tr("oto_guncelle"));
     if (m_chkHerZamanUstte) m_chkHerZamanUstte->setText(Localization::tr("her_zaman_ustte"));
     if (m_chkBesmele) m_chkBesmele->setText(Localization::tr("besmele_ile_basla"));
-    if (m_chkSpotify) m_chkSpotify->setText(Localization::tr("spotify_duraklat"));
-    if (m_chkWinamp) m_chkWinamp->setText(Localization::tr("winamp_duraklat"));
+    if (m_chkMedyaDuraklat) {
+        m_chkMedyaDuraklat->setText(Localization::tr("medya_duraklat"));
+        m_chkMedyaDuraklat->setToolTip(Localization::tr("medya_duraklat"));
+    }
 
     if (m_chkErkenUyari) m_chkErkenUyari->setText(Localization::tr("erken_uyari_metin"));
     if (m_chkErkenSela) m_chkErkenSela->setText(Localization::tr("erken_sela_metin"));
@@ -1855,6 +1858,10 @@ void MainWindow::retranslateUi() {
 
     // Statusbar
     if (statusBar()) statusBar()->showMessage(Localization::tr("kaynak"));
+
+    for (QLabel* lbl : {m_klasikSonrakiVakitLabel, m_klasikKalanSureLabel, m_modernKalanBaslikLabel, m_modernKalanSureLabel}) {
+        if (lbl) lbl->setToolTip(Localization::tr("kalan_sure_tooltip"));
+    }
 
     // Hava durumu widget'ını tetikle
     if (m_havaWidget) {

@@ -1,4 +1,4 @@
-﻿package com.rahmanyazgan.pyvakitci.ui.components
+package com.rahmanyazgan.pyvakitci.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -28,6 +28,7 @@ import com.rahmanyazgan.pyvakitci.ui.theme.ArcImsak
 import com.rahmanyazgan.pyvakitci.ui.theme.ArcOgle
 import com.rahmanyazgan.pyvakitci.ui.theme.ArcYatsi
 import com.rahmanyazgan.pyvakitci.ui.theme.NeedleRed
+import com.rahmanyazgan.pyvakitci.util.L10n
 import com.rahmanyazgan.pyvakitci.util.TimeUtil
 import java.util.Calendar
 import kotlin.math.cos
@@ -163,7 +164,7 @@ fun PrayerClockDial(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = activeInfo.nextPrayer.getRemainingSuffix(),
+                text = L10n.t("rem_time"),
                 fontSize = 11.sp,
                 color = textColor.copy(alpha = 0.7f)
             )

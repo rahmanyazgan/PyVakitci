@@ -72,7 +72,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
     if (!temalar.isEmpty()) return temalar;
 
     temalar["varsayilan"] = {
-        "Varsayılan (Açık)",
+        "Varsayılan",
         R"(
             QTabWidget::tab-bar {
                 alignment: center;
@@ -209,7 +209,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
     };
 
     temalar["koyu"] = {
-        "Modern Koyu (Dark)",
+        "Koyu",
         R"(
             QMainWindow, QWidget#centralwidget {
                 background-color: #1e1e24;
@@ -488,7 +488,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
     };
 
     temalar["zumrut"] = {
-        "Zümrüt Yeşili (İslamî)",
+        "Zümrüt",
         R"(
             QMainWindow, QWidget#centralwidget {
                 background-color: #0b1d17;
@@ -767,7 +767,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
     };
 
     temalar["gece_mavisi"] = {
-        "Gece Mavisi (Navy)",
+        "Gece Mavisi",
         R"(
             QMainWindow, QWidget#centralwidget {
                 background-color: #0d1527;
@@ -1046,7 +1046,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
     };
 
     temalar["kehribar"] = {
-        "Sıcak Kehribar (Amber)",
+        "Kehribar",
         R"(
             QMainWindow, QWidget#centralwidget {
                 background-color: #211a16;

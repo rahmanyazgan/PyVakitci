@@ -1,15 +1,12 @@
 #ifndef CLEVER_H
 #define CLEVER_H
 
-#include <QString>
-
 class Clever {
 public:
-    Clever();
+    Clever() = default;
 
-    static void pauseSpotifyOrMedia();
-    static void pauseWinamp();
+    static void pauseActiveMedia();
+    static bool isSystemAudioPlaying();
 };
 
 #endif // CLEVER_H
-

@@ -105,7 +105,7 @@ public struct PrayerClockDial: View {
                     .font(.system(size: 26, weight: .heavy, design: .rounded))
                     .foregroundColor(textColor)
 
-                Text(activeInfo.nextPrayer.remainingSuffix)
+                Text(LocalizationManager.shared.tr("rem_time"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(textColor.opacity(0.65))
 

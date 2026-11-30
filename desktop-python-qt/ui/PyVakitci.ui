@@ -32,7 +32,7 @@
   </property>
   <property name="windowIcon">
    <iconset resource="PyVakitci.qrc">
-    <normaloff>:/resimler/cami.png</normaloff>:/resimler/cami.png</iconset>
+    <normaloff>:/resimler/cami.ico</normaloff>:/resimler/cami.ico</iconset>
   </property>
   <widget class="QWidget" name="centralwidget">
    <widget class="QTabWidget" name="tabWidget">
@@ -80,7 +80,7 @@
     <widget class="QWidget" name="pyvakitci_tab">
      <attribute name="icon">
       <iconset resource="PyVakitci.qrc">
-       <normaloff>:/resimler/cami.png</normaloff>:/resimler/cami.png</iconset>
+       <normaloff>:/resimler/cami.ico</normaloff>:/resimler/cami.ico</iconset>
      </attribute>
      <attribute name="title">
       <string notr="true"/>
@@ -1325,12 +1325,12 @@ hatırlanması için buraya tıklayın.</string>
         <string>Sistem tepsisinde ikon göster.</string>
        </property>
       </widget>
-      <widget class="QCheckBox" name="winamp_duraklat_checkBox">
+      <widget class="QCheckBox" name="medya_duraklat_checkBox">
        <property name="geometry">
         <rect>
-         <x>153</x>
+         <x>10</x>
          <y>175</y>
-         <width>141</width>
+         <width>285</width>
          <height>23</height>
         </rect>
        </property>
@@ -1347,10 +1347,10 @@ hatırlanması için buraya tıklayın.</string>
         </font>
        </property>
        <property name="toolTip">
-        <string>Winamp'ta çalan şarkıyı duraklat.</string>
+        <string>Çalan medyayı duraklat</string>
        </property>
        <property name="text">
-        <string>Winampı duraklat</string>
+        <string>Çalan medyayı duraklat</string>
        </property>
       </widget>
       <widget class="QSpinBox" name="hicri_tarih_gun_ekle_spinBox">
@@ -1367,34 +1367,6 @@ hatırlanması için buraya tıklayın.</string>
        </property>
        <property name="maximum">
         <number>1</number>
-       </property>
-      </widget>
-      <widget class="QCheckBox" name="stopify_duraklat_checkBox">
-       <property name="geometry">
-        <rect>
-         <x>10</x>
-         <y>175</y>
-         <width>137</width>
-         <height>23</height>
-        </rect>
-       </property>
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="font">
-        <font>
-         <family>Arial</family>
-         <pointsize>11</pointsize>
-        </font>
-       </property>
-       <property name="toolTip">
-        <string>Spotify'da çalan şarkıyı duraklat.</string>
-       </property>
-       <property name="text">
-        <string>Spotifyı duraklat</string>
        </property>
       </widget>
      </widget>

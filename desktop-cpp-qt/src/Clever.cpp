@@ -2,24 +2,51 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+#include <mmdeviceapi.h>
+#include <endpointvolume.h>
 #endif
 
-Clever::Clever() {
-}
-
-void Clever::pauseSpotifyOrMedia() {
+bool Clever::isSystemAudioPlaying() {
 #ifdef Q_OS_WIN
-    keybd_event(VK_MEDIA_PLAY_PAUSE, 0, KEYEVENTF_EXTENDEDKEY, 0);
-    keybd_event(VK_MEDIA_PLAY_PAUSE, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, 0);
+    CoInitialize(nullptr);
+    IMMDeviceEnumerator* enumerator = nullptr;
+    IMMDevice* device = nullptr;
+    IAudioMeterInformation* meter = nullptr;
+    float peak = 0.0f;
+
+    HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
+                                  __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(&enumerator));
+    if (SUCCEEDED(hr) && enumerator) {
+        hr = enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device);
+        if (SUCCEEDED(hr) && device) {
+            hr = device->Activate(__uuidof(IAudioMeterInformation), CLSCTX_ALL,
+                                  nullptr, reinterpret_cast<void**>(&meter));
+            if (SUCCEEDED(hr) && meter) {
+                meter->GetPeakValue(&peak);
+                meter->Release();
+            }
+            device->Release();
+        }
+        enumerator->Release();
+    }
+    return peak > 0.0001f;
+#else
+    return false;
 #endif
 }
 
-void Clever::pauseWinamp() {
+void Clever::pauseActiveMedia() {
 #ifdef Q_OS_WIN
+    // 1. Klasik Winamp açıksa ve çalıyorsa (IPC_ISPLAYING == 1) duraklat
     HWND hwnd = FindWindowW(L"Winamp v1.x", nullptr);
-    if (hwnd) {
-        SendMessageW(hwnd, WM_COMMAND, 40046, 0); // 40046: Pause/Unpause
+    if (hwnd && SendMessageW(hwnd, WM_USER, 0, 104) == 1) {
+        SendMessageW(hwnd, WM_COMMAND, 40046, 0);
+    }
+
+    // 2. Sistemde aktif çalan medya varsa (Spotify, Tarayıcı, VLC vb.) duraklat
+    if (isSystemAudioPlaying()) {
+        keybd_event(VK_MEDIA_PLAY_PAUSE, 0, KEYEVENTF_EXTENDEDKEY, 0);
+        keybd_event(VK_MEDIA_PLAY_PAUSE, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, 0);
     }
 #endif
 }
-

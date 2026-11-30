@@ -64,7 +64,7 @@ public struct HomeScreen: View {
                             .font(.system(size: 42, weight: .black, design: .rounded))
                             .foregroundColor(.white)
 
-                        Text(activeInfo.nextPrayer.remainingSuffix)
+                        Text(loc.tr("rem_time"))
                             .font(.system(size: 14))
                             .foregroundColor(.white.opacity(0.8))
 

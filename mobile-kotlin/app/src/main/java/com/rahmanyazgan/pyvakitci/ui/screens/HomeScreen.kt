@@ -131,7 +131,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = activeInfo.nextPrayer.getRemainingSuffix(),
+                            text = L10n.t("rem_time"),
                             fontSize = 14.sp,
                             color = Color.White.copy(alpha = 0.8f)
                         )

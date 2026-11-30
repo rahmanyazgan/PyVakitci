@@ -2,7 +2,7 @@
 
 TEMALAR = {
     "varsayilan": {
-        "ad": "Varsayılan (Açık)",
+        "ad": "Varsayılan",
         "qss": """
             QTabWidget::tab-bar {
                 alignment: center;
@@ -138,7 +138,7 @@ TEMALAR = {
         """
     },
     "koyu": {
-        "ad": "Modern Koyu (Dark)",
+        "ad": "Koyu",
         "qss": """
             QMainWindow, QWidget#centralwidget {
                 background-color: #1e1e24;
@@ -416,7 +416,7 @@ TEMALAR = {
         """
     },
     "zumrut": {
-        "ad": "Zümrüt Yeşili (İslamî)",
+        "ad": "Zümrüt",
         "qss": """
             QMainWindow, QWidget#centralwidget {
                 background-color: #0b1d17;
@@ -694,7 +694,7 @@ TEMALAR = {
         """
     },
     "gece_mavisi": {
-        "ad": "Gece Mavisi (Navy)",
+        "ad": "Gece Mavisi",
         "qss": """
             QMainWindow, QWidget#centralwidget {
                 background-color: #0d1527;
@@ -972,7 +972,7 @@ TEMALAR = {
         """
     },
     "kehribar": {
-        "ad": "Sıcak Kehribar (Amber)",
+        "ad": "Kehribar",
         "qss": """
             QMainWindow, QWidget#centralwidget {
                 background-color: #211a16;

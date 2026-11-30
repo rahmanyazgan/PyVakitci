@@ -56,7 +56,6 @@ private slots:
     void herZamanUstte();
     void ezanOkuKontrol();
     void erkenUyariKontrolWidget();
-    void winampVarMi();
     void arayuzModunuUygula(const QString& mod, bool kaydet = false);
     void temayiUygula(const QString& temaKey, bool kaydet = false);
     void pencereStiliniUygula(const QString& stilAdi, bool kaydet = true);
@@ -200,8 +199,7 @@ private:
     QCheckBox* m_chkOtoGuncelle = nullptr;
     QCheckBox* m_chkHerZamanUstte = nullptr;
     QCheckBox* m_chkBesmele = nullptr;
-    QCheckBox* m_chkSpotify = nullptr;
-    QCheckBox* m_chkWinamp = nullptr;
+    QCheckBox* m_chkMedyaDuraklat = nullptr;
     QCheckBox* m_chkErkenUyari = nullptr;
     QSpinBox* m_spnErkenUyari = nullptr;
     QCheckBox* m_chkErkenSela = nullptr;

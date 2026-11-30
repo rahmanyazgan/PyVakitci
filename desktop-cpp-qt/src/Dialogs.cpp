@@ -18,7 +18,7 @@ AylikVakitlerDialog::AylikVakitlerDialog(const QString& dbYolu, QWidget* parent)
     setMinimumSize(720, 550);
     setMaximumSize(720, 550);
     setWindowTitle(Localization::tr("aylik_vakitler"));
-    setWindowIcon(QIcon(":/resimler/cami.png"));
+    setWindowIcon(QIcon(":/resimler/cami.ico"));
 
     QFont font("Arial", 10);
     setFont(font);
@@ -104,7 +104,7 @@ HakkindaDialog::HakkindaDialog(QWidget* parent)
 
     QLabel* logoLabel = new QLabel(this);
     logoLabel->setGeometry(12, 8, 48, 48);
-    logoLabel->setPixmap(QPixmap(":/resimler/cami.png"));
+    logoLabel->setPixmap(QPixmap(":/resimler/cami.ico"));
     logoLabel->setScaledContents(true);
 
     QLabel* baslikLabel = new QLabel("PyVakitci 1.8", this);

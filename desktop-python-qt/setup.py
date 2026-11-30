@@ -10,7 +10,7 @@ from cx_Freeze import setup, Executable
 includes = ["atexit", "PyQt5"]
 
 includefiles = []
-for f in ["GPLv3_EN.html", "GPLv3_TR.html", "default_settings.ini", "ontanimli_ayarlar.ini", "sounds", "ses_dosyalari"]:
+for f in ["GPLv3_EN.html", "GPLv3_TR.html", "default_settings.ini", "clever.exe", "clever_wiki.html", "sounds"]:
     if os.path.exists(f):
         includefiles.append(f)
 
@@ -37,13 +37,13 @@ base = None
 if sys.platform == "win32":
     base = "gui"
 
-icon_path = "images/cami.ico" if os.path.exists("images/cami.ico") else "resimler/cami.ico"
+icon_path = "images/cami.ico"
 
 exe = Executable(
-    script = "main.py",
+    script = "Program.pyw",
     base = base,
     target_name = "PyVakitci.exe",
-    icon = icon_path,
+    icon = icon_path
 )
 
 setup(
@@ -51,7 +51,7 @@ setup(
     author_email = 'rahmanyazgan@gmail.com',
     name = "PyVakitci",
     version = "1.8",
-    description = "Displays prayer times according to Diyanet data for all countries. Plays adhan and prayer audio.",
+    description = "PyVakitci",
     options = {"build_exe": {"includes": includes,
                              "include_files": includefiles,
                              "excludes": excludes,

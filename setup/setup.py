@@ -25,10 +25,10 @@ exe = Executable(
     base = base,
     #targetDir = "dist",
     targetName = "PyVakitci.exe",
-    #compress = True,
-    #copyDependentFiles = True,
-    #appendScriptToExe = True,
-    #appendScriptToLibrary = True,
+    compress = True,
+    copyDependentFiles = True,
+    appendScriptToExe = True,
+    appendScriptToLibrary = True,
     icon = "C:/Users/Rahman/source/apps/PyVakitci/desktop-python-qt/resimler/cami.ico",
     )
 
@@ -36,7 +36,7 @@ setup(
     author = "Rahman Yazgan",
     author_email = 'rahmanyazgan@gmail.com',
     name = "PyVakitci",
-    version = "1.7",
+    version = "1.8",
     description = "Diyanet verilerine göre tüm ülkeler için namaz vakitlerini gösterir. Ezan ve ezan duasını okur.",
     options = {"build_exe": {"includes": includes,
                              "include_files": includefiles,

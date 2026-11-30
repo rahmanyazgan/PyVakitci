@@ -3,6 +3,8 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QTime>
+#include <QToolTip>
+#include <QHelpEvent>
 #include <cmath>
 #include <random>
 
@@ -62,6 +64,19 @@ void VakitSaatiWidget::animasyonAdimi() {
   if (m_animFaz > 6.28318)
     m_animFaz -= 6.28318;
   update();
+}
+
+bool VakitSaatiWidget::event(QEvent *ev) {
+  if (ev->type() == QEvent::ToolTip) {
+    auto *he = static_cast<QHelpEvent *>(ev);
+    if (QRectF(103, 154, 100, 38).contains(he->pos())) {
+      QToolTip::showText(he->globalPos(), Localization::tr("kalan_sure_tooltip"), this);
+    } else {
+      QToolTip::hideText();
+    }
+    return true;
+  }
+  return QWidget::event(ev);
 }
 
 void VakitSaatiWidget::paintEvent(QPaintEvent *) {
@@ -298,10 +313,8 @@ void VakitSaatiWidget::paintEvent(QPaintEvent *) {
   p.setPen(kalanBaslikRenk);
   QFont fontKalanBaslik("Segoe UI", 7);
   p.setFont(fontKalanBaslik);
-
-  QString sonrakiEtiket =
-      sonrakiVakitEtiketiAl(m_veri.aktifVakit, m_veri.sonrakiVakit);
-  p.drawText(QRectF(cx - 50, cy + 2, 100, 14), Qt::AlignCenter, sonrakiEtiket);
+  p.drawText(QRectF(cx - 50, cy + 2, 100, 14), Qt::AlignCenter,
+             Localization::tr("kalan_sure_etiket"));
 
   QColor kalanRenk = isLight ? QColor(217, 119, 6) : QColor(251, 191, 36);
   p.setPen(kalanRenk);
@@ -425,6 +438,19 @@ void GokyuzuWidget::animasyonAdimi() {
   update();
 }
 
+bool GokyuzuWidget::event(QEvent *ev) {
+  if (ev->type() == QEvent::ToolTip) {
+    auto *he = static_cast<QHelpEvent *>(ev);
+    if (QRectF(140, 80, 145, 55).contains(he->pos())) {
+      QToolTip::showText(he->globalPos(), Localization::tr("kalan_sure_tooltip"), this);
+    } else {
+      QToolTip::hideText();
+    }
+    return true;
+  }
+  return QWidget::event(ev);
+}
+
 void GokyuzuWidget::paintEvent(QPaintEvent *) {
   QPainter p(this);
   p.setRenderHint(QPainter::Antialiasing);
@@ -542,13 +568,10 @@ void GokyuzuWidget::paintEvent(QPaintEvent *) {
              saatGosterim);
 
   // Sağ Taraf: Geri Sayım
-  QString sonrakiEtiket =
-      sonrakiVakitEtiketiAl(m_veri.aktifVakit, m_veri.sonrakiVakit);
-
   p.setPen(QColor(203, 213, 225));
   p.setFont(QFont("Segoe UI", 8));
   p.drawText(QRectF(140, 82, 142, 18), Qt::AlignRight | Qt::AlignVCenter,
-             sonrakiEtiket);
+             Localization::tr("kalan_sure_etiket"));
 
   p.setPen(QColor(251, 191, 36));
   p.setFont(QFont("Segoe UI", 17, QFont::Bold));

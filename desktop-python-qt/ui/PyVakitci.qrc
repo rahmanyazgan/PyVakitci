@@ -4,6 +4,7 @@
     <file alias="images/android.png">images/android.png</file>
     <file alias="images/ios.png">images/ios.png</file>
     <file alias="images/cami.png">images/cami.png</file>
+    <file alias="images/cami.ico">images/cami.ico</file>
     <file alias="images/cikis.png">images/cikis.png</file>
     <file alias="images/linkler.png">images/linkler.png</file>
     <file alias="images/ses_dosyalari.png">images/ses_dosyalari.png</file>
@@ -12,6 +13,7 @@
     <file alias="resimler/android.png">images/android.png</file>
     <file alias="resimler/ios.png">images/ios.png</file>
     <file alias="resimler/cami.png">images/cami.png</file>
+    <file alias="resimler/cami.ico">images/cami.ico</file>
     <file alias="resimler/cikis.png">images/cikis.png</file>
     <file alias="resimler/linkler.png">images/linkler.png</file>
     <file alias="resimler/ses_dosyalari.png">images/ses_dosyalari.png</file>

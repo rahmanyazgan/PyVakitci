@@ -6,9 +6,7 @@
 # Sürüm : 1.8
 # Platform : Windows
 
-import datetime, os, platform, re, shutil, sys, threading, urllib.request, winreg, win32api
-from time import sleep
-from win32con import VK_MEDIA_PLAY_PAUSE, KEYEVENTF_EXTENDEDKEY
+import datetime, os, platform, re, shutil, sys, threading, urllib.request, winreg
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5 import QtMultimedia, QtNetwork
@@ -109,7 +107,6 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.dil = saved_lang
 
         PyVakitci.diyanetUlkeler = DiyanetUlkeler()
-        self.winampKontrol = Clever(self.programinKonumu)
        
         self.lisansDosyasi = get_license_file(self.programinKonumu)
         self.besmeleDosyasi = self.sesDosyalariKonum + "besmele.mp3"
@@ -158,11 +155,11 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.arayuzModuGroup = QtWidgets.QActionGroup(self)
         self.arayuzModuGroup.setExclusive(True)
 
-        self.actionVakitSaati = QtWidgets.QAction("⏱️ Vakit Saati (Kadran & Canlı)", self)
+        self.actionVakitSaati = QtWidgets.QAction("⏱️ Vakit Saati", self)
         self.actionVakitSaati.setCheckable(True)
         self.actionVakitSaati.triggered.connect(lambda: self.arayuzModunuUygula("saat", kaydet=True))
 
-        self.actionGokyuzu = QtWidgets.QAction("🌙 Dinamik Gökyüzü & Hilal", self)
+        self.actionGokyuzu = QtWidgets.QAction("🌙 Dinamik Gökyüzü", self)
         self.actionGokyuzu.setCheckable(True)
         self.actionGokyuzu.triggered.connect(lambda: self.arayuzModunuUygula("gokyuzu", kaydet=True))
 
@@ -170,7 +167,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionModernKartlar.setCheckable(True)
         self.actionModernKartlar.triggered.connect(lambda: self.arayuzModunuUygula("kartlar", kaydet=True))
 
-        self.actionKlasikGorunum = QtWidgets.QAction("🏛️ Klasik Görünüm", self)
+        self.actionKlasikGorunum = QtWidgets.QAction("🏛️ Klasik", self)
         self.actionKlasikGorunum.setCheckable(True)
         self.actionKlasikGorunum.triggered.connect(lambda: self.arayuzModunuUygula("klasik", kaydet=True))
 
@@ -227,7 +224,6 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionQtHakkinda.triggered.connect(QtWidgets.QApplication.aboutQt)
         self.ikon_goster_checkBox.stateChanged.connect(self.trayIconGoster)
         self.her_zaman_ustte_checkBox.stateChanged.connect(self.herZamanUstte)
-        self.winamp_duraklat_checkBox.stateChanged.connect(self.winampVarMi)
         self.sabah_ezani_oku_checkBox.stateChanged.connect(self.ezanOkuKontrol)
         self.ogle_ezani_oku_checkBox.stateChanged.connect(self.ezanOkuKontrol)
         self.ikindi_ezani_oku_checkBox.stateChanged.connect(self.ezanOkuKontrol)
@@ -251,10 +247,17 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.ses_kaydet_pushButton.clicked.connect(self.ayarlariKaydet)
         self.ses_varsayilan_pushButton.clicked.connect(self.sesVarsayilanAyarlar)
         self.trayIcon.activated.connect(self.iconActivated)
+        self.site_11_label.setOpenExternalLinks(False)
+        self.site_11_label.linkActivated.connect(self.diniGunlerAc)
         self.pushButton_android.clicked.connect(self.risaleAppForAndroid)
         self.pushButton_ios.clicked.connect(self.risaleAppForIOS)
         self.horizontalSlider.valueChanged.connect(self.sesSeviyesiDegisti)
         self.tabWidget.currentChanged.connect(self._sekmeDegisti)
+
+    def diniGunlerAc(self, url=""):
+        anaUrl = "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=153"
+        yedekUrl = f"https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil={QtCore.QDate.currentDate().year()}"
+        self.siteAc(anaUrl if self.siteyeBaglantiVarMi(anaUrl) else yedekUrl)
         
     def risaleAppForAndroid(self):
         url = "https://play.google.com/store/apps/details?id=com.nesil.risalei_nur&hl=tr&gl=US"
@@ -301,7 +304,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
     def mesajKutusunuGoster(self, surumNotlari, version):
         messageBox = QtWidgets.QMessageBox()
         ikon = QtGui.QIcon()
-        ikon.addPixmap(QtGui.QPixmap(":resimler/cami.png"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
+        ikon.addPixmap(QtGui.QPixmap(":resimler/cami.ico"), QtGui.QIcon.Normal, QtGui.QIcon.Off)
         messageBox.setWindowIcon(ikon)
         messageBox.setIcon(QtWidgets.QMessageBox.Question)
         messageBox.setWindowTitle("Güncelleme")
@@ -358,11 +361,12 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
     def iconActivated(self, reason):
         if reason in (QtWidgets.QSystemTrayIcon.Trigger, QtWidgets.QSystemTrayIcon.DoubleClick):
             try:
-                if self.isVisible():
+                if self.isVisible() and not self.isMinimized():
                     self.hide()
                 else:
                     self.tabWidget.setCurrentIndex(0)
-                    self.show()
+                    self.showNormal()
+                    self.activateWindow()
             except AttributeError:
                 pass
 
@@ -605,8 +609,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.otomatik_guncellestir_checkBox.setGeometry(QtCore.QRect(10, 84, 285, 22))
         self.her_zaman_ustte_checkBox.setGeometry(QtCore.QRect(10, 108, 285, 22))
         self.besmele_ile_basla_checkBox.setGeometry(QtCore.QRect(10, 132, 285, 22))
-        self.stopify_duraklat_checkBox.setGeometry(QtCore.QRect(10, 156, 137, 22))
-        self.winamp_duraklat_checkBox.setGeometry(QtCore.QRect(153, 156, 141, 22))
+        self.medya_duraklat_checkBox.setGeometry(QtCore.QRect(10, 156, 285, 22))
+        self.medya_duraklat_checkBox.setToolTip(tr("medya_duraklat"))
         self.erken_uyari_checkBox.setGeometry(QtCore.QRect(10, 180, 225, 22))
         self.erken_uyari_spinBox.setGeometry(QtCore.QRect(240, 181, 42, 21))
         self.erken_uyari_sela_checkBox.setGeometry(QtCore.QRect(10, 204, 225, 22))
@@ -671,7 +675,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             self.bolgesel_ayarlar_groupBox.show()
 
     def _animasyonTick(self):
-        if not self.isVisible():
+        if not self.isVisible() or self.isMinimized():
             return
         aktifSekme = self.tabWidget.currentIndex()
         if aktifSekme == 0:
@@ -837,6 +841,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
     def vbScriptKodu(self, durum):
         winKonum = self.programinKonumu.replace("/", "\\")
         if durum:
+            hedef = os.path.abspath(sys.executable if getattr(sys, "frozen", False) else sys.argv[0])
             kod = """
                     sub KisayolOlustur()
                       dim shell, baslangicDizini, kisayolDosyasi
@@ -844,14 +849,14 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                       set shell = CreateObject("WScript.Shell")
                       baslangicDizini = shell.SpecialFolders("Startup")
                       set kisayolDosyasi = shell.CreateShortcut(baslangicDizini + "\\PyVakitci.lnk")
-                      kisayolDosyasi.TargetPath = "%s\\Program.py"
+                      kisayolDosyasi.TargetPath = "%s"
                       kisayolDosyasi.WindowStyle = 1
                       kisayolDosyasi.WorkingDirectory = "%s\\"
                       kisayolDosyasi.Save
                     end sub
 
                     call KisayolOlustur()
-                    """ %(winKonum, winKonum)
+                    """ %(hedef, winKonum)
         else:
             kod = """
                 sub DosyaSil()
@@ -889,7 +894,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                 self.visualBasicScriptCalistir(veriler)
                
             if windowsVersion < 6:
-                programinKonumu = (self.programinKonumu + "/Program.py").replace("/", os.sep)
+                programinKonumu = os.path.abspath(sys.executable if getattr(sys, "frozen", False) else sys.argv[0])
                 regYolu = "Software/Microsoft/Windows/CurrentVersion/Run".replace("/", os.sep)
                 keyEx = winreg.OpenKeyEx(winreg.HKEY_LOCAL_MACHINE, regYolu, 0, winreg.KEY_ALL_ACCESS)
            
@@ -923,6 +928,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             self.sesDosyasiniAc(self.besmeleDosyasi)
             
     def herZamanUstte(self):
+        gorunurMu = self.isVisible()
+        durum = self.windowState()
         if self.her_zaman_ustte_checkBox.isChecked():
             if self.windowFlag is None:
                 self.windowFlag = self.windowFlags()
@@ -930,11 +937,10 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         else:
             if self.windowFlag is not None:
                 self.setWindowFlags(self.windowFlag & ~QtCore.Qt.WindowStaysOnTopHint)
-        
-        if not self.isVisible():
-            self.show()
 
-        self.ekrandaOrtala()
+        if gorunurMu:
+            self.show()
+            self.setWindowState(durum)
 
     def ezanOkuKontrol(self):
         if self.sabah_ezani_oku_checkBox.isChecked() or +\
@@ -963,28 +969,6 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
         if konum and len(konum) > 0:
             lineEdit.setText(konum)
-           
-    def winampVarMi(self):
-        if self.winamp_duraklat_checkBox.isChecked():
-            winampKonum = self.settings.value("Ayarlar/winamp_konum")
-            
-            if winampKonum in (None, "None", ""):
-                QtWidgets.QMessageBox.information(self, "Bilgilendirme",
-                                              "Winamp programını seçmeniz gerekiyor. \nProgram seçerken aşağıdaki konumlara bakın:\n\n" +
-                                              "C:\\Program Files\\Winamp\n" +
-                                              "C:\\Program Files (x86)\\Winamp\n" +
-                                              "C:\\Program Dosyaları (x86)\\Winamp\n" +
-                                              "C:\\Program Dosyaları\\Winamp\n",
-                                              QtWidgets.QMessageBox.Ok)
-                konum, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Aç", "", "Exe Dosyaları (winamp.exe)")
-       
-                if konum and len(konum) > 0:
-                    self.settings.setValue("Ayarlar/winamp_konum", konum)
-                    self.winamp_duraklat_checkBox.setChecked(True)
-                    return True
-                else:
-                    self.winamp_duraklat_checkBox.setChecked(False)
-                    return False
 
     def sesDosyasiEkleSabah(self):
         self.dosyaEkle(self.sabah_lineEdit)
@@ -1332,17 +1316,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             if self.besmeleIleBasla == 2:
                 self.besmele_ile_basla_checkBox.setChecked(True)
                
-            winampDuraklat = self._ayarInt(self.settings.value("Ayarlar/winamp_duraklat"), 0)
-            if winampDuraklat == 0:
-                self.winamp_duraklat_checkBox.setChecked(False)
-            if winampDuraklat == 2:
-                self.winamp_duraklat_checkBox.setChecked(True)
-                
-            stopifyDuraklat = self._ayarInt(self.settings.value("Ayarlar/stopify_duraklat"), 0)
-            if stopifyDuraklat == 0:
-                self.stopify_duraklat_checkBox.setChecked(False)
-            if stopifyDuraklat == 2:
-                self.stopify_duraklat_checkBox.setChecked(True)
+            medyaDuraklat = self._ayarInt(self.settings.value("Ayarlar/medya_duraklat"), 0) == 2
+            self.medya_duraklat_checkBox.setChecked(medyaDuraklat)
    
             sabahEzaniOku = self._ayarInt(self.settings.value("Ayarlar/sabah_ezani_oku"), 2)
             if sabahEzaniOku == 0:
@@ -1471,8 +1446,6 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
         self.settings = QtCore.QSettings(self.ontanimliAyarDosyasi, QtCore.QSettings.IniFormat)
        
-        self.settings.setValue("Ayarlar/winamp_konum", None)
-       
         if QtCore.QFile.exists(QtCore.QFile(self.ontanimliAyarDosyasi)):
             if QtCore.QFile.exists(QtCore.QFile(self.ayarDosyasi)):
                 QtCore.QFile(self.ayarDosyasi).remove()
@@ -1525,8 +1498,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.otomatikGuncellestir()
         self.settings.setValue("Ayarlar/her_zaman_ustte", self.her_zaman_ustte_checkBox.checkState())
         self.settings.setValue("Ayarlar/besmele_ile_basla", self.besmele_ile_basla_checkBox.checkState())
-        self.settings.setValue("Ayarlar/winamp_duraklat", self.winamp_duraklat_checkBox.checkState())
-        self.settings.setValue("Ayarlar/stopify_duraklat", self.stopify_duraklat_checkBox.checkState())
+        self.settings.setValue("Ayarlar/medya_duraklat", self.medya_duraklat_checkBox.checkState())
         self.settings.setValue("Ayarlar/sabah_ezani_oku", self.sabah_ezani_oku_checkBox.checkState())
         self.settings.setValue("Ayarlar/ogle_ezani_oku", self.ogle_ezani_oku_checkBox.checkState())
         self.settings.setValue("Ayarlar/ikindi_ezani_oku", self.ikindi_ezani_oku_checkBox.checkState())
@@ -1854,7 +1826,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                     if self.mesajGosterildi == False:
                         self.trayIcon.showMessage(tr("erken_uyari"),
                                                   self.sonraki_vakit_label.text() + " " + str(toplamDakika) + " " + tr("dakika"),
-                                                  self.trayIcon.Information, 20000)
+                                                  self.trayIcon.NoIcon, 20000)
                         self.mesajGosterildi = True
                         
                         if self.uyari_sesi_checkBox.isChecked():
@@ -1865,18 +1837,21 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             pass
 
     def mesajGoster(self, baslik, mesaj):
-        self.trayIcon.showMessage(baslik, mesaj, self.trayIcon.Information, 20000)
+        self.trayIcon.showMessage(baslik, mesaj, self.trayIcon.NoIcon, 20000)
 
     def vakitleriGoster(self):
-        self.mesajGoster(tr("namaz_vakitleri_tray"), self.vakitlerMesaj())
+        yer = self.ilceler_comboBox.currentText() or self.sehirler_comboBox.currentText()
+        durum = self.namazvakti.replace("Şimdi ", "")
+        baslik = tr("vakitler_icin_fmt").replace("%1", yer).replace("%2", durum)
+        self.mesajGoster(baslik, self.vakitlerMesaj())
 
     def vakitlerMesaj(self):
         try:
-            yer = self.ilceler_comboBox.currentText() or self.sehirler_comboBox.currentText()
-            header = tr("vakitler_icin_fmt").replace("%1", yer).replace("%2", self.namazvakti)
-            mesaj = f"{header}\n{tr('imsak')}: {Vakitler.imsak}\t{tr('gunes')}: {Vakitler.gunes}" \
-                    f"\n{tr('ogle')}: {Vakitler.ogle}\t{tr('ikindi')}: {Vakitler.ikindi}" \
-                    f"\n{tr('aksam')}: {Vakitler.aksam}\t{tr('yatsi')}: {Vakitler.yatsi}"
+            mesaj = (
+                f"{tr('imsak')}: {Vakitler.imsak}\t{tr('gunes')}: {Vakitler.gunes}\n"
+                f"{tr('ogle')}: {Vakitler.ogle}\t{tr('ikindi')}: {Vakitler.ikindi}\n"
+                f"{tr('aksam')}: {Vakitler.aksam}\t{tr('yatsi')}: {Vakitler.yatsi}"
+            )
         except AttributeError:
             mesaj = tr("hava_hata")
 
@@ -1933,17 +1908,9 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
         self.player.play()
         
-    def stopifyOynatDuraklat(self):
-        win32api.keybd_event(VK_MEDIA_PLAY_PAUSE, 0, KEYEVENTF_EXTENDEDKEY, 0)
-        
-    def mediaPlayersPlayOrPause(self):
-        if self.stopify_duraklat_checkBox.isChecked():
-            self.stopifyOynatDuraklat()
-        
-        sleep(1)
-        
-        if self.winamp_duraklat_checkBox.isChecked():
-            self.winampKontrol.duraklat()
+    def medyayiDuraklat(self):
+        if self.medya_duraklat_checkBox.isChecked():
+            Clever.duraklat()
 
     def _medyaSinyalleriniTemizle(self):
         for slot in (self.ezanDuasiniOku, self.sesDosyasiOynatmaBitti):
@@ -1953,7 +1920,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                 pass
 
     def ezanOku(self, dosya):
-        self.mediaPlayersPlayOrPause()
+        self.medyayiDuraklat()
         self._medyaSinyalleriniTemizle()
         
         self.sesDosyasiniAc(dosya)
@@ -1975,8 +1942,6 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             self._medyaSinyalleriniTemizle()
             self.player.stop()
             self.initMultimedia("")
-            
-            self.mediaPlayersPlayOrPause()
 
     def selaOkuKontrol(self, dakika):
         bugun = QtCore.QDate().currentDate()
@@ -1996,8 +1961,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             pass
 
     def selaOku(self):
-        if self.winamp_duraklat_checkBox.isChecked():
-            self.winampKontrol.duraklat()
+        self.medyayiDuraklat()
         self._medyaSinyalleriniTemizle()
            
         self.selaDosyasi = self.sela_lineEdit.text()
@@ -2154,7 +2118,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             self.retranslateUiDynamic()
 
     def retranslateUiDynamic(self):
-        self.setWindowTitle(f"PyVakitci 1.8 - {tr('tab_saat')}")
+        self.setWindowTitle("PyVakitci")
         self.tabWidget.setTabText(0, "")
         self.tabWidget.setTabText(1, "")
         self.tabWidget.setTabText(2, "")
@@ -2178,9 +2142,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.otomatik_guncellestir_checkBox.setText(tr("oto_guncelle"))
         self.her_zaman_ustte_checkBox.setText(tr("her_zaman_ustte"))
         self.besmele_ile_basla_checkBox.setText(tr("besmele_ile_basla"))
-        if hasattr(self, "stopify_duraklat_checkBox"):
-            self.stopify_duraklat_checkBox.setText(tr("spotify_duraklat"))
-        self.winamp_duraklat_checkBox.setText(tr("winamp_duraklat"))
+        self.medya_duraklat_checkBox.setText(tr("medya_duraklat"))
+        self.medya_duraklat_checkBox.setToolTip(tr("medya_duraklat"))
 
         if hasattr(self, "menuDosya"):
             self.menuDosya.setTitle(tr("menu_dosya"))
@@ -2296,6 +2259,15 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.aksam_label.setText(tr("aksam"))
         self.yatsi_label.setText(tr("yatsi"))
 
+        for lbl in (
+            getattr(self, "sonraki_vakit_label", None),
+            getattr(self, "kalan_sure_label", None),
+            getattr(self, "modern_kalan_baslik_label", None),
+            getattr(self, "modern_kalan_sure_label", None),
+        ):
+            if lbl is not None:
+                lbl.setToolTip(tr("kalan_sure_tooltip"))
+
         # Statusbar
         if hasattr(self, "statusbar") and self.statusbar:
             self.statusbar.showMessage(tr("kaynak"))
@@ -2326,3 +2298,4 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 if __name__ == "__main__":
     uygulama = QtWidgets.QApplication(sys.argv)
     uygulama.setApplicationName("PyVakitci")
+    uygulama.setApplicationDisplayName("PyVakitci")

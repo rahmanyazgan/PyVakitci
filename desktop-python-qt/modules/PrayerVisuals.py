@@ -72,6 +72,15 @@ class VakitSaatiWidget(QtWidgets.QWidget):
             self.animFaz -= 6.28318
         self.update()
 
+    def event(self, ev):
+        if ev.type() == QtCore.QEvent.ToolTip:
+            if QtCore.QRectF(103, 154, 100, 38).contains(QtCore.QPointF(ev.pos())):
+                QtWidgets.QToolTip.showText(ev.globalPos(), tr("kalan_sure_tooltip"), self)
+            else:
+                QtWidgets.QToolTip.hideText()
+            return True
+        return super(VakitSaatiWidget, self).event(ev)
+
     def paintEvent(self, event):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.Antialiasing)
@@ -260,10 +269,7 @@ class VakitSaatiWidget(QtWidgets.QWidget):
         kalanBaslikRenk = QtGui.QColor(100, 116, 139) if isLight else QtGui.QColor(148, 163, 184)
         p.setPen(kalanBaslikRenk)
         p.setFont(QtGui.QFont("Segoe UI", 7))
-        sonrakiMap = {"imsak": "gunes", "sabah": "gunes", "gunes": "ogle", "ogle": "ikindi", "ikindi": "aksam", "aksam": "yatsi", "yatsi": "imsak"}
-        sonrakiKey = sonrakiMap.get(str(self.aktifVakit).lower(), "imsak")
-        sonrakiEtiket = f"{tr('kalan')} {tr(sonrakiKey)}"
-        p.drawText(QtCore.QRectF(cx - 50, cy + 2, 100, 14), QtCore.Qt.AlignCenter, sonrakiEtiket)
+        p.drawText(QtCore.QRectF(cx - 50, cy + 2, 100, 14), QtCore.Qt.AlignCenter, tr("kalan_sure_etiket"))
 
         kalanRenk = QtGui.QColor(217, 119, 6) if isLight else QtGui.QColor(251, 191, 36)
         p.setPen(kalanRenk)
@@ -396,6 +402,15 @@ class GokyuzuWidget(QtWidgets.QWidget):
             self.animFaz -= 6.28318
         self.update()
 
+    def event(self, ev):
+        if ev.type() == QtCore.QEvent.ToolTip:
+            if QtCore.QRectF(140, 80, 145, 55).contains(QtCore.QPointF(ev.pos())):
+                QtWidgets.QToolTip.showText(ev.globalPos(), tr("kalan_sure_tooltip"), self)
+            else:
+                QtWidgets.QToolTip.hideText()
+            return True
+        return super(GokyuzuWidget, self).event(ev)
+
     def paintEvent(self, event):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.Antialiasing)
@@ -506,12 +521,9 @@ class GokyuzuWidget(QtWidgets.QWidget):
         p.drawText(QtCore.QRectF(24, 102, 150, 30), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, saatGosterim)
 
         # Sağ Taraf: Geri Sayım
-        sonrakiMap = {"imsak": "gunes", "sabah": "gunes", "gunes": "ogle", "ogle": "ikindi", "ikindi": "aksam", "aksam": "yatsi", "yatsi": "imsak"}
-        sonrakiKey = sonrakiMap.get(str(self.aktifVakit).lower(), "imsak")
-        sonrakiEtiket = f"{tr('kalan')} {tr(sonrakiKey)}"
         p.setPen(QtGui.QColor(203, 213, 225))
         p.setFont(QtGui.QFont("Segoe UI", 8))
-        p.drawText(QtCore.QRectF(140, 82, 142, 18), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, sonrakiEtiket)
+        p.drawText(QtCore.QRectF(140, 82, 142, 18), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, tr("kalan_sure_etiket"))
 
         p.setPen(QtGui.QColor(251, 191, 36))
         p.setFont(QtGui.QFont("Segoe UI", 17, QtGui.QFont.Bold))
