@@ -1,43 +1,57 @@
-﻿#!/usr/bin/python3
+#!/usr/bin/python3
 # -*- coding: utf-8 -*-
 
-import sys
+# Author: Rahman Yazgan (rahmanyazgan@gmail.com)
+# License: GPL v.3
+
+import os, sys
 from cx_Freeze import setup, Executable
 
-includes = ["atexit","PyQt5"]
+includes = ["atexit", "PyQt5"]
 
-includefiles = ["GPLv3_EN.html",
-                "GPLv3_TR.html",
-                "ontanimli_ayarlar.ini",
-                "ses_dosyalari"]
+includefiles = []
+for f in ["GPLv3_EN.html", "GPLv3_TR.html", "default_settings.ini", "sounds"]:
+    if os.path.exists(f):
+        includefiles.append(f)
 
-excludes = []
-packages = []
+excludes = [
+    "tkinter",
+    "unittest",
+    "pydoc",
+    "OpenSSL",
+    "cryptography",
+    "brotlicffi",
+    "html5lib",
+    "lxml",
+    "cchardet",
+    "chardet",
+    "simplejson",
+    "pyodide",
+    "js",
+    "win_inet_pton",
+]
+packages = ["modules"]
 path = []
 
 base = None
 if sys.platform == "win32":
-    base = "Win32GUI"
+    base = "gui"
+
+icon_path = "images/cami.ico"
 
 exe = Executable(
-    script = "Program.py",
-    initScript = None,
+    script = "Program.pyw",
     base = base,
-    #targetDir = "dist",
-    targetName = "PyVakitci.exe",
-    compress = True,
-    copyDependentFiles = True,
-    appendScriptToExe = True,
-    appendScriptToLibrary = True,
-    icon = "C:/Users/Rahman/source/apps/PyVakitci/desktop-python-qt/resimler/cami.ico",
-    )
+    target_name = "PyVakitci.exe",
+    icon = icon_path
+)
 
 setup(
     author = "Rahman Yazgan",
     author_email = 'rahmanyazgan@gmail.com',
     name = "PyVakitci",
     version = "1.8",
-    description = "Diyanet verilerine göre tüm ülkeler için namaz vakitlerini gösterir. Ezan ve ezan duasını okur.",
+    description = "PyVakitci",
     options = {"build_exe": {"includes": includes,
                              "include_files": includefiles,
                              "excludes": excludes,
@@ -48,4 +62,4 @@ setup(
                              }
                },
     executables = [exe]
-    )
+)
