@@ -8,7 +8,8 @@
 #include <QTabWidget>
 #include <QPushButton>
 #include <QShortcut>
-#include <QDesktopWidget>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QApplication>
 
 AylikVakitlerDialog::AylikVakitlerDialog(const QString& dbYolu, QWidget* parent)
@@ -86,8 +87,10 @@ AylikVakitlerDialog::AylikVakitlerDialog(const QString& dbYolu, QWidget* parent)
     m_tableView->resizeColumnsToContents();
     m_tableView->resizeRowsToContents();
 
-    QRect scr = QApplication::desktop()->screenGeometry();
-    move((scr.width() - width()) / 2, (scr.height() - height()) / 2);
+    if (QScreen* scr = QGuiApplication::primaryScreen()) {
+        QRect g = scr->geometry();
+        move((g.width() - width()) / 2, (g.height() - height()) / 2);
+    }
 }
 
 HakkindaDialog::HakkindaDialog(QWidget* parent)
@@ -154,7 +157,9 @@ HakkindaDialog::HakkindaDialog(QWidget* parent)
     QShortcut* esc = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     connect(esc, &QShortcut::activated, this, &QDialog::close);
 
-    QRect scr = QApplication::desktop()->screenGeometry();
-    move((scr.width() - width()) / 2, (scr.height() - height()) / 2);
+    if (QScreen* scr = QGuiApplication::primaryScreen()) {
+        QRect g = scr->geometry();
+        move((g.width() - width()) / 2, (g.height() - height()) / 2);
+    }
 }
 

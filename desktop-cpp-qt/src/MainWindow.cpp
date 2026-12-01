@@ -3,11 +3,13 @@
 #include "DiyanetCountries.h"
 #include "HttpClient.h"
 #include "Dialogs.h"
-#include "Clever.h"
+#include "MediaController.h"
 #include "Localization.h"
 
 #include <QApplication>
-#include <QDesktopWidget>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QTextStream>
 #include <QStyleFactory>
 #include <QStyle>
 #include <QTabBar>
@@ -41,10 +43,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     QString soundsSub = QFile::exists(m_programinKonumu + "/sounds") ? "/sounds" : "/ses_dosyalari";
     if (!QFile::exists(m_programinKonumu + soundsSub)) {
         QDir upDir(m_programinKonumu);
-        if (upDir.cdUp() && (QFile::exists(upDir.absolutePath() + "/desktop-python-qt/sounds") || QFile::exists(upDir.absolutePath() + "/desktop-python-qt/ses_dosyalari"))) {
-            m_programinKonumu = upDir.absolutePath().replace("\\", "/") + "/desktop-python-qt";
-        } else if (QFile::exists("C:/Users/Rahman/source/apps/pyvaktici/desktop-python-qt/sounds") || QFile::exists("C:/Users/Rahman/source/apps/pyvaktici/desktop-python-qt/ses_dosyalari")) {
-            m_programinKonumu = "C:/Users/Rahman/source/apps/pyvaktici/desktop-python-qt";
+        for (int depth = 0; depth < 2 && upDir.cdUp(); ++depth) {
+            QString base = upDir.absolutePath().replace("\\", "/");
+            if (QFile::exists(base + "/sounds") || QFile::exists(base + "/ses_dosyalari")) {
+                m_programinKonumu = base;
+                break;
+            }
+            if (QFile::exists(base + "/desktop-python-qt/sounds") || QFile::exists(base + "/desktop-python-qt/ses_dosyalari")) {
+                m_programinKonumu = base + "/desktop-python-qt";
+                break;
+            }
         }
     }
     soundsSub = QFile::exists(m_programinKonumu + "/sounds") ? "/sounds/" : "/ses_dosyalari/";
@@ -67,6 +75,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     m_player = new QMediaPlayer(this);
     m_onizlemePlayer = new QMediaPlayer(this);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    m_audioOutput = new QAudioOutput(this);
+    m_onizlemeAudioOutput = new QAudioOutput(this);
+    m_player->setAudioOutput(m_audioOutput);
+    m_onizlemePlayer->setAudioOutput(m_onizlemeAudioOutput);
+#endif
     connect(m_onizlemePlayer, &QMediaPlayer::mediaStatusChanged, this, &MainWindow::onSesDurumDegisti);
 
     setupUI();
@@ -110,8 +124,10 @@ int MainWindow::ayarInt(const QVariant& val, int def) {
 }
 
 void MainWindow::ekrandaOrtala() {
-    QRect scr = QApplication::desktop()->screenGeometry();
-    move((scr.width() - geometry().width()) / 2, (scr.height() - geometry().height()) / 2);
+    if (QScreen* scr = QGuiApplication::primaryScreen()) {
+        QRect g = scr->geometry();
+        move((g.width() - geometry().width()) / 2, (g.height() - geometry().height()) / 2);
+    }
 }
 
 void MainWindow::setupUI() {
@@ -661,8 +677,7 @@ void MainWindow::setupSesTab() {
     m_sesSlider->setTickPosition(QSlider::TicksBelow);
     m_sesSlider->setObjectName("horizontalSlider");
     connect(m_sesSlider, &QSlider::valueChanged, this, [this](int val) {
-        m_player->setVolume(val);
-        m_onizlemePlayer->setVolume(val);
+        setPlayerVolume(val);
     });
 
     QFont ayarFont("Arial", 10);
@@ -829,6 +844,11 @@ void MainWindow::setupMenuBar() {
     m_stilGroup = new QActionGroup(this);
     m_stilGroup->setExclusive(true);
 
+    QStringList mevcutStiller;
+    for (const QString& k : QStyleFactory::keys()) {
+        mevcutStiller.append(k.toLower());
+    }
+
     struct StilSecenek { QString key; QString text; };
     QVector<StilSecenek> stiller = {
         {"Fusion", "Fusion (Modern)"},
@@ -836,6 +856,9 @@ void MainWindow::setupMenuBar() {
         {"Windows", "Klasik Windows"}
     };
     for (const auto& st : stiller) {
+        if (st.key != "Fusion" && !mevcutStiller.contains(st.key.toLower())) {
+            continue;
+        }
         QAction* sAct = m_menuStil->addAction(st.text);
         sAct->setCheckable(true);
         if (st.key == "Fusion") sAct->setChecked(true);
@@ -1087,6 +1110,7 @@ void MainWindow::ayarlariUygula() {
     }
 
     m_chkOtoCalistir->setChecked(ayarInt(m_settings->value("Ayarlar/otomatik_calistir"), 2) == 2);
+    otomatikCalistirUygula();
     m_chkIkonGoster->setChecked(ayarInt(m_settings->value("Ayarlar/ikon_goster"), 2) == 2);
     m_chkSistemTepsisindeBaslat->setChecked(ayarInt(m_settings->value("Ayarlar/sistem_tepsisinde_baslat"), 0) == 2);
     m_chkOtoGuncelle->setChecked(ayarInt(m_settings->value("Ayarlar/otomatik_guncelle"), 2) == 2);
@@ -1166,6 +1190,7 @@ void MainWindow::ayarlariKaydet() {
     m_settings->setValue("Ayarlar/sehir", m_cmbSehir->currentIndex());
     m_settings->setValue("Ayarlar/ilce", m_cmbIlce->currentIndex());
     m_settings->setValue("Ayarlar/otomatik_calistir", static_cast<int>(m_chkOtoCalistir->checkState()));
+    otomatikCalistirUygula();
     m_settings->setValue("Ayarlar/ikon_goster", static_cast<int>(m_chkIkonGoster->checkState()));
     m_settings->setValue("Ayarlar/sistem_tepsisinde_baslat", static_cast<int>(m_chkSistemTepsisindeBaslat->checkState()));
     m_settings->setValue("Ayarlar/otomatik_guncelle", static_cast<int>(m_chkOtoGuncelle->checkState()));
@@ -1199,8 +1224,39 @@ void MainWindow::ayarlariKaydet() {
     vakitleriAl();
 }
 
+void MainWindow::otomatikCalistirUygula() {
+    if (!m_chkOtoCalistir) return;
+#ifdef Q_OS_WIN
+    QSettings reg("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
+    if (m_chkOtoCalistir->isChecked()) {
+        QString exePath = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+        reg.setValue("PyVakitci", "\"" + exePath + "\"");
+    } else {
+        reg.remove("PyVakitci");
+    }
+#elif defined(Q_OS_LINUX)
+    QString autostartDir = QDir::homePath() + "/.config/autostart";
+    QString desktopFile = autostartDir + "/pyvakitci.desktop";
+    if (m_chkOtoCalistir->isChecked()) {
+        QDir().mkpath(autostartDir);
+        QFile f(desktopFile);
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+            QTextStream out(&f);
+            out << "[Desktop Entry]\n"
+                << "Type=Application\n"
+                << "Name=PyVakitci\n"
+                << "Exec=\"" << QCoreApplication::applicationFilePath() << "\"\n"
+                << "Path=" << m_programinKonumu << "\n"
+                << "X-GNOME-Autostart-enabled=true\n";
+        }
+    } else if (QFile::exists(desktopFile)) {
+        QFile::remove(desktopFile);
+    }
+#endif
+}
+
 void MainWindow::trayIconGoster() {
-    if (m_chkIkonGoster->isChecked()) {
+    if (m_chkIkonGoster->isChecked() && QSystemTrayIcon::isSystemTrayAvailable()) {
         m_trayIcon->show();
         m_chkSistemTepsisindeBaslat->setEnabled(true);
         if (m_chkSistemTepsisindeBaslat->isChecked()) {
@@ -1310,8 +1366,8 @@ void MainWindow::onSesOynatDurdur(QLineEdit* lineEdit, QToolButton* btn) {
         return;
     }
 
-    m_onizlemePlayer->setMedia(QUrl::fromLocalFile(path));
-    m_onizlemePlayer->setVolume(m_sesSlider->value());
+    setPlayerSource(m_onizlemePlayer, path);
+    setPlayerVolume(m_sesSlider->value());
     m_onizlemePlayer->play();
 
     btn->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
@@ -1320,7 +1376,7 @@ void MainWindow::onSesOynatDurdur(QLineEdit* lineEdit, QToolButton* btn) {
 }
 
 void MainWindow::onSesDurumDegisti(QMediaPlayer::MediaStatus status) {
-    if (status == QMediaPlayer::EndOfMedia || status == QMediaPlayer::StoppedState) {
+    if (status == QMediaPlayer::EndOfMedia || status == QMediaPlayer::InvalidMedia) {
         if (m_calanSesBtn) {
             m_calanSesBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
             m_calanSesBtn->setToolTip("Oynat");
@@ -1629,7 +1685,7 @@ void MainWindow::selaOkuKontrol(int toplamDakika) {
             m_trayIcon->showMessage("Hâyırlı Cumalar", "\nSela okunuyor.", QSystemTrayIcon::NoIcon, 20000);
             m_mesajGosterildi = true;
             if (m_chkMedyaDuraklat && m_chkMedyaDuraklat->isChecked()) {
-                Clever::pauseActiveMedia();
+                MediaController::pauseActiveMedia();
             }
             sesDosyasiniAc(m_sesEdits["sela"]->text());
             if (!m_mesajTimer) {
@@ -1669,17 +1725,37 @@ void MainWindow::vakitKontrol(const QString& baslik, const QString& dosya, const
     }
 }
 
+void MainWindow::setPlayerSource(QMediaPlayer* player, const QString& dosya) {
+    if (!player) return;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    player->setSource(QUrl::fromLocalFile(dosya));
+#else
+    player->setMedia(QUrl::fromLocalFile(dosya));
+#endif
+}
+
+void MainWindow::setPlayerVolume(int volume) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    float vol = static_cast<float>(volume) / 100.0f;
+    if (m_audioOutput) m_audioOutput->setVolume(vol);
+    if (m_onizlemeAudioOutput) m_onizlemeAudioOutput->setVolume(vol);
+#else
+    if (m_player) m_player->setVolume(volume);
+    if (m_onizlemePlayer) m_onizlemePlayer->setVolume(volume);
+#endif
+}
+
 void MainWindow::sesDosyasiniAc(const QString& dosya) {
     if (dosya.isEmpty() || !QFile::exists(dosya)) return;
     m_player->stop();
-    m_player->setMedia(QUrl::fromLocalFile(dosya));
-    m_player->setVolume(m_sesSlider->value());
+    setPlayerSource(m_player, dosya);
+    setPlayerVolume(m_sesSlider->value());
     m_player->play();
 }
 
 void MainWindow::ezanOku(const QString& dosya) {
     if (m_chkMedyaDuraklat && m_chkMedyaDuraklat->isChecked()) {
-        Clever::pauseActiveMedia();
+        MediaController::pauseActiveMedia();
     }
     disconnect(m_player, &QMediaPlayer::mediaStatusChanged, nullptr, nullptr);
     sesDosyasiniAc(dosya);
@@ -1929,8 +2005,13 @@ void MainWindow::temayiUygula(const QString& temaKey, bool kaydet) {
 }
 
 void MainWindow::pencereStiliniUygula(const QString& stilAdi, bool kaydet) {
-    m_gorunum = stilAdi;
-    QStyle* st = QStyleFactory::create(m_gorunum);
+    QString hedefStil = stilAdi;
+    QStyle* st = QStyleFactory::create(hedefStil);
+    if (!st) {
+        hedefStil = "Fusion";
+        st = QStyleFactory::create(hedefStil);
+    }
+    m_gorunum = hedefStil;
     if (st) {
         qApp->setStyle(st);
     }
@@ -1954,7 +2035,7 @@ void MainWindow::linkRenkleriniAyarla(const QString& renk) {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
-    if (m_chkIkonGoster->isChecked() && m_trayIcon->isVisible()) {
+    if (m_chkIkonGoster->isChecked() && m_trayIcon->isVisible() && QSystemTrayIcon::isSystemTrayAvailable()) {
         hide();
         event->ignore();
     } else {

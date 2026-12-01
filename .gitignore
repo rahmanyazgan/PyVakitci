@@ -18,6 +18,7 @@ build/
 *.apk
 *.aab
 *.dex
+*.deb
 
 # Python
 __pycache__/

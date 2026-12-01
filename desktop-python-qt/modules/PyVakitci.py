@@ -19,7 +19,7 @@ from modules.NetworkClient import NetworkClient, SiteyeBaglan
 from modules.PrayerTimes import PrayerTimes, Vakitler
 
 from modules.Calverter import Calverter
-from modules.Clever import Clever
+from modules.MediaController import MediaController
 
 from modules.MonthlyPrayerTimes import MonthlyPrayerTimes, AylikVakitler
 from modules.Weather import WeatherWidget, HavaDurumuWidget
@@ -1949,7 +1949,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         
     def medyayiDuraklat(self):
         if self.medya_duraklat_checkBox.isChecked():
-            Clever.duraklat()
+            MediaController.pause()
 
     def _medyaSinyalleriniTemizle(self):
         for slot in (self.ezanDuasiniOku, self.sesDosyasiOynatmaBitti):

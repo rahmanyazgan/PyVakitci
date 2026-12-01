@@ -152,7 +152,6 @@ if exist "%PROJE_DIZINI%default_settings.ini" copy /y "%PROJE_DIZINI%default_set
 if exist "%PROJE_DIZINI%ontanimli_ayarlar.ini" copy /y "%PROJE_DIZINI%ontanimli_ayarlar.ini" "%DIST_DIR%\" >nul
 if exist "%PROJE_DIZINI%..\GPLv3_TR.html" copy /y "%PROJE_DIZINI%..\GPLv3_TR.html" "%DIST_DIR%\" >nul
 if exist "%PROJE_DIZINI%..\GPLv3_EN.html" copy /y "%PROJE_DIZINI%..\GPLv3_EN.html" "%DIST_DIR%\" >nul
-if exist "%PROJE_DIZINI%clever.exe" copy /y "%PROJE_DIZINI%clever.exe" "%DIST_DIR%\" >nul
 if exist "%PROJE_DIZINI%sounds" xcopy /e /i /y "%PROJE_DIZINI%sounds" "%DIST_DIR%\sounds" >nul
 if exist "%PROJE_DIZINI%ses_dosyalari" xcopy /e /i /y "%PROJE_DIZINI%ses_dosyalari" "%DIST_DIR%\ses_dosyalari" >nul
 

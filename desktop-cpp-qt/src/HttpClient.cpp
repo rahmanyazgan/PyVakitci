@@ -3,6 +3,13 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <wininet.h>
+#else
+#include <QEventLoop>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QTimer>
+#include <QUrl>
 #endif
 
 QByteArray HttpClient::get(const QString& url, int timeoutMs, bool* ok) {
@@ -66,6 +73,34 @@ QByteArray HttpClient::get(const QString& url, int timeoutMs, bool* ok) {
     InternetCloseHandle(hInternet);
 
     if (ok) *ok = !result.isEmpty();
+#else
+    QNetworkAccessManager manager;
+    QNetworkRequest request{QUrl(url)};
+    request.setRawHeader("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36");
+    request.setRawHeader("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,application/json,*/*;q=0.8");
+    request.setRawHeader("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+
+    QNetworkReply* reply = manager.get(request);
+    QEventLoop loop;
+    QTimer timer;
+    timer.setSingleShot(true);
+
+    QObject::connect(&timer, &QTimer::timeout, reply, &QNetworkReply::abort);
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+
+    timer.start(timeoutMs);
+    loop.exec();
+
+    if (timer.isActive()) {
+        timer.stop();
+        int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reply->error() == QNetworkReply::NoError && (statusCode == 0 || statusCode < 400)) {
+            result = reply->readAll();
+            if (ok) *ok = !result.isEmpty();
+        }
+    }
+    reply->deleteLater();
 #endif
 
     return result;

@@ -9,7 +9,7 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 | Klasör | Platform / Teknoloji | Açıklama |
 | :--- | :--- | :--- |
 | [`desktop-python-qt/`](desktop-python-qt/) | **Windows & Linux** (Python 3 + PyQt5) | Ana masaüstü Python sürümü (tek çapraz platform kod tabanı) |
-| [`desktop-cpp-qt/`](desktop-cpp-qt/) | **Windows** (C++ / Qt 5–6) | Yerel derlenen C++ Qt masaüstü sürümü ([detay](desktop-cpp-qt/README.md)) |
+| [`desktop-cpp-qt/`](desktop-cpp-qt/) | **Windows & Linux** (C++17 / Qt 5–6) | Yerel derlenen çapraz platform C++ Qt masaüstü sürümü ([detay](desktop-cpp-qt/README.md)) |
 | [`mobile-kotlin/`](mobile-kotlin/) | **Android** (Kotlin / Jetpack Compose) | Android mobil sürümü |
 | [`mobile-swift/`](mobile-swift/) | **iOS** (Swift / SwiftUI) | iOS mobil sürümü ([detay](mobile-swift/README.md)) |
 
@@ -33,7 +33,20 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 
 ### Linux (Ubuntu / Debian / Linux Mint)
 
-#### 1. Gerekli Paketlerin Kurulumu (Önerilen: `apt` ile)
+#### Yöntem 1: `.deb` Paketi Oluşturup Kurma (Önerilen)
+
+`build_deb.sh` betiği uygulamayı `/opt/pyvakitci` altına kuracak, uygulama menüsüne ikon ekleyecek ve tüm bağımlılıkları `apt` ile otomatik kuracak şekilde `.deb` paketi üretir:
+
+```bash
+cd desktop-python-qt
+chmod +x build_deb.sh
+./build_deb.sh
+sudo apt install ./pyvakitci_1.8_all.deb
+```
+
+Kurulumdan sonra uygulama menüsünden **PyVakitci** olarak veya terminalden `pyvakitci` komutuyla çalıştırabilirsiniz. Kaldırmak için: `sudo apt remove pyvakitci`.
+
+#### Yöntem 2: Kaynak Koddan Doğrudan Çalıştırma
 
 Arayüz, internet bağlantısı ve `.mp3` ezan/sela seslerinin çalınabilmesi için aşağıdaki sistem paketlerini kurun:
 

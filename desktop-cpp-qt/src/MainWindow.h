@@ -18,6 +18,9 @@
 #include <QGroupBox>
 #include <QActionGroup>
 #include <QMediaPlayer>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QAudioOutput>
+#endif
 #include <QCloseEvent>
 #include <QKeyEvent>
 
@@ -92,6 +95,9 @@ private:
     void vakitKontrol(const QString& baslik, const QString& dosya, const QString& labelSaat, const QString& simdikivakit);
     void ezanOku(const QString& dosya);
     void sesDosyasiniAc(const QString& dosya);
+    void setPlayerSource(QMediaPlayer* player, const QString& dosya);
+    void setPlayerVolume(int volume);
+    void otomatikCalistirUygula();
     void linkRenkleriniAyarla(const QString& renk);
     QString vakitlerMesaj() const;
     QIcon havaDurumuIkonuOlustur();
@@ -109,6 +115,10 @@ private:
     Vakitler* m_vakitler = nullptr;
     QMediaPlayer* m_player = nullptr;
     QMediaPlayer* m_onizlemePlayer = nullptr;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QAudioOutput* m_audioOutput = nullptr;
+    QAudioOutput* m_onizlemeAudioOutput = nullptr;
+#endif
     QToolButton* m_calanSesBtn = nullptr;
 
     // Yollar ve durum değişkenleri

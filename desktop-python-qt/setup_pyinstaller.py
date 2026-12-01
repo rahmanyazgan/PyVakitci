@@ -28,7 +28,7 @@ for mod in EXCLUDES:
 
 PyInstaller.__main__.run(ARGS)
 
-for f in ["GPLv3_EN.html", "GPLv3_TR.html", "default_settings.ini", "clever.exe", "clever_wiki.html", "sounds"]:
+for f in ["GPLv3_EN.html", "GPLv3_TR.html", "default_settings.ini", "sounds"]:
     if os.path.isdir(f):
         shutil.copytree(f, os.path.join("dist", f), dirs_exist_ok=True)
     elif os.path.isfile(f):

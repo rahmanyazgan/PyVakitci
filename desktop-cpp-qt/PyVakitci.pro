@@ -16,7 +16,7 @@ SOURCES += \
     src/Calverter.cpp \
     src/DiyanetCountries.cpp \
     src/Themes.cpp \
-    src/Clever.cpp \
+    src/MediaController.cpp \
     src/HttpClient.cpp \
     src/Dialogs.cpp \
     src/Localization.cpp
@@ -29,7 +29,7 @@ HEADERS += \
     src/Calverter.h \
     src/DiyanetCountries.h \
     src/Themes.h \
-    src/Clever.h \
+    src/MediaController.h \
     src/HttpClient.h \
     src/Dialogs.h \
     src/Localization.h

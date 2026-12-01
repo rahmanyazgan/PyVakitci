@@ -10,7 +10,7 @@ from cx_Freeze import setup, Executable
 includes = ["atexit", "PyQt5"]
 
 includefiles = []
-for f in ["GPLv3_EN.html", "GPLv3_TR.html", "default_settings.ini", "clever.exe", "clever_wiki.html", "sounds"]:
+for f in ["GPLv3_EN.html", "GPLv3_TR.html", "default_settings.ini", "sounds"]:
     if os.path.exists(f):
         includefiles.append(f)
 

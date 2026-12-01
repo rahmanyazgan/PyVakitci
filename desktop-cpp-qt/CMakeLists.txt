@@ -32,8 +32,8 @@ set(PROJECT_SOURCES
     src/DiyanetCountries.cpp
     src/Themes.h
     src/Themes.cpp
-    src/Clever.h
-    src/Clever.cpp
+    src/MediaController.h
+    src/MediaController.cpp
     src/HttpClient.h
     src/HttpClient.cpp
     src/Dialogs.h
@@ -41,8 +41,11 @@ set(PROJECT_SOURCES
     src/Localization.h
     src/Localization.cpp
     resources/resources.qrc
-    resources/app.rc
 )
+
+if(WIN32)
+    list(APPEND PROJECT_SOURCES resources/app.rc)
+endif()
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(PyVakitci

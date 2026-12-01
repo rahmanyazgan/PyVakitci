@@ -28,9 +28,9 @@ if sys.platform == "win32":
     _IID_IAudioMeterInformation = _GUID(0xC02216F6, 0x8C67, 0x4B5B, 0x9D, 0x00, 0xD0, 0x08, 0xE7, 0x3E, 0x00, 0x64)
 
 
-class Clever:
+class MediaController:
     @staticmethod
-    def _sistemdeSesCaliyorMu():
+    def is_system_audio_playing():
         if sys.platform != "win32":
             return False
 
@@ -68,7 +68,7 @@ class Clever:
         return False
 
     @staticmethod
-    def _duraklatLinux():
+    def _pause_linux():
         try:
             if shutil.which("playerctl"):
                 subprocess.run(
@@ -112,7 +112,7 @@ class Clever:
             pass
 
     @staticmethod
-    def duraklat():
+    def pause():
         if sys.platform == "win32":
             user32 = ctypes.windll.user32
 
@@ -122,8 +122,8 @@ class Clever:
                 user32.SendMessageW(hwnd, 0x0111, 40046, 0)
 
             # 2. Sistemde aktif çalan herhangi bir medya varsa (Spotify, Tarayıcı, VLC vb.) duraklat
-            if Clever._sistemdeSesCaliyorMu():
+            if MediaController.is_system_audio_playing():
                 user32.keybd_event(0xB3, 0, 1, 0)
                 user32.keybd_event(0xB3, 0, 3, 0)
         elif sys.platform.startswith("linux"):
-            Clever._duraklatLinux()
+            MediaController._pause_linux()
