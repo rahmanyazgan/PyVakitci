@@ -15,12 +15,12 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 
 ---
 
-## Özellikler (`desktop-python-qt`)
+## Özellikler
 
 - **Diyanet Namaz Vakitleri:** Tüm ülke, şehir ve ilçeler için aylık vakitleri çeker ve yerel SQLite veritabanında saklar (sonrasında çevrimdışı çalışır).
 - **4 Arayüz Modu:** **Vakit Saati** (24 saatlik canlı kadran), **Cam Kartlar** (dinamik gökyüzü ve hilal), **Modern Kartlar** ve **Klasik Görünüm**.
 - **5 Renk Teması:** Varsayılan, Koyu, Zümrüt, Gece Mavisi ve Kehribar.
-- **18 Dil Desteği:** Türkçe, English, Deutsch, 中文, 日本語, Русский, हिन्दी, Italiano, Español, Français, বাংলা, Português, Norsk, Svenska, Nederlands, Azərbaycan dili, Bahasa Indonesia, 한국어.
+- **18 Dil Desteği:** Azərbaycan dili, Bahasa Indonesia, Deutsch, English, Español, Français, Italiano, Nederlands, Norsk, Português, Svenska, Türkçe, Русский, हिन्दी, বাংলা, 中文, 日本語, 한국어.
 - **Canlı Hava Durumu:** Open-Meteo üzerinden seçili konum için anlık hava durumu ve 5 günlük tahmin.
 - **Ezan, Dua, Sela ve Erken Uyarı:** Her vakit için ayrı ezan açma/kapama, ezan sonrası dua, Cuma selası dakika ayarı, vakit öncesi erken uyarı, özel ses dosyası seçimi, önizleme oynatma ve uygulamaya özel ses seviyesi kontrolü.
 - **Medya Duraklatma:** Ezan veya sela okunurken sistemde çalan medyayı (Spotify, tarayıcı, VLC, Winamp vb.) otomatik duraklatır.
@@ -29,7 +29,7 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 
 ---
 
-## Kurulum ve Çalıştırma (`desktop-python-qt`)
+## Kurulum ve Çalıştırma
 
 ### Linux (Ubuntu / Debian / Linux Mint)
 
@@ -86,7 +86,7 @@ sudo apt install python3 python3-pyqt5 python3-pyqt5.qtmultimedia \
   ```
   *(MP3 oynatma için yukarıdaki `gstreamer1.0-plugins-*` sistem kodekleri yine de gereklidir.)*
 
-#### 2. Çalıştırma (Linux)
+##### Çalıştırma (Linux)
 
 ```bash
 cd desktop-python-qt

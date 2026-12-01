@@ -5,10 +5,10 @@ PyVakitci uygulamasının Python (PyQt5) sürümündeki tüm özellikleri, algor
 ## Özellikler
 
 1. **⏱️ Vakit Saati (Kadran & Canlı):** 24 saatlik dairesel kadran, nefes alan aktif vakit ışık yayları, saniye hassasiyetinde canlı ibre, merkez HUD ve mini vakit kartları.
-2. **🌙 Dinamik Gökyüzü & Hilal:** Namaz vaktine göre değişen gerçek gökyüzü renk gradyanları, parıldayan yıldızlar ve hilal efekti.
+2. **🌙 Cam Kartlar (Dinamik Gökyüzü & Hilal):** Namaz vaktine göre değişen gökyüzü renk gradyanları, parıldayan yıldızlar, güneş/hilal simgesi.
 3. **📋 Modern Kartlar & 🏛️ Klasik Görünüm:** Alternatif arayüz tasarımları.
 4. **🌤️ Canlı Hava Durumu (2. Sekme):** Open-Meteo REST API, 81 il dahili koordinat haritası, anlık sıcaklık, hissedilen, nem, rüzgâr ve 5 günlük detaylı tahmin tablosu.
-5. **⚙️ 2 Sekmeli Ayarlar (3. Sekme):** `Genel Ayarlar` ve `Bölgesel Ayarlar` alt sekmeleri, 18 dil desteği (Türkçe, English, Deutsch, 中文, 日本語, Русский, हिन्दी, Italiano, Español, Français, বাংলা, Português, Norsk, Svenska, Nederlands, Azərbaycan dili, Bahasa Indonesia, 한국어), otomatik başlatma (Windows Kayıt Defteri / Linux XDG autostart) ve aktif medya duraklatma (Windows Core Audio + Winamp / Linux MPRIS2).
+5. **⚙️ 2 Sekmeli Ayarlar (3. Sekme):** `Genel Ayarlar` ve `Bölgesel Ayarlar` alt sekmeleri, 18 dil desteği (Azərbaycan dili, Bahasa Indonesia, Deutsch, English, Español, Français, Italiano, Nederlands, Norsk, Português, Svenska, Türkçe, Русский, हिन्दी, বাংলা, 中文, 日本語, 한국어), otomatik başlatma (Windows Kayıt Defteri / Linux XDG autostart) ve aktif medya duraklatma (Windows Core Audio + Winamp / Linux MPRIS2).
 6. **🎵 Ses Yönetimi:** Ezan, sela, dua ve erken uyarı sesleri, ses seviyesi ayarı ve oynat/durdur önizleme butonları.
 7. **🎨 5 Renk Teması:** Varsayılan, Koyu, Zümrüt, Gece Mavisi ve Kehribar.
 
