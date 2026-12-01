@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PyVakitci</string>
+    <string name="vakit_saati">Namaz Saatı</string>
+    <string name="hava_durumu">Hava Durumu</string>
+    <string name="kible_pusulasi">Qiblə Kompası</string>
+    <string name="ayarlar">Tənzimləmələr</string>
+    <string name="ses_ayarlari">Səs Tənzimləmələri</string>
+
+    <string name="imsak">İmsak</string>
+    <string name="gunes">Günəş</string>
+    <string name="ogle">Zöhr</string>
+    <string name="ikindi">Əsr</string>
+    <string name="aksam">Məğrib</string>
+    <string name="yatsi">İşa</string>
+
+    <string name="kaynak_diyanet">Mənbə: diyanet.gov.tr</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PyVakitci</string>
+    <string name="vakit_saati">Gebedsklok</string>
+    <string name="hava_durumu">Weer</string>
+    <string name="kible_pusulasi">Qibla-kompas</string>
+    <string name="ayarlar">Instellingen</string>
+    <string name="ses_ayarlari">Geluidsinstellingen</string>
+
+    <string name="imsak">Fajr</string>
+    <string name="gunes">Zonsopgang</string>
+    <string name="ogle">Dhuhr</string>
+    <string name="ikindi">Asr</string>
+    <string name="aksam">Maghrib</string>
+    <string name="yatsi">Isha</string>
+
+    <string name="kaynak_diyanet">Bron: diyanet.gov.tr</string>
+</resources>

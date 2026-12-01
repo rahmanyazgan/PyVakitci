@@ -57,7 +57,7 @@ public struct WeatherScreen: View {
                     ForEach(weatherData.daily) { forecast in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(forecast.dayName)
+                                Text(loc.localizedDayName(for: forecast.date, fallback: forecast.dayName))
                                     .font(.system(size: 14, weight: .bold))
                                     .foregroundColor(colors.text)
 

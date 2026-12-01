@@ -5,6 +5,7 @@ struct PyVakitciApp: App {
     @StateObject private var themeManager = ThemeManager()
     @StateObject private var compassService = QiblaCompassService.shared
     @StateObject private var audioPlayer = AudioPlayerService.shared
+    @ObservedObject private var loc = LocalizationManager.shared
 
     @State private var selectedTab = 0
     @State private var location: SelectedLocation = LocalStorageService.shared.loadLocation()
@@ -52,7 +53,7 @@ struct PyVakitciApp: App {
                             hasGps: compassService.hasGpsFix,
                             latitude: compassService.currentLatitude,
                             longitude: compassService.currentLongitude,
-                            locationName: compassService.hasGpsFix ? "Canlı GPS Konumu" : "\(location.cityName) / \(location.districtName)",
+                            locationName: compassService.hasGpsFix ? loc.tr("q_live_gps") : "\(location.cityName) / \(location.districtName)",
                             colors: colors,
                             onRefreshLocation: {
                                 compassService.refreshLocation()

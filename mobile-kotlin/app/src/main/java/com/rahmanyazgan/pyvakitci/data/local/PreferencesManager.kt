@@ -65,7 +65,7 @@ class PreferencesManager(context: Context) {
         get() = prefs.getString(KEY_THEME, "varsayilan") ?: "varsayilan"
         set(value) = prefs.edit().putString(KEY_THEME, value).apply()
 
-    /** Uygulama dili (tr, en, de, zh, ja, ru). Kayıt yoksa sistem dili algılanır. */
+    /** Uygulama dili (L10n.SUPPORTED). Kayıt yoksa sistem dili algılanır. */
     fun getLanguage(): String =
         prefs.getString(L10n.KEY_LANGUAGE, null) ?: L10n.detectSystemLanguage()
 

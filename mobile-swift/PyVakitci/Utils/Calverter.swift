@@ -7,7 +7,28 @@ public struct Calverter {
         "Ramazan", "Şevval", "Zilkade", "Zilhicce"
     ]
 
-    public static func getHijriDate(date: Date = Date()) -> String {
+    public static let islamicMonthsByLanguage: [String: [String]] = [
+        "tr": islamicMonths,
+        "en": ["Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qa'dah", "Dhu al-Hijjah"],
+        "de": ["Muharram", "Safar", "Rabi al-awwal", "Rabi al-thani", "Dschumada al-ula", "Dschumada al-achira", "Radschab", "Schaban", "Ramadan", "Schauwal", "Dhu l-qada", "Dhu l-hiddscha"],
+        "zh": ["穆哈兰姆月", "色法尔月", "赖比尔·敖外鲁月", "赖比尔·阿希尔月", "主马达·敖外鲁月", "主马达·阿希尔月", "赖哲卜月", "舍尔邦月", "莱麦丹月", "闪瓦鲁月", "都尔喀尔德月", "都尔黑哲月"],
+        "ja": ["ムハッラム", "サファル", "ラビー・アル＝アッワル", "ラビー・アッ＝サーニー", "ジュマーダー・アル＝ウーラー", "ジュマーダー・アル＝アーヒラ", "ラジャブ", "シャアバーン", "ラマダーン", "シャッワール", "ズー・アル＝カアダ", "ズー・アル＝ヒッジャ"],
+        "ru": ["Мухаррам", "Сафар", "Раби аль-авваль", "Раби ас-сани", "Джумада аль-уля", "Джумада ас-сани", "Раджаб", "Шаабан", "Рамадан", "Шавваль", "Зуль-каада", "Зуль-хиджа"],
+        "hi": ["मुहर्रम", "सफ़र", "रबीउल अव्वल", "रबीउल आख़िर", "जमादिउल अव्वल", "जमादिउल आख़िर", "रजब", "शाबान", "रमज़ान", "शव्वाल", "ज़िलक़ादा", "ज़िलहिज्जा"],
+        "it": ["Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Jumada al-awwal", "Jumada al-thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qa'dah", "Dhu al-Hijjah"],
+        "es": ["Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Yumada al-Awwal", "Yumada al-Thani", "Rayab", "Sha'ban", "Ramadán", "Shawwal", "Du al-Qa'dah", "Du al-Hiyyah"],
+        "fr": ["Mouharram", "Safar", "Rabi' al-awwal", "Rabi' ath-thani", "Joumada al-oula", "Joumada ath-thania", "Rajab", "Chaabane", "Ramadan", "Chawwal", "Dhou al-qi'da", "Dhou al-hijja"],
+        "bn": ["মহররম", "সফর", "রবিউল আউয়াল", "রবিউস সানি", "জমাদিউল আউয়াল", "জমাদিউস সানি", "রজব", "শাবান", "রমজান", "শাওয়াল", "জিলকদ", "জিলহজ"],
+        "pt": ["Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadã", "Shawwal", "Dhu al-Qa'dah", "Dhu al-Hijjah"],
+        "nb": ["Muharram", "Safar", "Rabi al-awwal", "Rabi al-thani", "Jumada al-awwal", "Jumada al-thani", "Rajab", "Shaban", "Ramadan", "Shawwal", "Dhu al-qadah", "Dhu al-hijjah"],
+        "sv": ["Muharram", "Safar", "Rabi al-awwal", "Rabi al-thani", "Jumada al-awwal", "Jumada al-thani", "Rajab", "Shaban", "Ramadan", "Shawwal", "Dhu al-qada", "Dhu al-hijja"],
+        "nl": ["Muharram", "Safar", "Rabi al-awwal", "Rabi al-thani", "Jumada al-awwal", "Jumada al-thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qa'dah", "Dhu al-Hijjah"],
+        "az": ["Məhərrəm", "Səfər", "Rəbiüləvvəl", "Rəbiülaxır", "Cəmadiyələvvəl", "Cəmadiyəlaxır", "Rəcəb", "Şaban", "Ramazan", "Şəvval", "Zilqədə", "Zilhiccə"],
+        "id": ["Muharam", "Safar", "Rabiulawal", "Rabiulakhir", "Jumadilawal", "Jumadilakhir", "Rajab", "Syakban", "Ramadan", "Syawal", "Zulkaidah", "Zulhijah"],
+        "ko": ["무하람", "사파르", "라비 알아왈", "라비 알타니", "주마다 알아왈", "주마다 알타니", "라잡", "샤반", "라마단", "샤왈", "두 알카다", "두 알히자"]
+    ]
+
+    public static func getHijriDate(date: Date = Date(), language: String? = nil) -> String {
         let cal = Calendar.current
         let y = cal.component(.year, from: date)
         let m = cal.component(.month, from: date)
@@ -16,9 +37,26 @@ public struct Calverter {
         let jd = gregorianToJd(year: y, month: m, day: d)
         let (hYear, hMonth, hDay) = jdToIslamic(jd: jd)
 
+        let lang = language ?? LocalizationManager.shared.currentLanguage
+        let months = islamicMonthsByLanguage[lang] ?? islamicMonths
         let mIndex = max(0, min(11, hMonth - 1))
-        let monthName = islamicMonths[mIndex]
+        let monthName = months[mIndex]
         return "\(hDay) \(monthName) \(hYear)"
+    }
+
+    public static func getHijriDate(from date: Date) -> String {
+        return getHijriDate(date: date, language: nil)
+    }
+
+    public static func localizeHijriDate(_ hijriDate: String, language: String? = nil) -> String {
+        let lang = language ?? LocalizationManager.shared.currentLanguage
+        guard let targetMonths = islamicMonthsByLanguage[lang] else { return hijriDate }
+        for (idx, trMonth) in islamicMonths.enumerated() {
+            if hijriDate.contains(trMonth) {
+                return hijriDate.replacingOccurrences(of: trMonth, with: targetMonths[idx])
+            }
+        }
+        return hijriDate
     }
 
     private static func gregorianToJd(year: Int, month: Int, day: Int) -> Double {

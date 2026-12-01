@@ -8,7 +8,7 @@ PyVakitci uygulamasının Python (PyQt5) sürümündeki tüm özellikleri, algor
 2. **🌙 Dinamik Gökyüzü & Hilal:** Namaz vaktine göre değişen gerçek gökyüzü renk gradyanları, parıldayan yıldızlar ve hilal efekti.
 3. **📋 Modern Kartlar & 🏛️ Klasik Görünüm:** Alternatif arayüz tasarımları.
 4. **🌤️ Canlı Hava Durumu (2. Sekme):** Open-Meteo REST API, 81 il dahili koordinat haritası, anlık sıcaklık, hissedilen, nem, rüzgâr ve 5 günlük detaylı tahmin tablosu.
-5. **⚙️ 2 Sekmeli Ayarlar (3. Sekme):** `Genel Ayarlar` ve `Bölgesel Ayarlar` alt sekmeleri, 12 dil desteği, otomatik başlatma (Windows Kayıt Defteri / Linux XDG autostart) ve aktif medya duraklatma (Windows Core Audio + Winamp / Linux MPRIS2).
+5. **⚙️ 2 Sekmeli Ayarlar (3. Sekme):** `Genel Ayarlar` ve `Bölgesel Ayarlar` alt sekmeleri, 18 dil desteği (Türkçe, English, Deutsch, 中文, 日本語, Русский, हिन्दी, Italiano, Español, Français, বাংলা, Português, Norsk, Svenska, Nederlands, Azərbaycan dili, Bahasa Indonesia, 한국어), otomatik başlatma (Windows Kayıt Defteri / Linux XDG autostart) ve aktif medya duraklatma (Windows Core Audio + Winamp / Linux MPRIS2).
 6. **🎵 Ses Yönetimi:** Ezan, sela, dua ve erken uyarı sesleri, ses seviyesi ayarı ve oynat/durdur önizleme butonları.
 7. **🎨 5 Renk Teması:** Varsayılan, Koyu, Zümrüt, Gece Mavisi ve Kehribar.
 

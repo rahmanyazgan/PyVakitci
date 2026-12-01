@@ -20,7 +20,7 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 - **Diyanet Namaz Vakitleri:** Tüm ülke, şehir ve ilçeler için aylık vakitleri çeker ve yerel SQLite veritabanında saklar (sonrasında çevrimdışı çalışır).
 - **4 Arayüz Modu:** **Vakit Saati** (24 saatlik canlı kadran), **Cam Kartlar** (dinamik gökyüzü ve hilal), **Modern Kartlar** ve **Klasik Görünüm**.
 - **5 Renk Teması:** Varsayılan, Koyu, Zümrüt, Gece Mavisi ve Kehribar.
-- **12 Dil Desteği:** Türkçe, English, Deutsch, 中文, 日本語, Русский, हिन्दी, Italiano, Español, Français, বাংলা, Português.
+- **18 Dil Desteği:** Türkçe, English, Deutsch, 中文, 日本語, Русский, हिन्दी, Italiano, Español, Français, বাংলা, Português, Norsk, Svenska, Nederlands, Azərbaycan dili, Bahasa Indonesia, 한국어.
 - **Canlı Hava Durumu:** Open-Meteo üzerinden seçili konum için anlık hava durumu ve 5 günlük tahmin.
 - **Ezan, Dua, Sela ve Erken Uyarı:** Her vakit için ayrı ezan açma/kapama, ezan sonrası dua, Cuma selası dakika ayarı, vakit öncesi erken uyarı, özel ses dosyası seçimi, önizleme oynatma ve uygulamaya özel ses seviyesi kontrolü.
 - **Medya Duraklatma:** Ezan veya sela okunurken sistemde çalan medyayı (Spotify, tarayıcı, VLC, Winamp vb.) otomatik duraklatır.

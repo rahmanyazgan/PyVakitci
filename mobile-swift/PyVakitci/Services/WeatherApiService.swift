@@ -40,7 +40,7 @@ public class WeatherApiService {
                     let df = DateFormatter()
                     df.dateFormat = "yyyy-MM-dd"
                     let dayFormat = DateFormatter()
-                    dayFormat.locale = Locale(identifier: "tr_TR")
+                    dayFormat.locale = LocalizationManager.shared.currentLocale
                     dayFormat.dateFormat = "EEEE"
 
                     for i in 0..<min(count, 5) {
@@ -51,7 +51,7 @@ public class WeatherApiService {
 
                         var dayName = dStr
                         if let d = df.date(from: dStr) {
-                            dayName = dayFormat.string(from: d).capitalized
+                            dayName = dayFormat.string(from: d).capitalized(with: LocalizationManager.shared.currentLocale)
                         }
 
                         dailyList.append(DailyForecast(
@@ -85,20 +85,7 @@ public class WeatherApiService {
     }
 
     private func getWeatherDescription(_ code: Int) -> String {
-        switch code {
-        case 0: return "Açık ve Güneşli"
-        case 1: return "Çoğunlukla Açık"
-        case 2: return "Parçalı Bulutlu"
-        case 3: return "Bulutlu"
-        case 45, 48: return "Sisli"
-        case 51, 53, 55: return "Çiseleyen Yağmur"
-        case 61, 63: return "Yağmurlu"
-        case 65: return "Kuvvetli Yağmur"
-        case 71, 73, 75: return "Kar Yağışlı"
-        case 80, 81, 82: return "Sağanak Yağış"
-        case 95, 96, 99: return "Gök Gürültülü Fırtına"
-        default: return "Açık"
-        }
+        LocalizationManager.shared.weatherDescription(code: code)
     }
 }
 

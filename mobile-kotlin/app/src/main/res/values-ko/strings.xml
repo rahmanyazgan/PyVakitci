@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PyVakitci</string>
+    <string name="vakit_saati">예배 시계</string>
+    <string name="hava_durumu">날씨</string>
+    <string name="kible_pusulasi">키블라 나침반</string>
+    <string name="ayarlar">설정</string>
+    <string name="ses_ayarlari">소리 설정</string>
+
+    <string name="imsak">파즈르</string>
+    <string name="gunes">일출</string>
+    <string name="ogle">주흐르</string>
+    <string name="ikindi">아스르</string>
+    <string name="aksam">마그립</string>
+    <string name="yatsi">이샤</string>
+
+    <string name="kaynak_diyanet">출처: diyanet.gov.tr</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PyVakitci</string>
+    <string name="vakit_saati">Jam Salat</string>
+    <string name="hava_durumu">Cuaca</string>
+    <string name="kible_pusulasi">Kompas Kiblat</string>
+    <string name="ayarlar">Pengaturan</string>
+    <string name="ses_ayarlari">Pengaturan Suara</string>
+
+    <string name="imsak">Subuh</string>
+    <string name="gunes">Terbit</string>
+    <string name="ogle">Dzuhur</string>
+    <string name="ikindi">Ashar</string>
+    <string name="aksam">Maghrib</string>
+    <string name="yatsi">Isya</string>
+
+    <string name="kaynak_diyanet">Sumber: diyanet.gov.tr</string>
+</resources>

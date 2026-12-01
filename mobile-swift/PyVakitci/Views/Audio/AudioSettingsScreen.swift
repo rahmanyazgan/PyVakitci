@@ -101,9 +101,9 @@ public struct AudioSettingsScreen: View {
 
                                 Spacer()
 
-                                Picker("Dakika", selection: $warningMinutes) {
+                                Picker(loc.tr("a_warn_title"), selection: $warningMinutes) {
                                     ForEach(minuteOptions, id: \.self) { min in
-                                        Text("\(min) dk önce").tag(min)
+                                        Text(loc.f("a_warn_desc", min)).tag(min)
                                     }
                                 }
                                 .pickerStyle(.menu)
@@ -133,11 +133,11 @@ public struct AudioSettingsScreen: View {
                     // Ezan Duasi
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Ezan Duası")
+                            Text(loc.tr("p_dua"))
                                 .font(.system(size: 15, weight: .bold))
                                 .foregroundColor(colors.text)
 
-                            Text("Ezan bittikten sonra otomatik olarak çalar")
+                            Text(loc.tr("a_ezan_duasi"))
                                 .font(.system(size: 11))
                                 .foregroundColor(colors.text.opacity(0.6))
                         }
@@ -166,7 +166,7 @@ public struct AudioSettingsScreen: View {
                     // Cuma Selasi
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Cuma Selası")
+                            Text(loc.tr("p_sela"))
                                 .font(.system(size: 15, weight: .bold))
                                 .foregroundColor(colors.text)
 
@@ -198,7 +198,7 @@ public struct AudioSettingsScreen: View {
                         .foregroundColor(colors.primary)
 
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Ses Seviyesi: %\(Int(volume * 100))")
+                        Text("\(loc.tr("a_volume")): \(Int(volume * 100))%")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(colors.text)
 
@@ -209,7 +209,7 @@ public struct AudioSettingsScreen: View {
                         Divider()
 
                         Toggle(isOn: $isVibrationEnabled) {
-                            Text("Vakitlerde Titreşim")
+                            Text(loc.tr("a_vibration"))
                                 .font(.system(size: 14))
                                 .foregroundColor(colors.text)
                         }

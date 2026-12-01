@@ -37,11 +37,11 @@ public struct HomeScreen: View {
                         Spacer()
 
                         VStack(alignment: .trailing, spacing: 2) {
-                            Text(TimeUtil.getDisplayDate())
+                            Text(TimeUtil.getDisplayDate(locale: loc.currentLocale))
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(colors.text)
 
-                            Text(prayerTimes.hijriDate)
+                            Text(Calverter.localizeHijriDate(prayerTimes.hijriDate, language: loc.currentLanguage))
                                 .font(.system(size: 11))
                                 .foregroundColor(colors.text.opacity(0.6))
                         }

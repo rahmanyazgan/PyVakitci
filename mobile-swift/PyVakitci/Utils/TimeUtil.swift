@@ -7,13 +7,6 @@ public struct TimeUtil {
         return f
     }()
 
-    private static let displayDateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
-        f.dateFormat = "d MMMM yyyy"
-        return f
-    }()
-
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss"
@@ -24,8 +17,11 @@ public struct TimeUtil {
         dateFormatter.string(from: date)
     }
 
-    public static func getDisplayDate(date: Date = Date()) -> String {
-        displayDateFormatter.string(from: date)
+    public static func getDisplayDate(date: Date = Date(), locale: Locale = LocalizationManager.shared.currentLocale) -> String {
+        let f = DateFormatter()
+        f.locale = locale
+        f.setLocalizedDateFormatFromTemplate("dMMMMyyyy")
+        return f.string(from: date)
     }
 
     public static func getCurrentTimeString(date: Date = Date()) -> String {

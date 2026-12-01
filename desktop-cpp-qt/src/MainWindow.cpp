@@ -1414,7 +1414,31 @@ void MainWindow::hicriTarihiGuncelle() {
         {"zh", {"穆哈兰姆月", "色法尔月", "赖比尔·敖外鲁月", "赖比尔·阿色尼月", "主马达·敖外鲁月", "主马达·阿色尼月",
                 "热哲卜月", "舍尔邦月", "赖买丹月", "闪瓦鲁月", "都尔喀尔德月", "都尔黑哲月"}},
         {"ja", {"ムハッラム", "サファル", "ラビー・アル＝アウワル", "ラビー・アッ＝サーニー", "ジュマーダー・アル＝ウーラー", "ジュマーダー・アッ＝サーニー",
-                "ラジャブ", "シャアバーン", "ラマダーン", "シャウワール", "ズー・アル＝カアダ", "ズー・アル＝ヒッジャ"}}
+                "ラジャブ", "シャアバーン", "ラマダーン", "シャウワール", "ズー・アル＝カアダ", "ズー・アル＝ヒッジャ"}},
+        {"hi", {"मुहर्रम", "सफ़र", "रबीउल अव्वल", "रबीउल आखिर", "जुमादा अल-ऊला", "जुमादा अल-आखिरा",
+                "रजब", "शाबान", "रमज़ान", "शव्वाल", "ज़ुल-क़ादा", "ज़ुल-हिज्जा"}},
+        {"it", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
+                "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"}},
+        {"es", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Yumada I", "Yumada II",
+                "Rayab", "Sha'ban", "Ramadán", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hiyyah"}},
+        {"fr", {"Mouharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Joumada al-oula", "Joumada al-thania",
+                "Rajab", "Chaabane", "Ramadan", "Chawwal", "Dhou al-qi'da", "Dhou al-hijja"}},
+        {"bn", {"মুহররম", "সফর", "রবিউল আউয়াল", "রবিউস সানি", "জমাদিউল আউয়াল", "জমাদিউস সানি",
+                "রজব", "শাবান", "রমজান", "শাওয়াল", "জিলকদ", "জিলহজ"}},
+        {"pt", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
+                "Rajab", "Sha'ban", "Ramadã", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"}},
+        {"nb", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Jumada al-ula", "Jumada al-thani",
+                "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-qi'dah", "Dhu al-hijjah"}},
+        {"sv", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Jumada al-ula", "Jumada al-thani",
+                "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-qi'da", "Dhu al-hijja"}},
+        {"nl", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Djoemada al-oela", "Djoemada al-thani",
+                "Rajab", "Sja'ban", "Ramadan", "Sjawwal", "Dzoe al-qi'dah", "Dzoe al-hidjjah"}},
+        {"az", {"Məhərrəm", "Səfər", "Rəbiüləvvəl", "Rəbiülaxır", "Cəmadiyələvvəl", "Cəmadiyəlaxır",
+                "Rəcəb", "Şəban", "Ramazan", "Şəvval", "Zilqədə", "Zilhiccə"}},
+        {"id", {"Muharram", "Safar", "Rabiulawal", "Rabiulakhir", "Jumadilawal", "Jumadilakhir",
+                "Rajab", "Syaban", "Ramadan", "Syawal", "Zulkaidah", "Zulhijah"}},
+        {"ko", {"무하람", "사파르", "라비 알아왈", "라비 앗사니", "주마다 알울라", "주마다 앗사니야",
+                "라잡", "샤반", "라마단", "샤왈", "줄카다", "줄히자"}}
     };
     QStringList hicriAylar = hicriAylarMap.value(Localization::currentLanguage(), hicriAylarMap.value("tr"));
 
