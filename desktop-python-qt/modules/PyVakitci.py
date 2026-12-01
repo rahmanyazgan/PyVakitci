@@ -4,9 +4,9 @@
 # Hazırlayan : Rahman Yazgan (rahmanyazgan@gmail.com)
 # Lisans : GPL v.3
 # Sürüm : 1.8
-# Platform : Windows
+# Platform : Cross-platform (Windows, Linux)
 
-import datetime, os, platform, re, shutil, sys, threading, urllib.request, winreg
+import datetime, os, platform, re, shutil, sys, threading, urllib.request
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5 import QtMultimedia, QtNetwork
@@ -199,6 +199,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.stilActionGroup = QtWidgets.QActionGroup(self)
         self.stilActionGroup.setExclusive(True)
 
+        mevcutStiller = {k.lower() for k in QtWidgets.QStyleFactory.keys()}
+
         self.actionFusion.setText("Fusion (Modern)")
         self.actionFusion.setCheckable(True)
         self.actionFusion.setChecked(True)
@@ -212,10 +214,16 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionWindowsXP.setCheckable(True)
         self.actionWindowsXP.triggered.connect(self.windowsXPGorunumu)
 
-        for stilAction in (self.actionFusion, self.actionWindowsVista, self.actionWindowsXP):
-            stilAction.setFont(QtGui.QFont())
-            self.stilActionGroup.addAction(stilAction)
-            self.menuPencereStili.addAction(stilAction)
+        stilSecenekleri = [
+            (self.actionFusion, "fusion"),
+            (self.actionWindowsVista, "windowsvista"),
+            (self.actionWindowsXP, "windows"),
+        ]
+        for stilAction, stilAnahtari in stilSecenekleri:
+            if stilAnahtari == "fusion" or stilAnahtari in mevcutStiller:
+                stilAction.setFont(QtGui.QFont())
+                self.stilActionGroup.addAction(stilAction)
+                self.menuPencereStili.addAction(stilAction)
 
         self.menuGorunum.addMenu(self.menuPencereStili)
         self.actionCikis.triggered.connect(self.programiKapat)
@@ -269,7 +277,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.siteAc(url)
         
     def trayIconGoster(self):
-        if self.ikon_goster_checkBox.isChecked():
+        if self.ikon_goster_checkBox.isChecked() and QtWidgets.QSystemTrayIcon.isSystemTrayAvailable():
             self.trayIcon.show()
             self.sistem_tepsisinde_baslat_checkBox.setEnabled(True)
             if self.sistem_tepsisinde_baslat_checkBox.isChecked():
@@ -381,8 +389,13 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.gorunumuDegistir("windowsvista")
 
     def gorunumuDegistir(self, lookAndFeel):
+        style = QtWidgets.QStyleFactory.create(lookAndFeel)
+        if style is None:
+            lookAndFeel = "Fusion"
+            style = QtWidgets.QStyleFactory.create(lookAndFeel)
         self.gorunum = lookAndFeel
-        QtWidgets.QApplication.setStyle(QtWidgets.QStyleFactory.create(self.gorunum))
+        if style is not None:
+            QtWidgets.QApplication.setStyle(style)
         if hasattr(self, "actionFusion"):
             if lookAndFeel == "Fusion":
                 self.actionFusion.setChecked(True)
@@ -879,36 +892,59 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
     def otomatikCalistir(self):
         isletimSistemi = platform.system()
-        try:
-            windowsVersion = int(platform.version().split(".")[0])
-        except Exception:
-            windowsVersion = 10
-       
+
         if isletimSistemi == "Windows":
+            try:
+                windowsVersion = int(platform.version().split(".")[0])
+            except Exception:
+                windowsVersion = 10
+
             if windowsVersion >= 6:
-                if self.otomatik_calistir_checkBox.isChecked():
-                    veriler = self.vbScriptKodu(True)
-           
-                if self.otomatik_calistir_checkBox.isChecked() == False:
-                    veriler = self.vbScriptKodu(False)
-           
+                veriler = self.vbScriptKodu(self.otomatik_calistir_checkBox.isChecked())
                 self.visualBasicScriptCalistir(veriler)
-               
-            if windowsVersion < 6:
+            else:
+                import winreg
                 programinKonumu = os.path.abspath(sys.executable if getattr(sys, "frozen", False) else sys.argv[0])
                 regYolu = "Software/Microsoft/Windows/CurrentVersion/Run".replace("/", os.sep)
                 keyEx = winreg.OpenKeyEx(winreg.HKEY_LOCAL_MACHINE, regYolu, 0, winreg.KEY_ALL_ACCESS)
-           
+
                 if self.otomatik_calistir_checkBox.isChecked():
                     winreg.SetValueEx(keyEx, "PyVakitci", 0, winreg.REG_SZ, programinKonumu)
-           
-                if self.otomatik_calistir_checkBox.isChecked() == False:
+                else:
                     try:
                         winreg.DeleteValue(keyEx, "PyVakitci")
-                    except:
+                    except Exception:
                         pass
-                   
+
                 winreg.CloseKey(keyEx)
+
+        elif isletimSistemi == "Linux":
+            autostart_dir = os.path.expanduser("~/.config/autostart")
+            desktop_file = os.path.join(autostart_dir, "pyvakitci.desktop")
+            try:
+                if self.otomatik_calistir_checkBox.isChecked():
+                    os.makedirs(autostart_dir, exist_ok=True)
+                    if getattr(sys, "frozen", False):
+                        exec_cmd = f'"{os.path.abspath(sys.executable)}"'
+                    else:
+                        script_path = os.path.abspath(sys.argv[0])
+                        exec_cmd = f'"{sys.executable}" "{script_path}"'
+                    icon_path = os.path.join(self.programinKonumu, "images", "cami.png")
+                    content = (
+                        "[Desktop Entry]\n"
+                        "Type=Application\n"
+                        "Name=PyVakitci\n"
+                        f"Exec={exec_cmd}\n"
+                        f"Path={self.programinKonumu}\n"
+                        f"Icon={icon_path}\n"
+                        "X-GNOME-Autostart-enabled=true\n"
+                    )
+                    with open(desktop_file, "w", encoding="utf-8") as f:
+                        f.write(content)
+                elif os.path.exists(desktop_file):
+                    os.remove(desktop_file)
+            except OSError:
+                pass
 
     def visualBasicScriptCalistir(self, veriler):
         dosya = self.tempPath + "/pyvakitci.vbs"
@@ -2279,7 +2315,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         dialog.exec_()
 
     def closeEvent(self, event):
-        if self.trayIcon.isVisible():
+        if self.trayIcon.isVisible() and QtWidgets.QSystemTrayIcon.isSystemTrayAvailable():
             event.ignore()
             self.setVisible(False)
         else:

@@ -1,22 +1,121 @@
-# PyVakitci
+# PyVakitci (v1.8)
 
-Diyanet verilerine göre tüm ülkeler için namaz vakitlerini gösterir. PyQt5 ve Python 3 kullanılarak geliştirildi.<br />Buradaki kaynak kodlar Windows'a göredir. 
+Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve ilçeleri için namaz vakitlerini gösteren, çoklu platform destekli açık kaynak (GPL v3) namaz vakti uygulamasıdır.
 
-- Diyanet verilerine göre tüm ülke ve şehirler için namaz vakitlerini gösterir.
-- Programın seçilen ilin aylık namaz vakitlerini alabilmesi için internet bağlantısı gereklidir.
-- Sonraki vakte ne kadar süre kaldığını gösterir.
-- Vakit girdiğinde ezan ve ezan duasını okur.
-- Vakit girmeden önce uyarır.
-- İstediğiniz vaktin ezanının okunmasını ayarlayabilirsiniz.
-- Cuma günü Selanın kaç dk önce okunacağını ayarlayabilirsiniz.
-- Spotify ve Winamp'ta çalan şarkıyı durdurabilirsiniz, ezan sonrası tekrar eski haline döner.
-- Bilgisayarınızın açılışında otomatik çalışma özelliği vardır.
-- Görev çubuğu simgesi ile sürekli ve gizli çalışır.
-- Görev çubuğu simgesine farenin sol tuşu ile tıkladığınızda program görünür/görünmez olur.
-- Programla birlikte gelen ses dosyaları yerine kendi istediğiniz ses dosyalarını da kullanabilirsiniz.
-- Ses dosyaları bölümündeki ses ayarı ile programın kullandığı ses dosyalarının hangi seviyede çıkacağını belirleyebilirsiniz. Bu ses ayarı sadece bu programı etkiler.
-- Programdan hızlıca çıkmak için Escape (Esc) tuşunu kullanabilirsiniz.
+---
 
-<b>Not<b>:<br />
+## Proje Yapısı
+
+| Klasör | Platform / Teknoloji | Açıklama |
+| :--- | :--- | :--- |
+| [`desktop-python-qt/`](desktop-python-qt/) | **Windows & Linux** (Python 3 + PyQt5) | Ana masaüstü Python sürümü (tek çapraz platform kod tabanı) |
+| [`desktop-cpp-qt/`](desktop-cpp-qt/) | **Windows** (C++ / Qt 5–6) | Yerel derlenen C++ Qt masaüstü sürümü ([detay](desktop-cpp-qt/README.md)) |
+| [`mobile-kotlin/`](mobile-kotlin/) | **Android** (Kotlin / Jetpack Compose) | Android mobil sürümü |
+| [`mobile-swift/`](mobile-swift/) | **iOS** (Swift / SwiftUI) | iOS mobil sürümü ([detay](mobile-swift/README.md)) |
+
+---
+
+## Özellikler (`desktop-python-qt`)
+
+- **Diyanet Namaz Vakitleri:** Tüm ülke, şehir ve ilçeler için aylık vakitleri çeker ve yerel SQLite veritabanında saklar (sonrasında çevrimdışı çalışır).
+- **4 Arayüz Modu:** **Vakit Saati** (24 saatlik canlı kadran), **Cam Kartlar** (dinamik gökyüzü ve hilal), **Modern Kartlar** ve **Klasik Görünüm**.
+- **5 Renk Teması:** Varsayılan, Koyu, Zümrüt, Gece Mavisi ve Kehribar.
+- **12 Dil Desteği:** Türkçe, English, Deutsch, 中文, 日本語, Русский, हिन्दी, Italiano, Español, Français, বাংলা, Português.
+- **Canlı Hava Durumu:** Open-Meteo üzerinden seçili konum için anlık hava durumu ve 5 günlük tahmin.
+- **Ezan, Dua, Sela ve Erken Uyarı:** Her vakit için ayrı ezan açma/kapama, ezan sonrası dua, Cuma selası dakika ayarı, vakit öncesi erken uyarı, özel ses dosyası seçimi, önizleme oynatma ve uygulamaya özel ses seviyesi kontrolü.
+- **Medya Duraklatma:** Ezan veya sela okunurken sistemde çalan medyayı (Spotify, tarayıcı, VLC, Winamp vb.) otomatik duraklatır.
+- **Otomatik Başlatma:** Sistem açılışında otomatik çalışır (Windows Başlangıç kısayolu / Linux `~/.config/autostart/pyvakitci.desktop`).
+- **Sistem Tepsisi ve Hicri Takvim:** Görev çubuğu/sistem tepsisi simgesiyle arka planda gizli çalışma, Hicri tarih ve dini gün/gece hatırlatmaları.
+
+---
+
+## Kurulum ve Çalıştırma (`desktop-python-qt`)
+
+### Linux (Ubuntu / Debian / Linux Mint)
+
+#### 1. Gerekli Paketlerin Kurulumu (Önerilen: `apt` ile)
+
+Arayüz, internet bağlantısı ve `.mp3` ezan/sela seslerinin çalınabilmesi için aşağıdaki sistem paketlerini kurun:
+
+```bash
+sudo apt update
+sudo apt install python3 python3-pyqt5 python3-pyqt5.qtmultimedia \
+    gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly \
+    python3-requests python3-bs4
+```
+
+**Paketlerin görevleri:**
+- `python3-pyqt5`, `python3-pyqt5.qtmultimedia`: Grafik arayüz (PyQt5) ve ses oynatıcı (`QMediaPlayer`).
+- `gstreamer1.0-plugins-base`, `gstreamer1.0-plugins-good`, `gstreamer1.0-plugins-ugly`: `.mp3` ses dosyalarının (ezan, sela, dua, besmele, uyarı) çalınabilmesi için GStreamer ses kodekleri.
+- `python3-requests`, `python3-bs4`: Diyanet namaz vakitleri ve şehir/ilçe verilerini çekmek için HTTP/HTML kütüphaneleri.
+
+**İsteğe bağlı (Önerilen) paketler:**
+- **Medya duraklatma için (`playerctl`):** Ezan okunurken Spotify, VLC, Chrome/Firefox vb. oynatıcıları duraklatmak için:
+  ```bash
+  sudo apt install playerctl
+  ```
+  *(Kurulu değilse uygulama sistemde hazır bulunan `dbus-send` üzerinden MPRIS2 ile otomatik duraklatmayı dener.)*
+- **Sistem tepsisi ikonu (GNOME):** Ubuntu'da varsayılan olarak gelir; sistem tepsisi görünmüyorsa `gnome-shell-extension-appindicator` paketinin kurulu ve etkin olduğundan emin olun.
+
+#### Diğer Linux Dağıtımları
+
+- **Fedora:**
+  ```bash
+  sudo dnf install python3-qt5 qt5-qtmultimedia gstreamer1-plugins-good gstreamer1-plugins-ugly-free python3-requests python3-beautifulsoup4 playerctl
+  ```
+- **Arch Linux / Manjaro:**
+  ```bash
+  sudo pacman -S python-pyqt5 qt5-multimedia gst-plugins-good gst-plugins-ugly python-requests python-beautifulsoup4 playerctl
+  ```
+- **`pip` / Sanal Ortam (`venv`) kullanıyorsanız:**
+  ```bash
+  pip install PyQt5 requests beautifulsoup4
+  ```
+  *(MP3 oynatma için yukarıdaki `gstreamer1.0-plugins-*` sistem kodekleri yine de gereklidir.)*
+
+#### 2. Çalıştırma (Linux)
+
+```bash
+cd desktop-python-qt
+python3 Program.pyw
+```
+
+İsterseniz çalıştırma izni vererek doğrudan da başlatabilirsiniz:
+
+```bash
+chmod +x desktop-python-qt/Program.pyw
+./desktop-python-qt/Program.pyw
+```
+
+---
+
+### Windows
+
+#### 1. Gerekli Paketlerin Kurulumu
+
+Python 3 kurulu sistemde:
+
+```powershell
+pip install PyQt5 requests beautifulsoup4
+```
+
+#### 2. Çalıştırma (Windows)
+
+- `desktop-python-qt/Program.pyw` dosyasına çift tıklayarak penceresiz (`pythonw.exe`) başlatabilirsiniz.
+- Alternatif olarak terminalden:
+  ```powershell
+  cd desktop-python-qt
+  python Program.pyw
+  ```
+
+---
+
+## Notlar
+
+- Aylık namaz vakitlerinin ilk kez indirilmesi ve güncellenmesi için internet bağlantısı gereklidir; indirilen veriler `~/.PyVakitci-1.8/diyanet.db` altında saklanır.
 - Saatler ileri veya geri alındığında programdaki namaz vakitlerini takvimle karşılaştırınız.
-- Kıble pusulası deneyseldir, e-diyanet uygulamasını dikkate alınız.
+- Mobil sürümlerdeki kıble pusulası deneyseldir, e-Diyanet uygulamasını dikkate alınız.
+
+## Lisans
+
+Bu proje [GNU General Public License v3.0 (GPL v3)](LICENSE) ile lisanslanmıştır.

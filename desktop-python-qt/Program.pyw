@@ -1,10 +1,10 @@
-#!/usr/bin/env pythonw
+#!/usr/bin/python3
 # -*- coding: utf-8 -*-
 
 # Author: Rahman Yazgan (rahmanyazgan@gmail.com)
 # License: GPL v.3
 # Version: 1.8
-# Platform: Windows
+# Platform: Cross-platform (Windows, Linux)
 
 import sys
 from PyQt5 import QtCore, QtGui, QtWidgets
