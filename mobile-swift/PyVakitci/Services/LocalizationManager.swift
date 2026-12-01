@@ -5,23 +5,23 @@ public class LocalizationManager: ObservableObject {
     public static let shared = LocalizationManager()
 
     public static let supportedLanguages: [(code: String, name: String)] = [
-        ("tr", "Türkçe"),
-        ("en", "English"),
-        ("de", "Deutsch"),
-        ("zh", "中文"),
-        ("ja", "日本語"),
-        ("ru", "Русский"),
-        ("hi", "हिन्दी"),
-        ("it", "Italiano"),
-        ("es", "Español"),
-        ("fr", "Français"),
-        ("bn", "বাংলা"),
-        ("pt", "Português"),
-        ("nb", "Norsk"),
-        ("sv", "Svenska"),
-        ("nl", "Nederlands"),
         ("az", "Azərbaycan dili"),
         ("id", "Bahasa Indonesia"),
+        ("de", "Deutsch"),
+        ("en", "English"),
+        ("es", "Español"),
+        ("fr", "Français"),
+        ("it", "Italiano"),
+        ("nl", "Nederlands"),
+        ("nb", "Norsk"),
+        ("pt", "Português"),
+        ("sv", "Svenska"),
+        ("tr", "Türkçe"),
+        ("ru", "Русский"),
+        ("hi", "हिन्दी"),
+        ("bn", "বাংলা"),
+        ("zh", "中文"),
+        ("ja", "日本語"),
         ("ko", "한국어")
     ]
 

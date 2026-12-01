@@ -17,29 +17,33 @@ import java.util.Locale
  */
 object L10n {
 
-    /** Dil kodu -> yerel dil adı (sıralama çeviri tablosundaki sütun sırasıyla aynıdır). */
+    /** Dil kodu -> yerel dil adı (alfabetik sıralı, ayarlar seçicisi için). */
     val SUPPORTED: LinkedHashMap<String, String> = linkedMapOf(
-        "tr" to "Türkçe",
-        "en" to "English",
-        "de" to "Deutsch",
-        "zh" to "中文",
-        "ja" to "日本語",
-        "ru" to "Русский",
-        "hi" to "हिन्दी",
-        "it" to "Italiano",
-        "es" to "Español",
-        "fr" to "Français",
-        "bn" to "বাংলা",
-        "pt" to "Português",
-        "nb" to "Norsk",
-        "sv" to "Svenska",
-        "nl" to "Nederlands",
         "az" to "Azərbaycan dili",
         "id" to "Bahasa Indonesia",
+        "de" to "Deutsch",
+        "en" to "English",
+        "es" to "Español",
+        "fr" to "Français",
+        "it" to "Italiano",
+        "nl" to "Nederlands",
+        "nb" to "Norsk",
+        "pt" to "Português",
+        "sv" to "Svenska",
+        "tr" to "Türkçe",
+        "ru" to "Русский",
+        "hi" to "हिन्दी",
+        "bn" to "বাংলা",
+        "zh" to "中文",
+        "ja" to "日本語",
         "ko" to "한국어",
     )
 
-    private val CODES = SUPPORTED.keys.toList()
+    /** Çeviri tablosundaki (TABLE) sabit sütun sırası. */
+    private val CODES = listOf(
+        "tr", "en", "de", "zh", "ja", "ru", "hi", "it", "es",
+        "fr", "bn", "pt", "nb", "sv", "nl", "az", "id", "ko"
+    )
 
     private const val PREFS_NAME = "pyvakitci_mobile_prefs"
     const val KEY_LANGUAGE = "language"

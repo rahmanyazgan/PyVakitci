@@ -5,8 +5,8 @@ QString Localization::s_currentLanguage = "tr";
 QMap<QString, QMap<QString, QString>> Localization::s_translations;
 
 QStringList Localization::supportedLanguages() {
-    return {"tr", "en", "de", "zh", "ja", "ru", "hi", "it", "es", "fr", "bn", "pt",
-            "nb", "sv", "nl", "az", "id", "ko"};
+    return {"az", "id", "de", "en", "es", "fr", "it", "nl", "nb",
+            "pt", "sv", "tr", "ru", "hi", "bn", "zh", "ja", "ko"};
 }
 
 QString Localization::languageDisplayName(const QString& lang) {
