@@ -485,7 +485,7 @@ void GokyuzuWidget::paintEvent(QPaintEvent *) {
     }
 
     // Hilal (Crescent Moon)
-    double mx = 245.0, my = 48.0;
+    double mx = 258.0, my = 38.0;
     QPainterPath moonPath;
     moonPath.addEllipse(QPointF(mx, my), 14.0, 14.0);
     QPainterPath cutout;
@@ -495,7 +495,7 @@ void GokyuzuWidget::paintEvent(QPaintEvent *) {
     p.setBrush(QColor(254, 240, 138, 240));
     p.drawPath(crescent);
   } else {
-    double sx = 245.0, sy = 46.0;
+    double sx = 258.0, sy = 38.0;
     double pulse = (std::sin(m_animFaz) + 1.0) * 0.5;
     double halo_r = 22.0 + 3.0 * pulse;
     p.setPen(Qt::NoPen);

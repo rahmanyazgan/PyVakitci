@@ -478,7 +478,7 @@ class GokyuzuWidget(QtWidgets.QWidget):
                 p.drawEllipse(QtCore.QPointF(x, y), r, r)
 
             # Hilal (Crescent Moon)
-            mx, my = 245.0, 48.0
+            mx, my = 258.0, 38.0
             moonPath = QtGui.QPainterPath()
             moonPath.addEllipse(QtCore.QPointF(mx, my), 14.0, 14.0)
             cutout = QtGui.QPainterPath()
@@ -489,7 +489,7 @@ class GokyuzuWidget(QtWidgets.QWidget):
             p.drawPath(crescent)
         else:
             # Parlayan Güneş Halesi
-            sx, sy = 245.0, 46.0
+            sx, sy = 258.0, 38.0
             pulse = (math.sin(self.animFaz) + 1.0) * 0.5
             halo_r = 22.0 + 3.0 * pulse
             p.setPen(QtCore.Qt.NoPen)
