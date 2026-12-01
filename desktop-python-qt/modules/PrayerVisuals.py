@@ -1,13 +1,77 @@
 # -*- coding: utf-8 -*-
 import math
 from PyQt5 import QtCore, QtGui, QtWidgets
-from modules.Localization import tr
+from modules.Localization import tr, format_remaining_label
 
 def get_vakit_upper(vakit_key):
     k = str(vakit_key).lower().strip()
     if k == "sabah":
         k = "imsak"
     return tr(k).upper()
+
+def sonraki_vakit_etiketi_al(aktif_vakit):
+    sonraki_map = {
+        "imsak": "gunes",
+        "sabah": "gunes",
+        "gunes": "ogle",
+        "ogle": "ikindi",
+        "ikindi": "aksam",
+        "aksam": "yatsi",
+        "yatsi": "imsak",
+    }
+    k = sonraki_map.get(str(aktif_vakit).lower().strip(), "imsak")
+    return format_remaining_label(k)
+
+def _gokyuzu_tema_paleti(tema):
+    if tema == "zumrut":
+        return {
+            "bg": (QtGui.QColor(5, 20, 15), QtGui.QColor(9, 48, 36), QtGui.QColor(14, 70, 52)),
+            "glass": (6, 30, 22),
+            "outerBorder": QtGui.QColor(28, 92, 70),
+            "glassBorder": QtGui.QColor(52, 211, 153, 75),
+            "heroBorder": QtGui.QColor(52, 211, 153, 100),
+            "cardBorder": QtGui.QColor(52, 211, 153, 55),
+            "accent": QtGui.QColor(52, 211, 153),
+        }
+    if tema == "kehribar":
+        return {
+            "bg": (QtGui.QColor(18, 13, 10), QtGui.QColor(44, 28, 18), QtGui.QColor(64, 38, 20)),
+            "glass": (30, 20, 14),
+            "outerBorder": QtGui.QColor(120, 53, 15),
+            "glassBorder": QtGui.QColor(251, 191, 36, 70),
+            "heroBorder": QtGui.QColor(251, 191, 36, 95),
+            "cardBorder": QtGui.QColor(251, 191, 36, 50),
+            "accent": QtGui.QColor(245, 158, 11),
+        }
+    if tema == "koyu":
+        return {
+            "bg": (QtGui.QColor(15, 15, 20), QtGui.QColor(26, 27, 36), QtGui.QColor(38, 40, 50)),
+            "glass": (22, 22, 28),
+            "outerBorder": QtGui.QColor(56, 56, 68),
+            "glassBorder": QtGui.QColor(148, 163, 184, 65),
+            "heroBorder": QtGui.QColor(148, 163, 184, 90),
+            "cardBorder": QtGui.QColor(148, 163, 184, 48),
+            "accent": QtGui.QColor(96, 165, 250),
+        }
+    if tema == "gece_mavisi":
+        return {
+            "bg": (QtGui.QColor(11, 15, 25), QtGui.QColor(23, 37, 84), QtGui.QColor(30, 27, 75)),
+            "glass": (15, 23, 42),
+            "outerBorder": QtGui.QColor(30, 58, 138),
+            "glassBorder": QtGui.QColor(56, 189, 248, 70),
+            "heroBorder": QtGui.QColor(56, 189, 248, 95),
+            "cardBorder": QtGui.QColor(56, 189, 248, 50),
+            "accent": QtGui.QColor(56, 189, 248),
+        }
+    return {
+        "bg": (QtGui.QColor(11, 15, 25), QtGui.QColor(23, 37, 84), QtGui.QColor(30, 27, 75)),
+        "glass": (15, 23, 42),
+        "outerBorder": QtGui.QColor(255, 255, 255, 30),
+        "glassBorder": QtGui.QColor(255, 255, 255, 60),
+        "heroBorder": QtGui.QColor(255, 255, 255, 80),
+        "cardBorder": QtGui.QColor(255, 255, 255, 45),
+        "accent": QtGui.QColor(251, 191, 36),
+    }
 
 class VakitSaatiWidget(QtWidgets.QWidget):
     """
@@ -72,15 +136,6 @@ class VakitSaatiWidget(QtWidgets.QWidget):
             self.animFaz -= 6.28318
         self.update()
 
-    def event(self, ev):
-        if ev.type() == QtCore.QEvent.ToolTip:
-            if QtCore.QRectF(103, 154, 100, 38).contains(QtCore.QPointF(ev.pos())):
-                QtWidgets.QToolTip.showText(ev.globalPos(), tr("kalan_sure_tooltip"), self)
-            else:
-                QtWidgets.QToolTip.hideText()
-            return True
-        return super(VakitSaatiWidget, self).event(ev)
-
     def paintEvent(self, event):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.Antialiasing)
@@ -107,7 +162,11 @@ class VakitSaatiWidget(QtWidgets.QWidget):
             p.setBrush(QtGui.QColor(18, 18, 20))
         p.drawRoundedRect(bgRect, 10, 10)
 
-        # 2. Üst Başlık (Konum, Tarih ve Özel Gün)
+        # 2. Üst Başlık (Konum, Tarih ve Saat)
+        saatGosterim = self.simdikiSaatStr
+        if len(saatGosterim.split(":")) < 3:
+            saatGosterim = QtCore.QTime.currentTime().toString("hh:mm:ss")
+
         if isLight:
             p.setPen(QtGui.QColor(100, 116, 139))
             p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold))
@@ -121,7 +180,8 @@ class VakitSaatiWidget(QtWidgets.QWidget):
             p.setPen(QtGui.QColor(71, 85, 105))
             p.setFont(QtGui.QFont("Segoe UI", 8))
             p.drawText(QtCore.QRectF(140, 10, 150, 15), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, self.miladiTarih)
-            p.drawText(QtCore.QRectF(110, 25, 180, 20), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, self.hicriTarih)
+            p.drawText(QtCore.QRectF(110, 25, 180, 15), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, self.hicriTarih)
+            p.drawText(QtCore.QRectF(140, 40, 150, 15), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, saatGosterim)
         else:
             p.setPen(QtGui.QColor(148, 163, 184))
             p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold))
@@ -135,7 +195,8 @@ class VakitSaatiWidget(QtWidgets.QWidget):
             p.setPen(QtGui.QColor(148, 163, 184))
             p.setFont(QtGui.QFont("Segoe UI", 8))
             p.drawText(QtCore.QRectF(140, 10, 150, 15), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, self.miladiTarih)
-            p.drawText(QtCore.QRectF(110, 25, 180, 20), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, self.hicriTarih)
+            p.drawText(QtCore.QRectF(110, 25, 180, 15), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, self.hicriTarih)
+            p.drawText(QtCore.QRectF(140, 40, 150, 15), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, saatGosterim)
 
         # 3. VAKİT SAATİ KADRANI
         cx, cy = 153.0, 154.0
@@ -252,29 +313,15 @@ class VakitSaatiWidget(QtWidgets.QWidget):
         p.drawEllipse(QtCore.QPointF(cx, cy), center_r, center_r)
 
         # Merkez Metinleri
-        aktifRenk = QtGui.QColor(2, 132, 199) if isLight else QtGui.QColor(56, 189, 248)
-        p.setPen(aktifRenk)
-        p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold))
-        aktifBaslik = get_vakit_upper(self.aktifVakit)
-        p.drawText(QtCore.QRectF(cx - 50, cy - 38, 100, 16), QtCore.Qt.AlignCenter, f"✦ {aktifBaslik} ✦")
-
-        saatRenk = QtGui.QColor(15, 23, 42) if isLight else QtGui.QColor(255, 255, 255)
-        p.setPen(saatRenk)
-        p.setFont(QtGui.QFont("Segoe UI", 13, QtGui.QFont.Bold))
-        saatGosterim = self.simdikiSaatStr
-        if len(saatGosterim.split(":")) < 3:
-            saatGosterim = QtCore.QTime.currentTime().toString("hh:mm:ss")
-        p.drawText(QtCore.QRectF(cx - 50, cy - 20, 100, 22), QtCore.Qt.AlignCenter, saatGosterim)
-
         kalanBaslikRenk = QtGui.QColor(100, 116, 139) if isLight else QtGui.QColor(148, 163, 184)
         p.setPen(kalanBaslikRenk)
-        p.setFont(QtGui.QFont("Segoe UI", 7))
-        p.drawText(QtCore.QRectF(cx - 50, cy + 2, 100, 14), QtCore.Qt.AlignCenter, tr("kalan_sure_etiket"))
+        p.setFont(QtGui.QFont("Segoe UI", 8))
+        p.drawText(QtCore.QRectF(cx - 52, cy - 18, 104, 16), QtCore.Qt.AlignCenter, sonraki_vakit_etiketi_al(self.aktifVakit))
 
         kalanRenk = QtGui.QColor(217, 119, 6) if isLight else QtGui.QColor(251, 191, 36)
         p.setPen(kalanRenk)
-        p.setFont(QtGui.QFont("Segoe UI", 10, QtGui.QFont.Bold))
-        p.drawText(QtCore.QRectF(cx - 50, cy + 16, 100, 20), QtCore.Qt.AlignCenter, self.kalanSureStr)
+        p.setFont(QtGui.QFont("Segoe UI", 14, QtGui.QFont.Bold))
+        p.drawText(QtCore.QRectF(cx - 52, cy, 104, 24), QtCore.Qt.AlignCenter, self.kalanSureStr)
 
         # 6. Alt Vakit Mini Kartları (2 Satır x 3 Sütun)
         kartlar = [
@@ -338,11 +385,6 @@ class VakitSaatiWidget(QtWidgets.QWidget):
             p.setFont(QtGui.QFont("Segoe UI", 11, QtGui.QFont.Bold))
             p.drawText(QtCore.QRectF(kx + 6, ky + 21, cardW - 12, 20), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, saat)
 
-            if aktifMi:
-                p.setPen(QtCore.Qt.NoPen)
-                p.setBrush(QtGui.QColor(37, 99, 235) if isLight else QtGui.QColor(56, 189, 248))
-                p.drawEllipse(QtCore.QPointF(kx + cardW - 12, ky + 12), 3, 3)
-
 
 class GokyuzuWidget(QtWidgets.QWidget):
     """
@@ -402,15 +444,6 @@ class GokyuzuWidget(QtWidgets.QWidget):
             self.animFaz -= 6.28318
         self.update()
 
-    def event(self, ev):
-        if ev.type() == QtCore.QEvent.ToolTip:
-            if QtCore.QRectF(140, 80, 145, 55).contains(QtCore.QPointF(ev.pos())):
-                QtWidgets.QToolTip.showText(ev.globalPos(), tr("kalan_sure_tooltip"), self)
-            else:
-                QtWidgets.QToolTip.hideText()
-            return True
-        return super(GokyuzuWidget, self).event(ev)
-
     def paintEvent(self, event):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.Antialiasing)
@@ -419,40 +452,18 @@ class GokyuzuWidget(QtWidgets.QWidget):
         w, h = 302.0, 372.0
         bgRect = QtCore.QRectF(2, 2, w, h)
 
-        # 1. Vakte Göre Dinamik Gökyüzü Gradyanı
-        skyGrad = QtGui.QLinearGradient(0, 0, 0, h)
-        if self.aktifVakit in ("yatsi", "sabah"): # Gece / İmsak öncesi
-            skyGrad.setColorAt(0.0, QtGui.QColor(11, 15, 25))
-            skyGrad.setColorAt(0.5, QtGui.QColor(23, 37, 84))
-            skyGrad.setColorAt(1.0, QtGui.QColor(30, 27, 75))
-            isNight = True
-        elif self.aktifVakit == "imsak": # Sabah Alacakaranlığı
-            skyGrad.setColorAt(0.0, QtGui.QColor(23, 23, 56))
-            skyGrad.setColorAt(0.6, QtGui.QColor(124, 45, 18))
-            skyGrad.setColorAt(1.0, QtGui.QColor(245, 158, 11))
-            isNight = False
-        elif self.aktifVakit == "gunes": # Güneş Doğuşu / Kuşluk
-            skyGrad.setColorAt(0.0, QtGui.QColor(2, 132, 199))
-            skyGrad.setColorAt(0.7, QtGui.QColor(56, 189, 248))
-            skyGrad.setColorAt(1.0, QtGui.QColor(254, 240, 138))
-            isNight = False
-        elif self.aktifVakit == "ogle": # Öğle Vakti
-            skyGrad.setColorAt(0.0, QtGui.QColor(3, 105, 161))
-            skyGrad.setColorAt(0.6, QtGui.QColor(14, 165, 233))
-            skyGrad.setColorAt(1.0, QtGui.QColor(186, 230, 253))
-            isNight = False
-        elif self.aktifVakit == "ikindi": # İkindi Vakti / Altın Saat
-            skyGrad.setColorAt(0.0, QtGui.QColor(30, 58, 138))
-            skyGrad.setColorAt(0.5, QtGui.QColor(194, 65, 12))
-            skyGrad.setColorAt(1.0, QtGui.QColor(251, 191, 36))
-            isNight = False
-        else: # Akşam (Günbatımı Alacakaranlığı)
-            skyGrad.setColorAt(0.0, QtGui.QColor(30, 27, 75))
-            skyGrad.setColorAt(0.5, QtGui.QColor(131, 24, 67))
-            skyGrad.setColorAt(1.0, QtGui.QColor(234, 88, 12))
-            isNight = True
+        # 1. Seçili Renk Temasına Sabit Arka Plan Gradyanı
+        pal = _gokyuzu_tema_paleti(self.tema)
+        gr, gg, gb = pal["glass"]
+        c0, c1, c2 = pal["bg"]
+        isNight = self.aktifVakit in ("yatsi", "sabah", "aksam")
 
-        p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 30), 1))
+        skyGrad = QtGui.QLinearGradient(0, 0, 0, h)
+        skyGrad.setColorAt(0.0, c0)
+        skyGrad.setColorAt(0.55, c1)
+        skyGrad.setColorAt(1.0, c2)
+
+        p.setPen(QtGui.QPen(pal["outerBorder"], 1.2))
         p.setBrush(skyGrad)
         p.drawRoundedRect(bgRect, 10, 10)
 
@@ -489,8 +500,8 @@ class GokyuzuWidget(QtWidgets.QWidget):
 
         # 3. Üst Buzlu Cam Kapsülü (Location & Date)
         topCapsule = QtCore.QRectF(12, 12, 210, 52)
-        p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 60), 1))
-        p.setBrush(QtGui.QColor(15, 23, 42, 130))
+        p.setPen(QtGui.QPen(pal["glassBorder"], 1))
+        p.setBrush(QtGui.QColor(gr, gg, gb, 145))
         p.drawRoundedRect(topCapsule, 8, 8)
 
         p.setPen(QtGui.QColor(226, 232, 240))
@@ -503,27 +514,22 @@ class GokyuzuWidget(QtWidgets.QWidget):
 
         # 4. Merkez Hero Kartı (Canlı Saat & Kalan Süre)
         heroRect = QtCore.QRectF(12, 72, 282, 88)
-        p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 80), 1.2))
-        p.setBrush(QtGui.QColor(15, 23, 42, 160))
+        p.setPen(QtGui.QPen(pal["heroBorder"], 1.2))
+        p.setBrush(QtGui.QColor(gr, gg, gb, 175))
         p.drawRoundedRect(heroRect, 10, 10)
 
-        # Canlı Saat ve Aktif Vakit Rozeti
-        p.setPen(QtGui.QColor(56, 189, 248))
-        p.setFont(QtGui.QFont("Segoe UI", 9, QtGui.QFont.Bold))
-        aktifBaslik = get_vakit_upper(self.aktifVakit)
-        p.drawText(QtCore.QRectF(24, 82, 150, 18), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, f"✦ {aktifBaslik} ✦")
-
+        # Canlı Saat
         p.setPen(QtGui.QColor(255, 255, 255))
         p.setFont(QtGui.QFont("Segoe UI", 18, QtGui.QFont.Bold))
         saatGosterim = self.simdikiSaatStr
         if len(saatGosterim.split(":")) < 3:
             saatGosterim = QtCore.QTime.currentTime().toString("hh:mm:ss")
-        p.drawText(QtCore.QRectF(24, 102, 150, 30), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, saatGosterim)
+        p.drawText(QtCore.QRectF(24, 92, 130, 36), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, saatGosterim)
 
         # Sağ Taraf: Geri Sayım
         p.setPen(QtGui.QColor(203, 213, 225))
         p.setFont(QtGui.QFont("Segoe UI", 8))
-        p.drawText(QtCore.QRectF(140, 82, 142, 18), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, tr("kalan_sure_etiket"))
+        p.drawText(QtCore.QRectF(130, 82, 152, 18), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, sonraki_vakit_etiketi_al(self.aktifVakit))
 
         p.setPen(QtGui.QColor(251, 191, 36))
         p.setFont(QtGui.QFont("Segoe UI", 17, QtGui.QFont.Bold))
@@ -558,19 +564,20 @@ class GokyuzuWidget(QtWidgets.QWidget):
             cardRect = QtCore.QRectF(kx, ky, cardW, cardH)
 
             aktifMi = (key == self.aktifVakit)
+            accent = pal["accent"]
             if aktifMi:
                 pulse = (math.sin(self.animFaz) + 1.0) * 0.5
                 borderAlpha = int(180 + 75 * pulse)
-                p.setPen(QtGui.QPen(QtGui.QColor(251, 191, 36, borderAlpha), 2.0))
-                p.setBrush(QtGui.QColor(15, 23, 42, 220))
+                p.setPen(QtGui.QPen(QtGui.QColor(accent.red(), accent.green(), accent.blue(), borderAlpha), 2.0))
+                p.setBrush(QtGui.QColor(gr, gg, gb, 225))
             else:
-                p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 45), 1))
-                p.setBrush(QtGui.QColor(15, 23, 42, 140))
+                p.setPen(QtGui.QPen(pal["cardBorder"], 1))
+                p.setBrush(QtGui.QColor(gr, gg, gb, 150))
 
             p.drawRoundedRect(cardRect, 10, 10)
 
             # Vakit Adı
-            p.setPen(QtGui.QColor(251, 191, 36) if aktifMi else QtGui.QColor(203, 213, 225))
+            p.setPen(accent if aktifMi else QtGui.QColor(203, 213, 225))
             p.setFont(QtGui.QFont("Segoe UI", 9, QtGui.QFont.Bold if aktifMi else QtGui.QFont.Normal))
             p.drawText(QtCore.QRectF(kx + 4, ky + 12, cardW - 8, 20), QtCore.Qt.AlignCenter, ad)
 
@@ -578,11 +585,6 @@ class GokyuzuWidget(QtWidgets.QWidget):
             p.setPen(QtGui.QColor(255, 255, 255))
             p.setFont(QtGui.QFont("Segoe UI", 14, QtGui.QFont.Bold))
             p.drawText(QtCore.QRectF(kx + 4, ky + 36, cardW - 8, 28), QtCore.Qt.AlignCenter, saat)
-
-            if aktifMi:
-                p.setPen(QtCore.Qt.NoPen)
-                p.setBrush(QtGui.QColor(251, 191, 36))
-                p.drawEllipse(QtCore.QPointF(kx + cardW / 2.0, ky + 70), 3.0, 3.0)
 
 # Backward compatibility aliases
 PrayerClockWidget = VakitSaatiWidget

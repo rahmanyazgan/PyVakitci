@@ -47,6 +47,48 @@ static QString sonrakiVakitEtiketiAl(const QString &aktifVakit,
   return Localization::formatRemainingTo(k);
 }
 
+struct GokyuzuTemaPaleti {
+  QColor bg0, bg1, bg2;
+  QColor glass;
+  QColor outerBorder, glassBorder, heroBorder, cardBorder, accent;
+};
+
+static GokyuzuTemaPaleti gokyuzuTemaPaleti(const QString &tema) {
+  if (tema == "zumrut") {
+    return {QColor(5, 20, 15),        QColor(9, 48, 36),
+            QColor(14, 70, 52),       QColor(6, 30, 22),
+            QColor(28, 92, 70),       QColor(52, 211, 153, 75),
+            QColor(52, 211, 153, 100), QColor(52, 211, 153, 55),
+            QColor(52, 211, 153)};
+  }
+  if (tema == "kehribar") {
+    return {QColor(18, 13, 10),       QColor(44, 28, 18),
+            QColor(64, 38, 20),       QColor(30, 20, 14),
+            QColor(120, 53, 15),      QColor(251, 191, 36, 70),
+            QColor(251, 191, 36, 95), QColor(251, 191, 36, 50),
+            QColor(245, 158, 11)};
+  }
+  if (tema == "koyu") {
+    return {QColor(15, 15, 20),        QColor(26, 27, 36),
+            QColor(38, 40, 50),        QColor(22, 22, 28),
+            QColor(56, 56, 68),        QColor(148, 163, 184, 65),
+            QColor(148, 163, 184, 90), QColor(148, 163, 184, 48),
+            QColor(96, 165, 250)};
+  }
+  if (tema == "gece_mavisi") {
+    return {QColor(11, 15, 25),       QColor(23, 37, 84),
+            QColor(30, 27, 75),       QColor(15, 23, 42),
+            QColor(30, 58, 138),      QColor(56, 189, 248, 70),
+            QColor(56, 189, 248, 95), QColor(56, 189, 248, 50),
+            QColor(56, 189, 248)};
+  }
+  return {QColor(11, 15, 25),        QColor(23, 37, 84),
+          QColor(30, 27, 75),        QColor(15, 23, 42),
+          QColor(255, 255, 255, 30), QColor(255, 255, 255, 60),
+          QColor(255, 255, 255, 80), QColor(255, 255, 255, 45),
+          QColor(251, 191, 36)};
+}
+
 // ----------------- VakitSaatiWidget -----------------
 
 VakitSaatiWidget::VakitSaatiWidget(QWidget *parent) : QWidget(parent) {
@@ -64,19 +106,6 @@ void VakitSaatiWidget::animasyonAdimi() {
   if (m_animFaz > 6.28318)
     m_animFaz -= 6.28318;
   update();
-}
-
-bool VakitSaatiWidget::event(QEvent *ev) {
-  if (ev->type() == QEvent::ToolTip) {
-    auto *he = static_cast<QHelpEvent *>(ev);
-    if (QRectF(103, 154, 100, 38).contains(he->pos())) {
-      QToolTip::showText(he->globalPos(), Localization::tr("kalan_sure_tooltip"), this);
-    } else {
-      QToolTip::hideText();
-    }
-    return true;
-  }
-  return QWidget::event(ev);
 }
 
 void VakitSaatiWidget::paintEvent(QPaintEvent *) {
@@ -106,11 +135,16 @@ void VakitSaatiWidget::paintEvent(QPaintEvent *) {
   }
   p.drawRoundedRect(bgRect, 10, 10);
 
-  // 2. Üst Başlık (Konum, Tarih ve Özel Gün)
+  // 2. Üst Başlık (Konum, Tarih ve Saat)
   QString konumBaslik =
       (m_veri.sehir.isEmpty() || m_veri.sehir == m_veri.seciliYer)
           ? m_veri.ulke
           : QString("%1 • %2").arg(m_veri.ulke, m_veri.sehir);
+
+  QString saatGosterim = m_veri.saat;
+  if (saatGosterim.split(":").size() < 3) {
+    saatGosterim = QTime::currentTime().toString("hh:mm:ss");
+  }
 
   QFont fontKonum("Segoe UI", 8, QFont::Bold);
   QFont fontIlce("Segoe UI", 12, QFont::Bold);
@@ -131,8 +165,10 @@ void VakitSaatiWidget::paintEvent(QPaintEvent *) {
     p.setFont(fontTarih);
     p.drawText(QRectF(140, 10, 150, 15), Qt::AlignRight | Qt::AlignVCenter,
                m_veri.miladi);
-    p.drawText(QRectF(130, 25, 160, 20), Qt::AlignRight | Qt::AlignVCenter,
+    p.drawText(QRectF(110, 25, 180, 15), Qt::AlignRight | Qt::AlignVCenter,
                m_veri.hicri);
+    p.drawText(QRectF(140, 40, 150, 15), Qt::AlignRight | Qt::AlignVCenter,
+               saatGosterim);
   } else {
     p.setPen(QColor(148, 163, 184));
     p.setFont(fontKonum);
@@ -148,8 +184,10 @@ void VakitSaatiWidget::paintEvent(QPaintEvent *) {
     p.setFont(fontTarih);
     p.drawText(QRectF(140, 10, 150, 15), Qt::AlignRight | Qt::AlignVCenter,
                m_veri.miladi);
-    p.drawText(QRectF(130, 25, 160, 20), Qt::AlignRight | Qt::AlignVCenter,
+    p.drawText(QRectF(110, 25, 180, 15), Qt::AlignRight | Qt::AlignVCenter,
                m_veri.hicri);
+    p.drawText(QRectF(140, 40, 150, 15), Qt::AlignRight | Qt::AlignVCenter,
+               saatGosterim);
   }
 
   // 3. VAKİT SAATİ KADRANI
@@ -290,37 +328,19 @@ void VakitSaatiWidget::paintEvent(QPaintEvent *) {
   p.drawEllipse(QPointF(cx, cy), center_r, center_r);
 
   // Merkez Metinleri
-  QColor aktifRenk = isLight ? QColor(2, 132, 199) : QColor(56, 189, 248);
-  p.setPen(aktifRenk);
-  QFont fontRozet("Segoe UI", 8, QFont::Bold);
-  p.setFont(fontRozet);
-  QString aktifBaslik = localizeVakitUpper(m_veri.aktifVakit);
-  p.drawText(QRectF(cx - 50, cy - 38, 100, 16), Qt::AlignCenter,
-             QString("✦ %1 ✦").arg(aktifBaslik));
-
-  QColor saatRenk = isLight ? QColor(15, 23, 42) : QColor(255, 255, 255);
-  p.setPen(saatRenk);
-  QFont fontHudSaat("Segoe UI", 13, QFont::Bold);
-  p.setFont(fontHudSaat);
-  QString saatGosterim = m_veri.saat;
-  if (saatGosterim.split(":").size() < 3) {
-    saatGosterim = QTime::currentTime().toString("hh:mm:ss");
-  }
-  p.drawText(QRectF(cx - 50, cy - 20, 100, 22), Qt::AlignCenter, saatGosterim);
-
   QColor kalanBaslikRenk =
       isLight ? QColor(100, 116, 139) : QColor(148, 163, 184);
   p.setPen(kalanBaslikRenk);
-  QFont fontKalanBaslik("Segoe UI", 7);
+  QFont fontKalanBaslik("Segoe UI", 8);
   p.setFont(fontKalanBaslik);
-  p.drawText(QRectF(cx - 50, cy + 2, 100, 14), Qt::AlignCenter,
-             Localization::tr("kalan_sure_etiket"));
+  p.drawText(QRectF(cx - 52, cy - 18, 104, 16), Qt::AlignCenter,
+             sonrakiVakitEtiketiAl(m_veri.aktifVakit, m_veri.sonrakiVakit));
 
   QColor kalanRenk = isLight ? QColor(217, 119, 6) : QColor(251, 191, 36);
   p.setPen(kalanRenk);
-  QFont fontKalanSure("Segoe UI", 10, QFont::Bold);
+  QFont fontKalanSure("Segoe UI", 14, QFont::Bold);
   p.setFont(fontKalanSure);
-  p.drawText(QRectF(cx - 50, cy + 16, 100, 20), Qt::AlignCenter,
+  p.drawText(QRectF(cx - 52, cy, 104, 24), Qt::AlignCenter,
              m_veri.kalanSure);
 
   // 6. Alt Vakit Mini Kartları (2 Satır x 3 Sütun)
@@ -396,13 +416,6 @@ void VakitSaatiWidget::paintEvent(QPaintEvent *) {
     p.setFont(fontKartSaat);
     p.drawText(QRectF(kx + 6, ky + 21, cardW - 12, 20),
                Qt::AlignRight | Qt::AlignVCenter, kartlar[idx].saat);
-
-    // Aktif Nokta
-    if (aktifMi) {
-      p.setPen(Qt::NoPen);
-      p.setBrush(isLight ? QColor(37, 99, 235) : QColor(56, 189, 248));
-      p.drawEllipse(QPointF(kx + cardW - 12, ky + 12), 3.0, 3.0);
-    }
   }
 }
 
@@ -438,19 +451,6 @@ void GokyuzuWidget::animasyonAdimi() {
   update();
 }
 
-bool GokyuzuWidget::event(QEvent *ev) {
-  if (ev->type() == QEvent::ToolTip) {
-    auto *he = static_cast<QHelpEvent *>(ev);
-    if (QRectF(140, 80, 145, 55).contains(he->pos())) {
-      QToolTip::showText(he->globalPos(), Localization::tr("kalan_sure_tooltip"), this);
-    } else {
-      QToolTip::hideText();
-    }
-    return true;
-  }
-  return QWidget::event(ev);
-}
-
 void GokyuzuWidget::paintEvent(QPaintEvent *) {
   QPainter p(this);
   p.setRenderHint(QPainter::Antialiasing);
@@ -459,42 +459,18 @@ void GokyuzuWidget::paintEvent(QPaintEvent *) {
   double w = 302.0, h = 372.0;
   QRectF bgRect(2, 2, w, h);
 
-  // 1. Vakte Göre Dinamik Gökyüzü Gradyanı
-  QLinearGradient skyGrad(0, 0, 0, h);
-  bool isNight = false;
-  if (m_veri.aktifVakit == "yatsi" || m_veri.aktifVakit == "sabah") {
-    skyGrad.setColorAt(0.0, QColor(11, 15, 25));
-    skyGrad.setColorAt(0.5, QColor(23, 37, 84));
-    skyGrad.setColorAt(1.0, QColor(30, 27, 75));
-    isNight = true;
-  } else if (m_veri.aktifVakit == "imsak") {
-    skyGrad.setColorAt(0.0, QColor(23, 23, 56));
-    skyGrad.setColorAt(0.6, QColor(124, 45, 18));
-    skyGrad.setColorAt(1.0, QColor(245, 158, 11));
-    isNight = false;
-  } else if (m_veri.aktifVakit == "gunes") {
-    skyGrad.setColorAt(0.0, QColor(2, 132, 199));
-    skyGrad.setColorAt(0.7, QColor(56, 189, 248));
-    skyGrad.setColorAt(1.0, QColor(254, 240, 138));
-    isNight = false;
-  } else if (m_veri.aktifVakit == "ogle") {
-    skyGrad.setColorAt(0.0, QColor(3, 105, 161));
-    skyGrad.setColorAt(0.6, QColor(14, 165, 233));
-    skyGrad.setColorAt(1.0, QColor(186, 230, 253));
-    isNight = false;
-  } else if (m_veri.aktifVakit == "ikindi") {
-    skyGrad.setColorAt(0.0, QColor(30, 58, 138));
-    skyGrad.setColorAt(0.5, QColor(194, 65, 12));
-    skyGrad.setColorAt(1.0, QColor(251, 191, 36));
-    isNight = false;
-  } else { // aksam
-    skyGrad.setColorAt(0.0, QColor(30, 27, 75));
-    skyGrad.setColorAt(0.5, QColor(131, 24, 67));
-    skyGrad.setColorAt(1.0, QColor(234, 88, 12));
-    isNight = true;
-  }
+  // 1. Seçili Renk Temasına Sabit Arka Plan Gradyanı
+  GokyuzuTemaPaleti pal = gokyuzuTemaPaleti(m_veri.tema);
+  bool isNight = (m_veri.aktifVakit == "yatsi" ||
+                  m_veri.aktifVakit == "sabah" ||
+                  m_veri.aktifVakit == "aksam");
 
-  p.setPen(QPen(QColor(255, 255, 255, 30), 1));
+  QLinearGradient skyGrad(0, 0, 0, h);
+  skyGrad.setColorAt(0.0, pal.bg0);
+  skyGrad.setColorAt(0.55, pal.bg1);
+  skyGrad.setColorAt(1.0, pal.bg2);
+
+  p.setPen(QPen(pal.outerBorder, 1.2));
   p.setBrush(skyGrad);
   p.drawRoundedRect(bgRect, 10, 10);
 
@@ -531,8 +507,8 @@ void GokyuzuWidget::paintEvent(QPaintEvent *) {
 
   // 3. Üst Buzlu Cam Kapsülü (Location & Date)
   QRectF topCapsule(12, 12, 210, 52);
-  p.setPen(QPen(QColor(255, 255, 255, 60), 1));
-  p.setBrush(QColor(15, 23, 42, 130));
+  p.setPen(QPen(pal.glassBorder, 1));
+  p.setBrush(QColor(pal.glass.red(), pal.glass.green(), pal.glass.blue(), 145));
   p.drawRoundedRect(topCapsule, 8, 8);
 
   p.setPen(QColor(226, 232, 240));
@@ -547,31 +523,25 @@ void GokyuzuWidget::paintEvent(QPaintEvent *) {
 
   // 4. Merkez Hero Kartı (Canlı Saat & Kalan Süre)
   QRectF heroRect(12, 72, 282, 88);
-  p.setPen(QPen(QColor(255, 255, 255, 80), 1.2));
-  p.setBrush(QColor(15, 23, 42, 160));
+  p.setPen(QPen(pal.heroBorder, 1.2));
+  p.setBrush(QColor(pal.glass.red(), pal.glass.green(), pal.glass.blue(), 175));
   p.drawRoundedRect(heroRect, 10, 10);
 
-  // Canlı Saat ve Aktif Vakit Rozeti
-  p.setPen(QColor(56, 189, 248));
-  p.setFont(QFont("Segoe UI", 9, QFont::Bold));
-  QString aktifBaslik = localizeVakitUpper(m_veri.aktifVakit);
-  p.drawText(QRectF(24, 82, 150, 18), Qt::AlignLeft | Qt::AlignVCenter,
-             QString("✦ %1 ✦").arg(aktifBaslik));
-
+  // Canlı Saat
   p.setPen(QColor(255, 255, 255));
   p.setFont(QFont("Segoe UI", 18, QFont::Bold));
   QString saatGosterim = m_veri.saat;
   if (saatGosterim.split(":").size() < 3) {
     saatGosterim = QTime::currentTime().toString("hh:mm:ss");
   }
-  p.drawText(QRectF(24, 102, 150, 30), Qt::AlignLeft | Qt::AlignVCenter,
+  p.drawText(QRectF(24, 92, 130, 36), Qt::AlignLeft | Qt::AlignVCenter,
              saatGosterim);
 
   // Sağ Taraf: Geri Sayım
   p.setPen(QColor(203, 213, 225));
   p.setFont(QFont("Segoe UI", 8));
-  p.drawText(QRectF(140, 82, 142, 18), Qt::AlignRight | Qt::AlignVCenter,
-             Localization::tr("kalan_sure_etiket"));
+  p.drawText(QRectF(130, 82, 152, 18), Qt::AlignRight | Qt::AlignVCenter,
+             sonrakiVakitEtiketiAl(m_veri.aktifVakit, m_veri.sonrakiVakit));
 
   p.setPen(QColor(251, 191, 36));
   p.setFont(QFont("Segoe UI", 17, QFont::Bold));
@@ -615,17 +585,21 @@ void GokyuzuWidget::paintEvent(QPaintEvent *) {
     if (aktifMi) {
       double pulse = (std::sin(m_animFaz) + 1.0) * 0.5;
       int borderAlpha = static_cast<int>(180 + 75 * pulse);
-      p.setPen(QPen(QColor(251, 191, 36, borderAlpha), 2.0));
-      p.setBrush(QColor(15, 23, 42, 220));
+      p.setPen(QPen(QColor(pal.accent.red(), pal.accent.green(),
+                           pal.accent.blue(), borderAlpha),
+                    2.0));
+      p.setBrush(
+          QColor(pal.glass.red(), pal.glass.green(), pal.glass.blue(), 225));
     } else {
-      p.setPen(QPen(QColor(255, 255, 255, 45), 1.0));
-      p.setBrush(QColor(15, 23, 42, 140));
+      p.setPen(QPen(pal.cardBorder, 1.0));
+      p.setBrush(
+          QColor(pal.glass.red(), pal.glass.green(), pal.glass.blue(), 150));
     }
 
     p.drawRoundedRect(cardRect, 10, 10);
 
     // Vakit Adı
-    p.setPen(aktifMi ? QColor(251, 191, 36) : QColor(203, 213, 225));
+    p.setPen(aktifMi ? pal.accent : QColor(203, 213, 225));
     p.setFont(QFont("Segoe UI", 9, aktifMi ? QFont::Bold : QFont::Normal));
     p.drawText(QRectF(kx + 4, ky + 12, cardW - 8, 20), Qt::AlignCenter,
                kartlar[idx].ad);
@@ -635,11 +609,5 @@ void GokyuzuWidget::paintEvent(QPaintEvent *) {
     p.setFont(QFont("Segoe UI", 14, QFont::Bold));
     p.drawText(QRectF(kx + 4, ky + 36, cardW - 8, 28), Qt::AlignCenter,
                kartlar[idx].saat);
-
-    if (aktifMi) {
-      p.setPen(Qt::NoPen);
-      p.setBrush(QColor(251, 191, 36));
-      p.drawEllipse(QPointF(kx + cardW / 2.0, ky + 70), 3.0, 3.0);
-    }
   }
 }

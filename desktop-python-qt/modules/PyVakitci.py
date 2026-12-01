@@ -140,9 +140,9 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.suAnCalanSesButon = None
         self.onizlemePlayer.mediaStatusChanged.connect(self._onizlemeDurumDegisti)
 
-        self.aktifTema = "varsayilan"
+        self.aktifTema = "zumrut"
         self.temaActions = {}
-        self.arayuzModu = "saat"
+        self.arayuzModu = "gokyuzu"
         self._sonAktifModernVakit = "imsak"
 
         self.rlock = threading.RLock()
@@ -159,7 +159,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionVakitSaati.setCheckable(True)
         self.actionVakitSaati.triggered.connect(lambda: self.arayuzModunuUygula("saat", kaydet=True))
 
-        self.actionGokyuzu = QtWidgets.QAction("🌙 Dinamik Gökyüzü", self)
+        self.actionGokyuzu = QtWidgets.QAction("🌙 Cam Kartlar", self)
         self.actionGokyuzu.setCheckable(True)
         self.actionGokyuzu.triggered.connect(lambda: self.arayuzModunuUygula("gokyuzu", kaydet=True))
 
@@ -185,7 +185,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         for temaKey, temaVeri in TEMALAR.items():
             action = QtWidgets.QAction(temaVeri["ad"], self)
             action.setCheckable(True)
-            if temaKey == "varsayilan":
+            if temaKey == "zumrut":
                 action.setChecked(True)
             action.triggered.connect(lambda checked, k=temaKey: self.temayiUygula(k, kaydet=True))
             self.temaActionGroup.addAction(action)
@@ -213,6 +213,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.actionWindowsXP.triggered.connect(self.windowsXPGorunumu)
 
         for stilAction in (self.actionFusion, self.actionWindowsVista, self.actionWindowsXP):
+            stilAction.setFont(QtGui.QFont())
             self.stilActionGroup.addAction(stilAction)
             self.menuPencereStili.addAction(stilAction)
 
@@ -398,12 +399,12 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         # 1. Animasyonlu Vakit Saati (Kadran) Widget'ı
         self.vakitSaatiWidget = VakitSaatiWidget(self.pyvakitci_tab)
         self.vakitSaatiWidget.setGeometry(QtCore.QRect(10, 8, 306, 378))
-        self.vakitSaatiWidget.show()
+        self.vakitSaatiWidget.hide()
 
         # 2. Dinamik Gökyüzü & Hilal Widget'ı
         self.gokyuzuWidget = GokyuzuWidget(self.pyvakitci_tab)
         self.gokyuzuWidget.setGeometry(QtCore.QRect(10, 8, 306, 378))
-        self.gokyuzuWidget.hide()
+        self.gokyuzuWidget.show()
 
         # 3. Modern Kart Paneli
         self.modern_panel = QtWidgets.QWidget(self.pyvakitci_tab)
@@ -434,8 +435,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.modern_dini_gun_label.setObjectName("modern_dini_gun_label")
 
         self.modern_saat_label = QtWidgets.QLabel(self.modern_ust_kart)
-        self.modern_saat_label.setGeometry(QtCore.QRect(202, 8, 86, 22))
-        self.modern_saat_label.setAlignment(QtCore.Qt.AlignCenter)
+        self.modern_saat_label.setGeometry(QtCore.QRect(140, 12, 148, 17))
+        self.modern_saat_label.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
         self.modern_saat_label.setObjectName("modern_saat_label")
 
         self.modern_miladi_label = QtWidgets.QLabel(self.modern_ust_kart)
@@ -688,7 +689,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
     def arayuzModunuUygula(self, mod, kaydet=False):
         if mod not in ("saat", "gokyuzu", "kartlar", "modern", "klasik"):
-            mod = "saat"
+            mod = "gokyuzu"
         if mod == "modern":
             mod = "kartlar"
         self.arayuzModu = mod
@@ -758,16 +759,16 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             self.vakitSaatiWidget.veriGuncelle(
                 ulke, sehir, seciliYer,
                 miladi, hicri, diniGunStr, saatStr,
-                aktifAnahtar, sonrakiStr, kalanStr, vakitler, getattr(self, "aktifTema", "varsayilan")
+                aktifAnahtar, sonrakiStr, kalanStr, vakitler, getattr(self, "aktifTema", "zumrut")
             )
         if hasattr(self, "gokyuzuWidget"):
             self.gokyuzuWidget.veriGuncelle(
                 ulke, sehir, seciliYer,
                 miladi, hicri, diniGunStr, saatStr,
-                aktifAnahtar, sonrakiStr, kalanStr, vakitler, getattr(self, "aktifTema", "varsayilan")
+                aktifAnahtar, sonrakiStr, kalanStr, vakitler, getattr(self, "aktifTema", "zumrut")
             )
         if hasattr(self, "havaDurumuWidget"):
-            self.havaDurumuWidget.temaAyarla(getattr(self, "aktifTema", "varsayilan"))
+            self.havaDurumuWidget.temaAyarla(getattr(self, "aktifTema", "zumrut"))
 
     def _modernVakitleriGuncelle(self, aktifAnahtar):
         self._sonAktifModernVakit = aktifAnahtar
@@ -794,7 +795,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                 bilesenler["frame"].setProperty("aktif", aktifStr)
                 bilesenler["ad"].setProperty("aktif", aktifStr)
                 bilesenler["saat"].setProperty("aktif", aktifStr)
-                bilesenler["badge"].setVisible(aktifMi)
+                bilesenler["badge"].hide()
 
                 for w in (bilesenler["frame"], bilesenler["ad"], bilesenler["saat"]):
                     w.style().unpolish(w)
@@ -818,7 +819,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
     def temayiUygula(self, temaKey, kaydet=False):
         if temaKey not in TEMALAR:
-            temaKey = "varsayilan"
+            temaKey = "zumrut"
         self.aktifTema = temaKey
         qss = TEMALAR[temaKey]["qss"]
         QtWidgets.QApplication.instance().setStyleSheet(qss)
@@ -1084,7 +1085,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
     def saatiGuncelle(self):
         self.saat = QtCore.QTime().currentTime().toString("hh:mm:ss")
-        self.saat_label.setText("Saat: " + self.saat)
+        self.saat_label.setText(self.saat)
         self.modern_saat_label.setText(self.saat)
 
         loc = QtCore.QLocale(get_language())
@@ -1232,12 +1233,12 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
             kayitliTema = self.settings.value("Ayarlar/tema")
             if not kayitliTema or kayitliTema not in TEMALAR:
-                kayitliTema = "varsayilan"
+                kayitliTema = "zumrut"
             self.temayiUygula(kayitliTema, kaydet=False)
 
             kayitliArayuzModu = self.settings.value("Ayarlar/arayuz_modu")
             if kayitliArayuzModu not in ("saat", "gokyuzu", "kartlar", "modern", "klasik"):
-                kayitliArayuzModu = "saat"
+                kayitliArayuzModu = "gokyuzu"
             self.arayuzModunuUygula(kayitliArayuzModu, kaydet=False)
    
             ulkeIndeks = self._ayarInt(self.settings.value("Ayarlar/ulke"), 190)
@@ -1591,7 +1592,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         Vakitler.seciliSehir = self.seciliYer
         if hasattr(self, "havaDurumuWidget"):
             self.havaDurumuWidget.konumAyarla(
-                self.ulke, self.sehir, self.seciliYer, getattr(self, "aktifTema", "varsayilan")
+                self.ulke, self.sehir, self.seciliYer, getattr(self, "aktifTema", "zumrut")
             )
        
     def vakitleriAl(self):
@@ -1809,14 +1810,12 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
         # "-1 gün..." tarzında bir çıktı alma ihtimaline karşı önlem.
         kalanSure = kalanSure[kalanSure.rfind(" ") + 1:]
-
-        self.kalan_sure_label.setText(kalanSure)
         parcalar = kalanSure.split(":")
         if len(parcalar) == 3 and len(parcalar[0]) == 1:
-            modernSure = "0" + kalanSure
-        else:
-            modernSure = kalanSure
-        self.modern_kalan_sure_label.setText(modernSure)
+            kalanSure = "0" + kalanSure
+
+        self.kalan_sure_label.setText(kalanSure)
+        self.modern_kalan_sure_label.setText(kalanSure)
 
 
     def erkenUyariKontrol(self, toplamDakika):
@@ -1840,8 +1839,12 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.trayIcon.showMessage(baslik, mesaj, self.trayIcon.NoIcon, 20000)
 
     def vakitleriGoster(self):
+        self.tabWidget.setCurrentIndex(0)
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
         yer = self.ilceler_comboBox.currentText() or self.sehirler_comboBox.currentText()
-        durum = self.namazvakti.replace("Şimdi ", "")
+        durum = getattr(self, "namazvakti", "").replace("Şimdi ", "")
         baslik = tr("vakitler_icin_fmt").replace("%1", yer).replace("%2", durum)
         self.mesajGoster(baslik, self.vakitlerMesaj())
 
@@ -2258,15 +2261,6 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.ikindi_label.setText(tr("ikindi"))
         self.aksam_label.setText(tr("aksam"))
         self.yatsi_label.setText(tr("yatsi"))
-
-        for lbl in (
-            getattr(self, "sonraki_vakit_label", None),
-            getattr(self, "kalan_sure_label", None),
-            getattr(self, "modern_kalan_baslik_label", None),
-            getattr(self, "modern_kalan_sure_label", None),
-        ):
-            if lbl is not None:
-                lbl.setToolTip(tr("kalan_sure_tooltip"))
 
         # Statusbar
         if hasattr(self, "statusbar") and self.statusbar:

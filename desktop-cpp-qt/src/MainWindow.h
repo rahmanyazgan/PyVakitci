@@ -118,8 +118,8 @@ private:
     QString m_ayarDosyasi;
     QString m_veritabaniDosyasi;
     QString m_gorunum = "Fusion";
-    QString m_aktifTema = "varsayilan";
-    QString m_arayuzModu = "saat";
+    QString m_aktifTema = "zumrut";
+    QString m_arayuzModu = "gokyuzu";
     QString m_ulke = "TÜRKİYE";
     QString m_sehir = "İSTANBUL";
     QString m_ilce = "ESENYURT";

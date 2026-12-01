@@ -278,12 +278,12 @@ void MainWindow::setupVakitTab() {
     // 2. Animasyonlu Vakit Saati (Kadran) Widget'ı
     m_vakitSaatiWidget = new VakitSaatiWidget(m_vakitTab);
     m_vakitSaatiWidget->setGeometry(10, 8, 306, 378);
-    m_vakitSaatiWidget->show();
+    m_vakitSaatiWidget->hide();
 
     // 3. Dinamik Gökyüzü & Hilal Widget'ı
     m_gokyuzuWidget = new GokyuzuWidget(m_vakitTab);
     m_gokyuzuWidget->setGeometry(10, 8, 306, 378);
-    m_gokyuzuWidget->hide();
+    m_gokyuzuWidget->show();
 
     // 4. Modern Kart Paneli
     m_modernPanel = new QWidget(m_vakitTab);
@@ -308,8 +308,8 @@ void MainWindow::setupVakitTab() {
     m_modernDiniGunLabel->setObjectName("modern_dini_gun_label");
 
     m_modernSaatLabel = new QLabel(ustKart);
-    m_modernSaatLabel->setGeometry(202, 8, 86, 22);
-    m_modernSaatLabel->setAlignment(Qt::AlignCenter);
+    m_modernSaatLabel->setGeometry(140, 12, 148, 17);
+    m_modernSaatLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_modernSaatLabel->setObjectName("modern_saat_label");
 
     m_modernMiladiLabel = new QLabel(ustKart);
@@ -792,7 +792,7 @@ void MainWindow::setupMenuBar() {
     struct ArayuzSecenek { QString key; QString text; };
     QVector<ArayuzSecenek> modlar = {
         {"saat", "⏱️ Vakit Saati"},
-        {"gokyuzu", "🌙 Dinamik Gökyüzü"},
+        {"gokyuzu", "🌙 Cam Kartlar"},
         {"kartlar", "📋 Modern Kartlar"},
         {"klasik", "🏛️ Klasik"}
     };
@@ -800,7 +800,7 @@ void MainWindow::setupMenuBar() {
     for (const auto& m : modlar) {
         QAction* act = m_menuGorunum->addAction(m.text);
         act->setCheckable(true);
-        if (m.key == "saat") act->setChecked(true);
+        if (m.key == "gokyuzu") act->setChecked(true);
         connect(act, &QAction::triggered, this, [this, k = m.key]() { arayuzModunuUygula(k, true); });
         m_arayuzGroup->addAction(act);
         m_arayuzActions[m.key] = act;
@@ -818,7 +818,7 @@ void MainWindow::setupMenuBar() {
         if (!temalarMap.contains(key)) continue;
         QAction* tAct = m_menuTema->addAction(temalarMap[key].ad);
         tAct->setCheckable(true);
-        if (key == "varsayilan") tAct->setChecked(true);
+        if (key == "zumrut") tAct->setChecked(true);
         connect(tAct, &QAction::triggered, this, [this, key]() { temayiUygula(key, true); });
         m_temaGroup->addAction(tAct);
         m_temaActions[key] = tAct;
@@ -837,7 +837,6 @@ void MainWindow::setupMenuBar() {
     };
     for (const auto& st : stiller) {
         QAction* sAct = m_menuStil->addAction(st.text);
-        sAct->setFont(actFont);
         sAct->setCheckable(true);
         if (st.key == "Fusion") sAct->setChecked(true);
         connect(sAct, &QAction::triggered, this, [this, k = st.key]() { pencereStiliniUygula(k, true); });
@@ -1041,14 +1040,14 @@ void MainWindow::ayarlariUygula() {
     if (m_gorunum.isEmpty()) m_gorunum = "Fusion";
     pencereStiliniUygula(m_gorunum, false);
 
-    QString kayitliTema = m_settings->value("Ayarlar/tema", "varsayilan").toString();
-    if (!Temalar::getTemalar().contains(kayitliTema)) kayitliTema = "varsayilan";
+    QString kayitliTema = m_settings->value("Ayarlar/tema", "zumrut").toString();
+    if (!Temalar::getTemalar().contains(kayitliTema)) kayitliTema = "zumrut";
     temayiUygula(kayitliTema, false);
 
-    QString kayitliMod = m_settings->value("Ayarlar/arayuz_modu", "saat").toString();
+    QString kayitliMod = m_settings->value("Ayarlar/arayuz_modu", "gokyuzu").toString();
     if (kayitliMod == "modern") kayitliMod = "kartlar";
     if (kayitliMod != "saat" && kayitliMod != "gokyuzu" && kayitliMod != "kartlar" && kayitliMod != "klasik") {
-        kayitliMod = "saat";
+        kayitliMod = "gokyuzu";
     }
     arayuzModunuUygula(kayitliMod, false);
 
@@ -1410,7 +1409,7 @@ void MainWindow::diniGunleriHatirlat() {
 
 void MainWindow::onSaatGuncelle() {
     m_saat = QTime::currentTime().toString("hh:mm:ss");
-    m_klasikSaatLabel->setText("Saat: " + m_saat);
+    m_klasikSaatLabel->setText(m_saat);
     m_modernSaatLabel->setText(m_saat);
 
     QDate curDate = QDate::currentDate();
@@ -1550,10 +1549,8 @@ void MainWindow::kalanSureKontrol(const QString& simdikivakit) {
     int m = (secs % 3600) / 60;
     int s = secs % 60;
 
-    QString kalanKlasik = QString("%1:%2:%3").arg(h).arg(m, 2, 10, QChar('0')).arg(s, 2, 10, QChar('0'));
-    m_klasikKalanSureLabel->setText(kalanKlasik);
-
     m_kalanSure = QString("%1:%2:%3").arg(h, 2, 10, QChar('0')).arg(m, 2, 10, QChar('0')).arg(s, 2, 10, QChar('0'));
+    m_klasikKalanSureLabel->setText(m_kalanSure);
     m_modernKalanSureLabel->setText(m_kalanSure);
 }
 
@@ -1576,7 +1573,7 @@ void MainWindow::modernVakitleriGuncelle(const QString& aktifAnahtar) {
             frame->setProperty("aktif", aktifStr);
             adLbl->setProperty("aktif", aktifStr);
             stLbl->setProperty("aktif", aktifStr);
-            badge->setVisible(aktifMi);
+            badge->hide();
 
             for (QWidget* w : {static_cast<QWidget*>(frame), static_cast<QWidget*>(adLbl), static_cast<QWidget*>(stLbl)}) {
                 w->style()->unpolish(w);
@@ -1707,6 +1704,10 @@ QString MainWindow::vakitlerMesaj() const {
 }
 
 void MainWindow::vakitleriGoster() {
+    m_tabWidget->setCurrentIndex(0);
+    showNormal();
+    raise();
+    activateWindow();
     QString yer = !m_cmbIlce->currentText().isEmpty() ? m_cmbIlce->currentText() : m_cmbSehir->currentText();
     QString durum = m_namazVaktiStr;
     durum.remove("Şimdi ");
@@ -1859,10 +1860,6 @@ void MainWindow::retranslateUi() {
     // Statusbar
     if (statusBar()) statusBar()->showMessage(Localization::tr("kaynak"));
 
-    for (QLabel* lbl : {m_klasikSonrakiVakitLabel, m_klasikKalanSureLabel, m_modernKalanBaslikLabel, m_modernKalanSureLabel}) {
-        if (lbl) lbl->setToolTip(Localization::tr("kalan_sure_tooltip"));
-    }
-
     // Hava durumu widget'ını tetikle
     if (m_havaWidget) {
         m_havaWidget->retranslateUi();
@@ -1881,7 +1878,7 @@ void MainWindow::hakkindaDialog() {
 void MainWindow::arayuzModunuUygula(const QString& mod, bool kaydet) {
     QString m = mod;
     if (m == "modern") m = "kartlar";
-    if (m != "saat" && m != "gokyuzu" && m != "kartlar" && m != "klasik") m = "saat";
+    if (m != "saat" && m != "gokyuzu" && m != "kartlar" && m != "klasik") m = "gokyuzu";
     m_arayuzModu = m;
 
     m_bilgilerGroupBox->hide();
@@ -1912,7 +1909,7 @@ void MainWindow::arayuzModunuUygula(const QString& mod, bool kaydet) {
 }
 
 void MainWindow::temayiUygula(const QString& temaKey, bool kaydet) {
-    QString key = Temalar::getTemalar().contains(temaKey) ? temaKey : "varsayilan";
+    QString key = Temalar::getTemalar().contains(temaKey) ? temaKey : "zumrut";
     m_aktifTema = key;
     QString qss = Temalar::getTemaQss(key);
     qApp->setStyleSheet(qss);

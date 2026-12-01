@@ -69,12 +69,7 @@ TEMALAR = {
                 font-weight: bold;
             }
             QLabel#modern_saat_label {
-                background-color: #eff6ff;
-                color: #1d4ed8;
-                border: 1px solid #bfdbfe;
-                border-radius: 5px;
-                padding: 1px 6px;
-                font-weight: bold;
+                color: #334155;
             }
             QLabel#modern_miladi_label {
                 color: #334155;
@@ -347,12 +342,7 @@ TEMALAR = {
                 font-weight: bold;
             }
             QLabel#modern_saat_label {
-                background-color: #1e293b;
-                color: #60a5fa;
-                border: 1px solid #3b82f6;
-                border-radius: 5px;
-                padding: 1px 6px;
-                font-weight: bold;
+                color: #e5e7eb;
             }
             QLabel#modern_miladi_label {
                 color: #e5e7eb;
@@ -625,12 +615,7 @@ TEMALAR = {
                 font-weight: bold;
             }
             QLabel#modern_saat_label {
-                background-color: #153c2f;
-                color: #34d399;
-                border: 1px solid #10b981;
-                border-radius: 5px;
-                padding: 1px 6px;
-                font-weight: bold;
+                color: #d1fae5;
             }
             QLabel#modern_miladi_label {
                 color: #d1fae5;
@@ -903,12 +888,7 @@ TEMALAR = {
                 font-weight: bold;
             }
             QLabel#modern_saat_label {
-                background-color: #172746;
-                color: #38bdf8;
-                border: 1px solid #0284c7;
-                border-radius: 5px;
-                padding: 1px 6px;
-                font-weight: bold;
+                color: #e2e8f0;
             }
             QLabel#modern_miladi_label {
                 color: #e2e8f0;
@@ -1181,12 +1161,7 @@ TEMALAR = {
                 font-weight: bold;
             }
             QLabel#modern_saat_label {
-                background-color: #382b22;
-                color: #fbbf24;
-                border: 1px solid #d97706;
-                border-radius: 5px;
-                padding: 1px 6px;
-                font-weight: bold;
+                color: #fef3c7;
             }
             QLabel#modern_miladi_label {
                 color: #fef3c7;
@@ -1260,8 +1235,7 @@ MODERN_ORTAK_QSS = """
         font-weight: bold;
     }
     QLabel#modern_saat_label {
-        font-size: 12px;
-        font-weight: bold;
+        font-size: 11px;
     }
     QLabel#modern_miladi_label {
         font-size: 11px;

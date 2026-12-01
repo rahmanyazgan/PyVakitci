@@ -90,6 +90,7 @@ void Localization::init() {
     trMap["btn_varsayilan"] = "Varsayılan";
     trMap["btn_kaydet"] = "Kaydet";
     trMap["vakitleri_aylik_goster"] = " Vakitleri aylık olarak göster";
+    trMap["vakitleri_goster"] = "Vakitleri Göster";
     trMap["vakitleri_guncelle"] = "Aylık vakitleri şimdi güncelle";
     trMap["erken_uyari_metin"] = "Vakit girmeden önce uyar (dk) :";
     trMap["erken_sela_metin"] = "Selayı vakit girmeden oku (dk) :";
@@ -102,7 +103,7 @@ void Localization::init() {
     trMap["menu_pencere_stili"] = "Pencere Stili";
     trMap["menu_qt_hakkinda"] = "Qt Hakkında";
     trMap["mod_saat"] = "⏱️ Vakit Saati";
-    trMap["mod_gokyuzu"] = "🌙 Dinamik Gökyüzü";
+    trMap["mod_gokyuzu"] = "🌙 Cam Kartlar";
     trMap["mod_kartlar"] = "📋 Modern Kartlar";
     trMap["mod_klasik"] = "🏛️ Klasik";
     trMap["stil_fusion"] = "Fusion (Modern)";
@@ -211,6 +212,7 @@ void Localization::init() {
     enMap["btn_varsayilan"] = "Defaults";
     enMap["btn_kaydet"] = "Save";
     enMap["vakitleri_aylik_goster"] = "Show monthly prayer times";
+    enMap["vakitleri_goster"] = "Show Prayer Times";
     enMap["vakitleri_guncelle"] = "Update monthly times now";
     enMap["erken_uyari_metin"] = "Early alert (min) :";
     enMap["erken_sela_metin"] = "Early sela (min) :";
@@ -223,7 +225,7 @@ void Localization::init() {
     enMap["menu_pencere_stili"] = "Window Style";
     enMap["menu_qt_hakkinda"] = "About Qt";
     enMap["mod_saat"] = "⏱️ Prayer Clock";
-    enMap["mod_gokyuzu"] = "🌙 Dynamic Sky";
+    enMap["mod_gokyuzu"] = "🌙 Glass Cards";
     enMap["mod_kartlar"] = "📋 Modern Cards";
     enMap["mod_klasik"] = "🏛️ Classic";
     enMap["stil_fusion"] = "Fusion (Modern)";
@@ -332,6 +334,7 @@ void Localization::init() {
     deMap["btn_varsayilan"] = "Standard";
     deMap["btn_kaydet"] = "Speichern";
     deMap["vakitleri_aylik_goster"] = "Monatliche Zeiten anzeigen";
+    deMap["vakitleri_goster"] = "Gebetszeiten anzeigen";
     deMap["vakitleri_guncelle"] = "Monatszeiten jetzt aktualisieren";
     deMap["erken_uyari_metin"] = "Frühwarnung (Min) :";
     deMap["erken_sela_metin"] = "Früh-Sela (Min) :";
@@ -344,7 +347,7 @@ void Localization::init() {
     deMap["menu_pencere_stili"] = "Fensterstil";
     deMap["menu_qt_hakkinda"] = "Über Qt";
     deMap["mod_saat"] = "⏱️ Gebetsuhr";
-    deMap["mod_gokyuzu"] = "🌙 Dynamischer Himmel";
+    deMap["mod_gokyuzu"] = "🌙 Glaskarten";
     deMap["mod_kartlar"] = "📋 Moderne Karten";
     deMap["mod_klasik"] = "🏛️ Klassisch";
     deMap["stil_fusion"] = "Fusion (Modern)";
@@ -453,6 +456,7 @@ void Localization::init() {
     zhMap["btn_varsayilan"] = "默认值";
     zhMap["btn_kaydet"] = "保存";
     zhMap["vakitleri_aylik_goster"] = "显示月度礼拜时间";
+    zhMap["vakitleri_goster"] = "显示礼拜时间";
     zhMap["vakitleri_guncelle"] = "立即更新月度时间";
     zhMap["erken_uyari_metin"] = "提前提醒 (分) :";
     zhMap["erken_sela_metin"] = "提前宣礼 (分) :";
@@ -465,7 +469,7 @@ void Localization::init() {
     zhMap["menu_pencere_stili"] = "窗口样式";
     zhMap["menu_qt_hakkinda"] = "关于 Qt";
     zhMap["mod_saat"] = "⏱️ 礼拜时钟";
-    zhMap["mod_gokyuzu"] = "🌙 动态天空";
+    zhMap["mod_gokyuzu"] = "🌙 玻璃卡片";
     zhMap["mod_kartlar"] = "📋 现代卡片";
     zhMap["mod_klasik"] = "🏛️ 经典";
     zhMap["stil_fusion"] = "Fusion (现代)";
@@ -574,6 +578,7 @@ void Localization::init() {
     jaMap["btn_varsayilan"] = "デフォルト";
     jaMap["btn_kaydet"] = "保存";
     jaMap["vakitleri_aylik_goster"] = "月間礼拝時間を表示";
+    jaMap["vakitleri_goster"] = "礼拝時間を表示";
     jaMap["vakitleri_guncelle"] = "月間時間を今すぐ更新";
     jaMap["erken_uyari_metin"] = "事前通知 (分) :";
     jaMap["erken_sela_metin"] = "事前セラ (分) :";
@@ -586,7 +591,7 @@ void Localization::init() {
     jaMap["menu_pencere_stili"] = "ウィンドウスタイル";
     jaMap["menu_qt_hakkinda"] = "Qtについて";
     jaMap["mod_saat"] = "⏱️ 礼拝時計";
-    jaMap["mod_gokyuzu"] = "🌙 ダイナミックスカイ";
+    jaMap["mod_gokyuzu"] = "🌙 グラスカード";
     jaMap["mod_kartlar"] = "📋 モダンカード";
     jaMap["mod_klasik"] = "🏛️ クラシック";
     jaMap["stil_fusion"] = "Fusion (モダン)";
@@ -695,6 +700,7 @@ void Localization::init() {
     ruMap["btn_varsayilan"] = "По умолчанию";
     ruMap["btn_kaydet"] = "Сохранить";
     ruMap["vakitleri_aylik_goster"] = "Показать время на месяц";
+    ruMap["vakitleri_goster"] = "Показать время намаза";
     ruMap["vakitleri_guncelle"] = "Обновить время на месяц";
     ruMap["erken_uyari_metin"] = "Раннее увед. (мин) :";
     ruMap["erken_sela_metin"] = "Ранний селя (мин) :";
@@ -707,7 +713,7 @@ void Localization::init() {
     ruMap["menu_pencere_stili"] = "Стиль окна";
     ruMap["menu_qt_hakkinda"] = "О Qt";
     ruMap["mod_saat"] = "⏱️ Часы намаза";
-    ruMap["mod_gokyuzu"] = "🌙 Динамическое небо";
+    ruMap["mod_gokyuzu"] = "🌙 Стеклянные карточки";
     ruMap["mod_kartlar"] = "📋 Современные карточки";
     ruMap["mod_klasik"] = "🏛️ Классический";
     ruMap["stil_fusion"] = "Fusion (Современный)";
@@ -814,6 +820,7 @@ void Localization::init() {
     hiMap["btn_varsayilan"] = "डिफ़ॉल्ट";
     hiMap["btn_kaydet"] = "सहेजें";
     hiMap["vakitleri_aylik_goster"] = "मासिक समय दिखाएं";
+    hiMap["vakitleri_goster"] = "प्रार्थना के समय दिखाएं";
     hiMap["vakitleri_guncelle"] = "मासिक समय अभी अपडेट करें";
     hiMap["erken_uyari_metin"] = "समय से पहले चेतावनी दें (मिनट) :";
     hiMap["erken_sela_metin"] = "समय से पहले सला पढ़ें (मिनट) :";
@@ -826,7 +833,7 @@ void Localization::init() {
     hiMap["menu_pencere_stili"] = "विंडो शैली";
     hiMap["menu_qt_hakkinda"] = "Qt के बारे में";
     hiMap["mod_saat"] = "⏱️ प्रार्थना घड़ी";
-    hiMap["mod_gokyuzu"] = "🌙 गतिशील आकाश";
+    hiMap["mod_gokyuzu"] = "🌙 ग्लास कार्ड";
     hiMap["mod_kartlar"] = "📋 आधुनिक कार्ड";
     hiMap["mod_klasik"] = "🏛️ क्लासिक";
     hiMap["stil_fusion"] = "Fusion";
@@ -933,6 +940,7 @@ void Localization::init() {
     itMap["btn_varsayilan"] = "Predefinito";
     itMap["btn_kaydet"] = "Salva";
     itMap["vakitleri_aylik_goster"] = "Mostra orari mensili";
+    itMap["vakitleri_goster"] = "Mostra Orari di Preghiera";
     itMap["vakitleri_guncelle"] = "Aggiorna orari mensili ora";
     itMap["erken_uyari_metin"] = "Avvisa prima dell'ora (min):";
     itMap["erken_sela_metin"] = "Recita la Sela prima dell'ora (min):";
@@ -945,7 +953,7 @@ void Localization::init() {
     itMap["menu_pencere_stili"] = "Stile Finestra";
     itMap["menu_qt_hakkinda"] = "Informazioni su Qt";
     itMap["mod_saat"] = "⏱️ Orologio di Preghiera";
-    itMap["mod_gokyuzu"] = "🌙 Cielo Dinamico";
+    itMap["mod_gokyuzu"] = "🌙 Schede Vetro";
     itMap["mod_kartlar"] = "📋 Schede Moderne";
     itMap["mod_klasik"] = "🏛️ Classico";
     itMap["stil_fusion"] = "Fusion";
@@ -1052,6 +1060,7 @@ void Localization::init() {
     esMap["btn_varsayilan"] = "Predeterminado";
     esMap["btn_kaydet"] = "Guardar";
     esMap["vakitleri_aylik_goster"] = "Ver horarios mensuales";
+    esMap["vakitleri_goster"] = "Mostrar Horarios de Oración";
     esMap["vakitleri_guncelle"] = "Actualizar horarios mensuales ahora";
     esMap["erken_uyari_metin"] = "Avisar antes del tiempo (min):";
     esMap["erken_sela_metin"] = "Leer la Sela antes del tiempo (min):";
@@ -1064,7 +1073,7 @@ void Localization::init() {
     esMap["menu_pencere_stili"] = "Estilo de Ventana";
     esMap["menu_qt_hakkinda"] = "Acerca de Qt";
     esMap["mod_saat"] = "⏱️ Reloj de Oración";
-    esMap["mod_gokyuzu"] = "🌙 Cielo Dinámico";
+    esMap["mod_gokyuzu"] = "🌙 Tarjetas de Cristal";
     esMap["mod_kartlar"] = "📋 Tarjetas Modernas";
     esMap["mod_klasik"] = "🏛️ Clásico";
     esMap["stil_fusion"] = "Fusion";
@@ -1171,6 +1180,7 @@ void Localization::init() {
     frMap["btn_varsayilan"] = "Par défaut";
     frMap["btn_kaydet"] = "Enregistrer";
     frMap["vakitleri_aylik_goster"] = "Afficher les horaires mensuels";
+    frMap["vakitleri_goster"] = "Afficher les Heures de Prière";
     frMap["vakitleri_guncelle"] = "Mettre à jour les horaires mensuels maintenant";
     frMap["erken_uyari_metin"] = "Avertir avant l'heure (min) :";
     frMap["erken_sela_metin"] = "Réciter la Sela avant l'heure (min) :";
@@ -1183,7 +1193,7 @@ void Localization::init() {
     frMap["menu_pencere_stili"] = "Style de Fenêtre";
     frMap["menu_qt_hakkinda"] = "À propos de Qt";
     frMap["mod_saat"] = "⏱️ Horloge de Prière";
-    frMap["mod_gokyuzu"] = "🌙 Ciel Dynamique";
+    frMap["mod_gokyuzu"] = "🌙 Cartes en Verre";
     frMap["mod_kartlar"] = "📋 Cartes Modernes";
     frMap["mod_klasik"] = "🏛️ Classique";
     frMap["stil_fusion"] = "Fusion";
@@ -1290,6 +1300,7 @@ void Localization::init() {
     bnMap["btn_varsayilan"] = "ডিফল্ট";
     bnMap["btn_kaydet"] = "সংরক্ষণ";
     bnMap["vakitleri_aylik_goster"] = "মাসিক সময় দেখান";
+    bnMap["vakitleri_goster"] = "নামাজের সময় দেখান";
     bnMap["vakitleri_guncelle"] = "এখনই মাসিক সময় আপডেট করুন";
     bnMap["erken_uyari_metin"] = "ওয়াক্তের আগে সতর্ক করুন (মিনিট) :";
     bnMap["erken_sela_metin"] = "ওয়াক্তের পূর্বে সালা পড়ুন (মিনিট) :";
@@ -1302,7 +1313,7 @@ void Localization::init() {
     bnMap["menu_pencere_stili"] = "উইন্ডো স্টাইল";
     bnMap["menu_qt_hakkinda"] = "Qt সম্পর্কে";
     bnMap["mod_saat"] = "⏱️ নামাজের ঘড়ি";
-    bnMap["mod_gokyuzu"] = "🌙 গতিশীল আকাশ";
+    bnMap["mod_gokyuzu"] = "🌙 গ্লাস কার্ড";
     bnMap["mod_kartlar"] = "📋 আধুনিক কার্ড";
     bnMap["mod_klasik"] = "🏛️ ক্লাসিক";
     bnMap["stil_fusion"] = "Fusion";
@@ -1409,6 +1420,7 @@ void Localization::init() {
     ptMap["btn_varsayilan"] = "Padrão";
     ptMap["btn_kaydet"] = "Salvar";
     ptMap["vakitleri_aylik_goster"] = "Ver horários mensais";
+    ptMap["vakitleri_goster"] = "Mostrar Horários de Oração";
     ptMap["vakitleri_guncelle"] = "Atualizar horários mensais agora";
     ptMap["erken_uyari_metin"] = "Avisar antes do horário (min):";
     ptMap["erken_sela_metin"] = "Ler a Sela antes do horário (min):";
@@ -1421,7 +1433,7 @@ void Localization::init() {
     ptMap["menu_pencere_stili"] = "Estilo de Janela";
     ptMap["menu_qt_hakkinda"] = "Sobre o Qt";
     ptMap["mod_saat"] = "⏱️ Relógio de Oração";
-    ptMap["mod_gokyuzu"] = "🌙 Céu Dinâmico";
+    ptMap["mod_gokyuzu"] = "🌙 Cartões de Vidro";
     ptMap["mod_kartlar"] = "📋 Cartões Modernos";
     ptMap["mod_klasik"] = "🏛️ Clássico";
     ptMap["stil_fusion"] = "Fusion";
@@ -1515,13 +1527,30 @@ QString Localization::formatCurrentPrayer(const QString& prayerKey) {
 }
 
 QString Localization::formatRemainingTime(const QString& prayerKey) {
+    if (s_currentLanguage == "tr") {
+        QString k = prayerKey.trimmed().toLower();
+        if (k == "sabah") k = "imsak";
+        static const QMap<QString, QString> trDative = {
+            {"imsak", "İmsaka Kalan Süre :"},
+            {"gunes", "Güneşe Kalan Süre :"},
+            {"ogle", "Öğlene Kalan Süre :"},
+            {"ikindi", "İkindiye Kalan Süre :"},
+            {"aksam", "Akşama Kalan Süre :"},
+            {"yatsi", "Yatsıya Kalan Süre :"}
+        };
+        if (trDative.contains(k)) {
+            return trDative.value(k);
+        }
+    }
     QString pName = tr(prayerKey);
     return tr("kalan_sure_fmt").arg(pName);
 }
 
 QString Localization::formatRemainingTo(const QString& prayerKey) {
-    QString pName = tr(prayerKey);
-    return tr("kalan_kisa_fmt").arg(pName);
+    QString res = formatRemainingTime(prayerKey);
+    res.remove(" :");
+    res.remove(":");
+    return res.trimmed();
 }
 
 QString Localization::dayName(int dayOfWeek) {

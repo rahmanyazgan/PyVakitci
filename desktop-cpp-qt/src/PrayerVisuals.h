@@ -38,7 +38,6 @@ public:
     void animasyonAdimi();
 
 protected:
-    bool event(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:
@@ -55,7 +54,6 @@ public:
     void animasyonAdimi();
 
 protected:
-    bool event(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:

@@ -93,7 +93,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "Qt Hakkında",
         "menu_renk_temasi": "Renk Teması",
         "menu_yardim": "Yardım",
-        "mod_gokyuzu": "🌙 Dinamik Gökyüzü",
+        "mod_gokyuzu": "🌙 Cam Kartlar",
         "mod_kartlar": "📋 Modern Kartlar",
         "mod_klasik": "🏛️ Klasik",
         "mod_saat": "⏱️ Vakit Saati",
@@ -131,6 +131,7 @@ TRANSLATIONS = {
         "vakit_aktif": "AKTİF",
         "vakitler_icin_fmt": "%1 için %2",
         "vakitleri_aylik_goster": " Vakitleri aylık olarak göster",
+        "vakitleri_goster": "Vakitleri Göster",
         "vakitleri_guncelle": "Aylık vakitleri şimdi güncelle",
         "vakitleri_indir": "Vakitleri İndir",
         "vakti": "Vakti",
@@ -209,7 +210,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "About Qt",
         "menu_renk_temasi": "Color Theme",
         "menu_yardim": "Help",
-        "mod_gokyuzu": "🌙 Dynamic Sky",
+        "mod_gokyuzu": "🌙 Glass Cards",
         "mod_kartlar": "📋 Modern Cards",
         "mod_klasik": "🏛️ Classic",
         "mod_saat": "⏱️ Prayer Clock",
@@ -247,6 +248,7 @@ TRANSLATIONS = {
         "vakit_aktif": "ACTIVE",
         "vakitler_icin_fmt": "%2 for %1",
         "vakitleri_aylik_goster": "Show monthly prayer times",
+        "vakitleri_goster": "Show Prayer Times",
         "vakitleri_guncelle": "Update monthly times now",
         "vakitleri_indir": "Download Times",
         "vakti": "Time",
@@ -325,7 +327,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "Über Qt",
         "menu_renk_temasi": "Farbthema",
         "menu_yardim": "Hilfe",
-        "mod_gokyuzu": "🌙 Dynamischer Himmel",
+        "mod_gokyuzu": "🌙 Glaskarten",
         "mod_kartlar": "📋 Moderne Karten",
         "mod_klasik": "🏛️ Klassisch",
         "mod_saat": "⏱️ Gebetsuhr",
@@ -363,6 +365,7 @@ TRANSLATIONS = {
         "vakit_aktif": "AKTIV",
         "vakitler_icin_fmt": "%2 für %1",
         "vakitleri_aylik_goster": "Monatliche Zeiten anzeigen",
+        "vakitleri_goster": "Gebetszeiten anzeigen",
         "vakitleri_guncelle": "Monatszeiten jetzt aktualisieren",
         "vakitleri_indir": "Zeiten herunterladen",
         "vakti": "Zeit",
@@ -441,7 +444,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "关于 Qt",
         "menu_renk_temasi": "颜色主题",
         "menu_yardim": "帮助",
-        "mod_gokyuzu": "🌙 动态天空",
+        "mod_gokyuzu": "🌙 玻璃卡片",
         "mod_kartlar": "📋 现代卡片",
         "mod_klasik": "🏛️ 经典",
         "mod_saat": "⏱️ 礼拜时钟",
@@ -479,6 +482,7 @@ TRANSLATIONS = {
         "vakit_aktif": "活跃",
         "vakitler_icin_fmt": "%1的%2",
         "vakitleri_aylik_goster": "显示月度礼拜时间",
+        "vakitleri_goster": "显示礼拜时间",
         "vakitleri_guncelle": "立即更新月度时间",
         "vakitleri_indir": "下载时间",
         "vakti": "时间",
@@ -557,7 +561,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "Qtについて",
         "menu_renk_temasi": "カラーテーマ",
         "menu_yardim": "ヘルプ",
-        "mod_gokyuzu": "🌙 ダイナミックスカイ",
+        "mod_gokyuzu": "🌙 グラスカード",
         "mod_kartlar": "📋 モダンカード",
         "mod_klasik": "🏛️ クラシック",
         "mod_saat": "⏱️ 礼拝時計",
@@ -595,6 +599,7 @@ TRANSLATIONS = {
         "vakit_aktif": "アクティブ",
         "vakitler_icin_fmt": "%1の%2",
         "vakitleri_aylik_goster": "月間礼拝時間を表示",
+        "vakitleri_goster": "礼拝時間を表示",
         "vakitleri_guncelle": "月間時間を今すぐ更新",
         "vakitleri_indir": "時間をダウンロード",
         "vakti": "時間",
@@ -673,7 +678,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "О Qt",
         "menu_renk_temasi": "Цветовая тема",
         "menu_yardim": "Справка",
-        "mod_gokyuzu": "🌙 Динамическое небо",
+        "mod_gokyuzu": "🌙 Стеклянные карточки",
         "mod_kartlar": "📋 Современные карточки",
         "mod_klasik": "🏛️ Классический",
         "mod_saat": "⏱️ Часы намаза",
@@ -711,6 +716,7 @@ TRANSLATIONS = {
         "vakit_aktif": "АКТИВНО",
         "vakitler_icin_fmt": "%2 для %1",
         "vakitleri_aylik_goster": "Показать время на месяц",
+        "vakitleri_goster": "Показать время намаза",
         "vakitleri_guncelle": "Обновить время на месяц",
         "vakitleri_indir": "Скачать расписание",
         "vakti": "Время",
@@ -789,7 +795,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "Qt के बारे में",
         "menu_renk_temasi": "रंग थीम",
         "menu_yardim": "सहायता",
-        "mod_gokyuzu": "🌙 गतिशील आकाश",
+        "mod_gokyuzu": "🌙 ग्लास कार्ड",
         "mod_kartlar": "📋 आधुनिक कार्ड",
         "mod_klasik": "🏛️ क्लासिक",
         "mod_saat": "⏱️ प्रार्थना घड़ी",
@@ -827,6 +833,7 @@ TRANSLATIONS = {
         "vakit_aktif": "सक्रिय",
         "vakitler_icin_fmt": "%1 के लिए प्रार्थना के समय (%2)",
         "vakitleri_aylik_goster": "मासिक समय दिखाएं",
+        "vakitleri_goster": "प्रार्थना के समय दिखाएं",
         "vakitleri_guncelle": "मासिक समय अभी अपडेट करें",
         "vakitleri_indir": "प्रार्थना के समय डाउनलोड करें",
         "vakti": "का समय",
@@ -905,7 +912,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "Informazioni su Qt",
         "menu_renk_temasi": "Tema Colori",
         "menu_yardim": "Aiuto",
-        "mod_gokyuzu": "🌙 Cielo Dinamico",
+        "mod_gokyuzu": "🌙 Schede Vetro",
         "mod_kartlar": "📋 Schede Moderne",
         "mod_klasik": "🏛️ Classico",
         "mod_saat": "⏱️ Orologio di Preghiera",
@@ -943,6 +950,7 @@ TRANSLATIONS = {
         "vakit_aktif": "ATTIVO",
         "vakitler_icin_fmt": "Orari di preghiera per %1 (%2)",
         "vakitleri_aylik_goster": "Mostra orari mensili",
+        "vakitleri_goster": "Mostra Orari di Preghiera",
         "vakitleri_guncelle": "Aggiorna orari mensili ora",
         "vakitleri_indir": "Scarica Orari di Preghiera",
         "vakti": "Ora",
@@ -1021,7 +1029,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "Acerca de Qt",
         "menu_renk_temasi": "Tema de Color",
         "menu_yardim": "Ayuda",
-        "mod_gokyuzu": "🌙 Cielo Dinámico",
+        "mod_gokyuzu": "🌙 Tarjetas de Cristal",
         "mod_kartlar": "📋 Tarjetas Modernas",
         "mod_klasik": "🏛️ Clásico",
         "mod_saat": "⏱️ Reloj de Oración",
@@ -1059,6 +1067,7 @@ TRANSLATIONS = {
         "vakit_aktif": "ACTIVO",
         "vakitler_icin_fmt": "Horarios de oración para %1 (%2)",
         "vakitleri_aylik_goster": "Ver horarios mensuales",
+        "vakitleri_goster": "Mostrar Horarios de Oración",
         "vakitleri_guncelle": "Actualizar horarios mensuales ahora",
         "vakitleri_indir": "Descargar Horarios de Oración",
         "vakti": "Hora",
@@ -1137,7 +1146,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "À propos de Qt",
         "menu_renk_temasi": "Thème de Couleur",
         "menu_yardim": "Aide",
-        "mod_gokyuzu": "🌙 Ciel Dynamique",
+        "mod_gokyuzu": "🌙 Cartes en Verre",
         "mod_kartlar": "📋 Cartes Modernes",
         "mod_klasik": "🏛️ Classique",
         "mod_saat": "⏱️ Horloge de Prière",
@@ -1175,6 +1184,7 @@ TRANSLATIONS = {
         "vakit_aktif": "ACTIF",
         "vakitler_icin_fmt": "Heures de prière pour %1 (%2)",
         "vakitleri_aylik_goster": "Afficher les horaires mensuels",
+        "vakitleri_goster": "Afficher les Heures de Prière",
         "vakitleri_guncelle": "Mettre à jour les horaires mensuels maintenant",
         "vakitleri_indir": "Télécharger les Heures de Prière",
         "vakti": "Heure de",
@@ -1253,7 +1263,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "Qt সম্পর্কে",
         "menu_renk_temasi": "রঙের থিম",
         "menu_yardim": "সাহায্য",
-        "mod_gokyuzu": "🌙 গতিশীল আকাশ",
+        "mod_gokyuzu": "🌙 গ্লাস কার্ড",
         "mod_kartlar": "📋 আধুনিক কার্ড",
         "mod_klasik": "🏛️ ক্লাসিক",
         "mod_saat": "⏱️ নামাজের ঘড়ি",
@@ -1291,6 +1301,7 @@ TRANSLATIONS = {
         "vakit_aktif": "সক্রিয়",
         "vakitler_icin_fmt": "%1 এর জন্য নামাজের সময় (%2)",
         "vakitleri_aylik_goster": "মাসিক সময় দেখান",
+        "vakitleri_goster": "নামাজের সময় দেখান",
         "vakitleri_guncelle": "এখনই মাসিক সময় আপডেট করুন",
         "vakitleri_indir": "নামাজের সময় ডাউনলোড করুন",
         "vakti": "এর সময়",
@@ -1369,7 +1380,7 @@ TRANSLATIONS = {
         "menu_qt_hakkinda": "Sobre o Qt",
         "menu_renk_temasi": "Tema de Cor",
         "menu_yardim": "Ajuda",
-        "mod_gokyuzu": "🌙 Céu Dinâmico",
+        "mod_gokyuzu": "🌙 Cartões de Vidro",
         "mod_kartlar": "📋 Cartões Modernos",
         "mod_klasik": "🏛️ Clássico",
         "mod_saat": "⏱️ Relógio de Oração",
@@ -1407,6 +1418,7 @@ TRANSLATIONS = {
         "vakit_aktif": "ATIVO",
         "vakitler_icin_fmt": "Horários de oração para %1 (%2)",
         "vakitleri_aylik_goster": "Ver horários mensais",
+        "vakitleri_goster": "Mostrar Horários de Oração",
         "vakitleri_guncelle": "Atualizar horários mensais agora",
         "vakitleri_indir": "Baixar Horários de Oração",
         "vakti": "Hora de",
@@ -1833,11 +1845,28 @@ def format_current_prayer(prayer_key):
     return f"Şimdi {p_name} Vakti"
 
 def format_remaining_time(prayer_key):
+    if _current_lang == "tr":
+        tr_dative = {
+            "imsak": "İmsaka Kalan Süre :",
+            "gunes": "Güneşe Kalan Süre :",
+            "ogle": "Öğlene Kalan Süre :",
+            "ikindi": "İkindiye Kalan Süre :",
+            "aksam": "Akşama Kalan Süre :",
+            "yatsi": "Yatsıya Kalan Süre :",
+        }
+        k = str(prayer_key).lower().strip()
+        if k == "sabah":
+            k = "imsak"
+        if k in tr_dative:
+            return tr_dative[k]
     p_name = tr(prayer_key)
     fmt = tr("kalan_sure_fmt")
     if "%1" in fmt:
         return fmt.replace("%1", p_name)
     return f"{p_name}'e Kalan Süre :"
+
+def format_remaining_label(prayer_key):
+    return format_remaining_time(prayer_key).replace(" :", "").replace(":", "").strip()
 
 def format_remaining_short(prayer_key):
     p_name = tr(prayer_key)
