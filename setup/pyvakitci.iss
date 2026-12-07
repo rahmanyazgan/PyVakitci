@@ -12,7 +12,8 @@ AllowNoIcons=yes
 LicenseFile=C:\Users\Rahman\source\apps\pyvaktici\release\cpp-qt\GPLV3.txt
 OutputDir=C:\Users\Rahman\source\apps\pyvaktici\release
 OutputBaseFilename=pyvakitci-1.8-kurulum
-SetupIconFile=
+SetupIconFile=cami.ico
+UninstallDisplayIcon={app}\PyVakitci.exe
 Compression=lzma
 SolidCompression=yes
  
