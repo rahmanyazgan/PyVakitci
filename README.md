@@ -29,6 +29,26 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 
 ---
 
+## Ekran Görüntüleri
+
+<p align="center">
+  <img src="images/preview.gif" alt="PyVakitci Ekran Görüntüleri" width="520" />
+</p>
+
+<details>
+<summary>Tüm Ekran Görüntülerini Göster (12 Görsel)</summary>
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="images/tema1.png" width="230" alt="Klasik Görünüm" /> | <img src="images/tema1a_hava.png" width="230" alt="Hava Durumu" /> | <img src="images/tema1b_diller.png" width="230" alt="Çoklu Dil Desteği" /> |
+| <img src="images/tema1c_aylik_vakitler.png" width="230" alt="Aylık Vakitler" /> | <img src="images/tema2_modern_kartlar.png" width="230" alt="Modern Kartlar" /> | <img src="images/tema3_vakit_saati.png" width="230" alt="Vakit Saati" /> |
+| <img src="images/tema4_cam_kartlar_zumrut.png" width="230" alt="Cam Kartlar (Zümrüt)" /> | <img src="images/tema4b_hava_durumu.png" width="230" alt="Cam Kartlar - Hava Durumu" /> | <img src="images/tema4c.png" width="230" alt="Ayarlar - Genel" /> |
+| <img src="images/tema4d.png" width="230" alt="Ayarlar - Bölgesel" /> | <img src="images/tema4e.png" width="230" alt="Ayarlar - Ses Dosyaları" /> | <img src="images/tema4f.png" width="230" alt="Bağlantılar" /> |
+
+</details>
+
+---
+
 ## Kurulum ve Çalıştırma
 
 ### Linux (Ubuntu / Debian / Linux Mint)
