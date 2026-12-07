@@ -168,7 +168,7 @@ if not errorlevel 1 (
 
 if not "%WINDEPLOYQT%"=="" (
     echo [*] windeployqt ile en az dosyali bagimliliklar aliniyor...
-    "%WINDEPLOYQT%" --release --no-translations --no-system-d3d-compiler --no-opengl-sw --no-compiler-runtime --dir "%DIST_DIR%" "%DIST_DIR%\PyVakitci.exe" >nul 2>&1
+    "%WINDEPLOYQT%" --release --no-translations --no-system-d3d-compiler --no-opengl-sw --dir "%DIST_DIR%" "%DIST_DIR%\PyVakitci.exe" >nul 2>&1
 
     if exist "%DIST_DIR%\translations" rd /s /q "%DIST_DIR%\translations"
     if exist "%DIST_DIR%\generic" rd /s /q "%DIST_DIR%\generic"

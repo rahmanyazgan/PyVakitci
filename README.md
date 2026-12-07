@@ -135,6 +135,7 @@ Windows kurulum sihirbazı (`pyvakitci-1.8-kurulum.exe`) oluşturmak için:
 ## Notlar
 
 - Aylık namaz vakitlerinin ilk kez indirilmesi ve güncellenmesi için internet bağlantısı gereklidir; indirilen veriler `~/.PyVakitci-1.8/pyvakitci.db` altında saklanır.
+- Windows'ta C++ sürümünü çalıştırırken eksik DLL (`VCRUNTIME140.dll` vb.) hatası alırsanız gerekirse **Microsoft Visual C++ Redistributable 2015–2022 (x64)** paketini ([`release/vc_redist.x64.exe`](release/vc_redist.x64.exe)) kurun.
 - Saatler ileri veya geri alındığında programdaki namaz vakitlerini takvimle karşılaştırınız.
 - Mobil sürümlerdeki kıble pusulası deneyseldir, e-Diyanet uygulamasını dikkate alınız.
 
