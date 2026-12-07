@@ -18,8 +18,8 @@ public:
     static const QMap<QString, int>& getUlkeler();
     static const QMap<QString, int>& getTurkiyeSehirler();
 
-    static QMap<QString, int> sehirleriAl(const QString& ulke, QSettings* settings = nullptr);
-    static IlceBilgiPaketi ilceleriAl(const QMap<QString, int>& sehirler, const QString& ulke, const QString& sehir, QSettings* settings = nullptr);
+    static QMap<QString, int> sehirleriAl(const QString& ulke, QSettings* settings = nullptr, bool cacheOncelikli = false);
+    static IlceBilgiPaketi ilceleriAl(const QMap<QString, int>& sehirler, const QString& ulke, const QString& sehir, QSettings* settings = nullptr, bool cacheOncelikli = false);
 };
 
 #endif // DIYANETULKELER_H

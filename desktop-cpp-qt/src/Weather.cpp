@@ -8,6 +8,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QDir>
+#include <QFile>
+#include <QMutex>
+#include <QMutexLocker>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <cmath>
 
 #ifndef M_PI
@@ -59,6 +65,229 @@ static const QMap<QString, QPair<double, double>>& getTurkiyeKoordinatlari() {
         {"KİLİS", {36.7184, 37.1212}}, {"OSMANİYE", {37.0742, 36.2478}}, {"DÜZCE", {40.8438, 31.1565}}
     };
     return coords;
+}
+
+static QMutex g_havaCacheMutex;
+
+static QString havaMetinNormalize(const QString& ad) {
+    QString s = ad.trimmed();
+    s.replace(QChar(0x0130), QLatin1Char('i'));
+    s.replace(QLatin1Char('I'), QChar(0x0131));
+    return s.toLower();
+}
+
+static QString havaDbYolu() {
+    QString dir = QDir::homePath().replace("\\", "/") + "/.PyVakitci-1.8";
+    QDir().mkpath(dir);
+    QString yeni = dir + "/pyvakitci.db";
+    QString eski = dir + "/diyanet.db";
+    if (!QFile::exists(yeni) && QFile::exists(eski)) {
+        QFile::rename(eski, yeni);
+    }
+    return yeni;
+}
+
+static QString havaKonumAnahtari(const QString& sehir, const QString& ilce) {
+    return havaMetinNormalize(sehir) + "|" + havaMetinNormalize(ilce);
+}
+
+static void havaTablolariHazirla(QSqlQuery& q) {
+    q.exec("PRAGMA foreign_keys = ON");
+    q.exec("PRAGMA busy_timeout = 3000");
+    q.exec("DROP TABLE IF EXISTS hava_durumu");
+    q.exec("CREATE TABLE IF NOT EXISTS weather ("
+           "location_key TEXT PRIMARY KEY, "
+           "city TEXT, "
+           "district TEXT, "
+           "fetched_date TEXT, "
+           "temperature REAL, "
+           "apparent_temperature REAL, "
+           "humidity INTEGER, "
+           "wind_speed REAL, "
+           "weather_code INTEGER)");
+    q.exec("CREATE TABLE IF NOT EXISTS weather_forecast ("
+           "location_key TEXT NOT NULL, "
+           "date TEXT NOT NULL, "
+           "day_name TEXT, "
+           "weather_code INTEGER, "
+           "min_temp REAL, "
+           "max_temp REAL, "
+           "wind_speed REAL, "
+           "precipitation_prob INTEGER DEFAULT 0, "
+           "PRIMARY KEY (location_key, date), "
+           "FOREIGN KEY (location_key) REFERENCES weather(location_key) ON DELETE CASCADE)");
+}
+
+static void havaOnbellegeKaydet(const QString& sehir, const QString& ilce, const HavaVerisi& veri) {
+    if (!veri.gecerli || veri.gunluk.isEmpty()) return;
+    QMutexLocker locker(&g_havaCacheMutex);
+
+    QString connName = QString("PyVakitciHavaSave_%1").arg(reinterpret_cast<quintptr>(QThread::currentThreadId()));
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", connName);
+        db.setDatabaseName(havaDbYolu());
+        if (db.open()) {
+            QSqlQuery q(db);
+            havaTablolariHazirla(q);
+
+            QString locKey = havaKonumAnahtari(sehir, ilce);
+            db.transaction();
+
+            q.prepare("INSERT OR REPLACE INTO weather "
+                      "(location_key, city, district, fetched_date, temperature, apparent_temperature, humidity, wind_speed, weather_code) "
+                      "VALUES (:key, :city, :district, :fetched, :temp, :apparent, :hum, :wind, :code)");
+            q.bindValue(":key", locKey);
+            q.bindValue(":city", sehir.trimmed());
+            q.bindValue(":district", ilce.trimmed());
+            q.bindValue(":fetched", veri.guncellemeTarihi);
+            q.bindValue(":temp", static_cast<double>(veri.sicaklik));
+            q.bindValue(":apparent", static_cast<double>(veri.hissedilen));
+            q.bindValue(":hum", veri.nem);
+            q.bindValue(":wind", static_cast<double>(veri.ruzgar));
+            q.bindValue(":code", veri.wmoKodu);
+            q.exec();
+
+            QSqlQuery delQ(db);
+            delQ.prepare("DELETE FROM weather_forecast WHERE location_key = :key");
+            delQ.bindValue(":key", locKey);
+            delQ.exec();
+
+            QSqlQuery insQ(db);
+            insQ.prepare("INSERT INTO weather_forecast "
+                         "(location_key, date, day_name, weather_code, min_temp, max_temp, wind_speed, precipitation_prob) "
+                         "VALUES (:key, :date, :day_name, :code, :min_t, :max_t, :wind, :prob)");
+            for (const auto& g : veri.gunluk) {
+                insQ.bindValue(":key", locKey);
+                insQ.bindValue(":date", g.tarih);
+                insQ.bindValue(":day_name", g.gun);
+                insQ.bindValue(":code", g.wmoKodu);
+                insQ.bindValue(":min_t", static_cast<double>(g.tMin));
+                insQ.bindValue(":max_t", static_cast<double>(g.tMax));
+                insQ.bindValue(":wind", static_cast<double>(g.ruzgar));
+                insQ.bindValue(":prob", g.yagis);
+                insQ.exec();
+            }
+
+            db.commit();
+            db.close();
+        }
+    }
+    QSqlDatabase::removeDatabase(connName);
+}
+
+static HavaVerisi havaOnbellektenYukle(const QString& sehir, const QString& ilce) {
+    HavaVerisi sonuc;
+    QMutexLocker locker(&g_havaCacheMutex);
+
+    QString dbYol = havaDbYolu();
+    if (!QFile::exists(dbYol)) return sonuc;
+
+    QDate bugun = QDate::currentDate();
+    QString bugunIso = bugun.toString(Qt::ISODate);
+
+    QString matchedKey, fetchedDate;
+    double sicaklik = 0.0, hissedilen = 0.0, ruzgar = 0.0;
+    int nem = 0, wmoKodu = 0;
+    bool bulundu = false;
+    QVector<GunlukTahmin> gunlukListe;
+
+    QString connName = QString("PyVakitciHavaLoad_%1").arg(reinterpret_cast<quintptr>(QThread::currentThreadId()));
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", connName);
+        db.setDatabaseName(dbYol);
+        if (db.open()) {
+            QSqlQuery q(db);
+            havaTablolariHazirla(q);
+
+            q.prepare("SELECT location_key, fetched_date, temperature, apparent_temperature, humidity, wind_speed, weather_code "
+                      "FROM weather WHERE location_key = :key LIMIT 1");
+            q.bindValue(":key", havaKonumAnahtari(sehir, ilce));
+            if (q.exec() && q.next()) {
+                bulundu = true;
+            } else if (!sehir.trimmed().isEmpty()) {
+                // İlçe adı çevrimdışı farklılaştıysa aynı şehirdeki kaydı kullan
+                q.prepare("SELECT location_key, fetched_date, temperature, apparent_temperature, humidity, wind_speed, weather_code "
+                          "FROM weather WHERE location_key LIKE :prefix LIMIT 1");
+                q.bindValue(":prefix", havaMetinNormalize(sehir) + "|%");
+                if (q.exec() && q.next()) {
+                    bulundu = true;
+                }
+            }
+
+            if (bulundu) {
+                matchedKey = q.value(0).toString();
+                fetchedDate = q.value(1).toString().trimmed();
+                sicaklik = q.value(2).toDouble();
+                hissedilen = q.value(3).toDouble();
+                nem = q.value(4).toInt();
+                ruzgar = q.value(5).toDouble();
+                wmoKodu = q.value(6).toInt();
+
+                QSqlQuery fq(db);
+                fq.prepare("SELECT date, weather_code, min_temp, max_temp, wind_speed, precipitation_prob "
+                           "FROM weather_forecast WHERE location_key = :key AND date >= :bugun ORDER BY date ASC");
+                fq.bindValue(":key", matchedKey);
+                fq.bindValue(":bugun", bugunIso);
+                if (fq.exec()) {
+                    while (fq.next()) {
+                        QString tarihStr = fq.value(0).toString();
+                        QDate dt = QDate::fromString(tarihStr, Qt::ISODate);
+                        if (!dt.isValid()) continue;
+
+                        int dc = fq.value(1).toInt();
+                        auto dCift = wmoDurumGetir(dc);
+                        GunlukTahmin gt;
+                        gt.tarih = tarihStr;
+                        gt.dayOfWeek = dt.dayOfWeek();
+                        gt.gun = (tarihStr == bugunIso) ? Localization::tr("bugun") : Localization::dayName(gt.dayOfWeek);
+                        gt.durum = dCift.first;
+                        gt.tip = dCift.second;
+                        gt.tMin = static_cast<int>(std::round(fq.value(2).toDouble()));
+                        gt.tMax = static_cast<int>(std::round(fq.value(3).toDouble()));
+                        gt.ruzgar = static_cast<int>(std::round(fq.value(4).toDouble()));
+                        gt.yagis = fq.value(5).toInt();
+                        gt.wmoKodu = dc;
+                        gunlukListe.append(gt);
+                    }
+                }
+            }
+            db.close();
+        }
+    }
+    QSqlDatabase::removeDatabase(connName);
+
+    if (!bulundu || gunlukListe.isEmpty()) return sonuc;
+
+    QString tarihKismi = fetchedDate.left(10);
+    sonuc.guncellemeTarihi = tarihKismi;
+    sonuc.gunluk = gunlukListe;
+    int saat = QTime::currentTime().hour();
+    sonuc.gunduzMu = (saat >= 6 && saat < 19);
+
+    if (tarihKismi == bugunIso) {
+        sonuc.sicaklik = static_cast<int>(std::round(sicaklik));
+        sonuc.hissedilen = static_cast<int>(std::round(hissedilen));
+        sonuc.nem = nem;
+        sonuc.ruzgar = static_cast<int>(std::round(ruzgar));
+        sonuc.wmoKodu = wmoKodu;
+        sonuc.guncellemeSaati = (fetchedDate.size() >= 16) ? fetchedDate.mid(11, 5) : bugun.toString("dd.MM");
+    } else {
+        // Önceki bir günde çekilmiş çok günlük tahminden bugünün değerlerini türet
+        const auto& bgn = gunlukListe[0];
+        sonuc.sicaklik = static_cast<int>(std::round((bgn.tMax + bgn.tMin) / 2.0));
+        sonuc.hissedilen = sonuc.sicaklik;
+        sonuc.nem = nem;
+        sonuc.ruzgar = (bgn.ruzgar > 0) ? bgn.ruzgar : static_cast<int>(std::round(ruzgar));
+        sonuc.wmoKodu = bgn.wmoKodu;
+        QDate kayitDt = QDate::fromString(tarihKismi, Qt::ISODate);
+        sonuc.guncellemeSaati = kayitDt.isValid() ? kayitDt.toString("dd.MM") : tarihKismi;
+    }
+
+    auto durumCift = wmoDurumGetir(sonuc.wmoKodu);
+    sonuc.durum = durumCift.first;
+    sonuc.tip = durumCift.second;
+    sonuc.gecerli = true;
+    return sonuc;
 }
 
 // ----------------- HavaDurumuThread -----------------
@@ -124,8 +353,8 @@ void HavaDurumuThread::run() {
         "https://api.open-meteo.com/v1/forecast?"
         "latitude=%1&longitude=%2"
         "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m"
-        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-        "&timezone=auto&forecast_days=5"
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max"
+        "&timezone=auto&forecast_days=14"
     ).arg(QString::number(lat, 'f', 4), QString::number(lon, 'f', 4));
 
     bool ok = false;
@@ -154,27 +383,32 @@ void HavaDurumuThread::run() {
     QJsonArray maxs = daily.value("temperature_2m_max").toArray();
     QJsonArray mins = daily.value("temperature_2m_min").toArray();
     QJsonArray probs = daily.value("precipitation_probability_max").toArray();
+    QJsonArray winds = daily.value("wind_speed_10m_max").toArray();
 
-    int limit = std::min(5, static_cast<int>(times.size()));
+    QString bugunIso = QDate::currentDate().toString(Qt::ISODate);
+    int limit = static_cast<int>(times.size());
     for (int i = 0; i < limit; ++i) {
         QString tarihStr = times[i].toString();
         QDate dt = QDate::fromString(tarihStr, Qt::ISODate);
         int dayOfWeek = dt.isValid() ? dt.dayOfWeek() : 1;
-        QString gunAd = (i == 0) ? Localization::tr("bugun") : (dt.isValid() ? Localization::dayName(dayOfWeek) : tarihStr);
+        QString gunAd = (tarihStr == bugunIso) ? Localization::tr("bugun") : (dt.isValid() ? Localization::dayName(dayOfWeek) : tarihStr);
 
         int dc = (i < codes.size()) ? codes[i].toInt(0) : 0;
         auto dCift = wmoDurumGetir(dc);
         int tmax = (i < maxs.size() && !maxs[i].isNull()) ? static_cast<int>(std::round(maxs[i].toDouble())) : 0;
         int tmin = (i < mins.size() && !mins[i].isNull()) ? static_cast<int>(std::round(mins[i].toDouble())) : 0;
         int prob = (i < probs.size() && !probs[i].isNull()) ? probs[i].toInt(0) : 0;
+        int wind = (i < winds.size() && !winds[i].isNull()) ? static_cast<int>(std::round(winds[i].toDouble())) : 0;
 
         GunlukTahmin gt;
+        gt.tarih = tarihStr;
         gt.gun = gunAd;
         gt.durum = dCift.first;
         gt.tip = dCift.second;
         gt.tMax = tmax;
         gt.tMin = tmin;
         gt.yagis = prob;
+        gt.ruzgar = wind;
         gt.wmoKodu = dc;
         gt.dayOfWeek = dayOfWeek;
         gunlukListe.append(gt);
@@ -190,9 +424,11 @@ void HavaDurumuThread::run() {
     sonuc.durum = durumCift.first;
     sonuc.tip = durumCift.second;
     sonuc.gunluk = gunlukListe;
+    sonuc.guncellemeTarihi = bugunIso;
     sonuc.guncellemeSaati = QTime::currentTime().toString("HH:mm");
     sonuc.gecerli = true;
 
+    havaOnbellegeKaydet(m_sehir, m_ilce, sonuc);
     emit veriHazir(sonuc);
 }
 
@@ -223,10 +459,12 @@ void HavaDurumuWidget::retranslateUi() {
         m_yenileBtn->setToolTip(Localization::tr("hava_yenile_tooltip"));
     }
     if (m_veri.gecerli) {
+        QString bugunIso = QDate::currentDate().toString(Qt::ISODate);
         m_veri.durum = Localization::weatherDescription(m_veri.wmoKodu);
         for (int i = 0; i < m_veri.gunluk.size(); ++i) {
             m_veri.gunluk[i].durum = Localization::weatherDescription(m_veri.gunluk[i].wmoKodu);
-            m_veri.gunluk[i].gun = (i == 0) ? Localization::tr("bugun") : Localization::dayName(m_veri.gunluk[i].dayOfWeek);
+            bool bugunMu = !m_veri.gunluk[i].tarih.isEmpty() ? (m_veri.gunluk[i].tarih == bugunIso) : (i == 0);
+            m_veri.gunluk[i].gun = bugunMu ? Localization::tr("bugun") : Localization::dayName(m_veri.gunluk[i].dayOfWeek);
         }
     }
     update();
@@ -237,6 +475,17 @@ void HavaDurumuWidget::temaAyarla(const QString& tema) {
     update();
 }
 
+bool HavaDurumuWidget::onbellektenYukle() {
+    HavaVerisi cached = havaOnbellektenYukle(m_sehir, m_ilce);
+    if (cached.gecerli) {
+        m_veri = cached;
+        m_yukleniyor = false;
+        m_hataMesaji.clear();
+        return true;
+    }
+    return false;
+}
+
 void HavaDurumuWidget::konumAyarla(const QString& ulke, const QString& sehir, const QString& ilce, const QString& tema, bool zorla) {
     m_ulke = !ulke.isEmpty() ? ulke : "TÜRKİYE";
     m_sehir = !sehir.isEmpty() ? sehir : "İSTANBUL";
@@ -244,9 +493,16 @@ void HavaDurumuWidget::konumAyarla(const QString& ulke, const QString& sehir, co
     m_tema = !tema.isEmpty() ? tema : "varsayilan";
 
     QString anahtar = QString("%1|%2|%3").arg(m_ulke, m_sehir, m_ilce);
-    if (zorla || anahtar != m_sonSorguAnahtari || !m_veri.gecerli) {
+    QString bugunIso = QDate::currentDate().toString(Qt::ISODate);
+    bool gunDegisti = m_veri.gecerli && !m_veri.gunluk.isEmpty() && !m_veri.gunluk[0].tarih.isEmpty() && m_veri.gunluk[0].tarih != bugunIso;
+
+    if (zorla || anahtar != m_sonSorguAnahtari || !m_veri.gecerli || gunDegisti) {
         if (!m_sehir.isEmpty()) {
+            bool konumDegisti = (anahtar != m_sonSorguAnahtari);
             m_sonSorguAnahtari = anahtar;
+            if (!onbellektenYukle() && konumDegisti) {
+                m_veri = HavaVerisi();
+            }
             havaDurumunuGuncelle(true);
         }
     }
@@ -272,10 +528,12 @@ void HavaDurumuWidget::havaDurumunuGuncelle(bool zorla) {
 
 void HavaDurumuWidget::onVeriHazir(const HavaVerisi& veri) {
     m_veri = veri;
+    QString bugunIso = QDate::currentDate().toString(Qt::ISODate);
     m_veri.durum = Localization::weatherDescription(m_veri.wmoKodu);
     for (int i = 0; i < m_veri.gunluk.size(); ++i) {
         m_veri.gunluk[i].durum = Localization::weatherDescription(m_veri.gunluk[i].wmoKodu);
-        m_veri.gunluk[i].gun = (i == 0) ? Localization::tr("bugun") : Localization::dayName(m_veri.gunluk[i].dayOfWeek);
+        bool bugunMu = !m_veri.gunluk[i].tarih.isEmpty() ? (m_veri.gunluk[i].tarih == bugunIso) : (i == 0);
+        m_veri.gunluk[i].gun = bugunMu ? Localization::tr("bugun") : Localization::dayName(m_veri.gunluk[i].dayOfWeek);
     }
     m_yukleniyor = false;
     m_hataMesaji.clear();
@@ -285,7 +543,14 @@ void HavaDurumuWidget::onVeriHazir(const HavaVerisi& veri) {
 void HavaDurumuWidget::onHata(const QString& hata) {
     Q_UNUSED(hata);
     m_yukleniyor = false;
-    m_hataMesaji = Localization::tr("hava_hata");
+    if (!m_veri.gecerli) {
+        onbellektenYukle();
+    }
+    if (!m_veri.gecerli) {
+        m_hataMesaji = Localization::tr("hava_hata");
+    } else {
+        m_hataMesaji.clear();
+    }
     update();
 }
 
@@ -542,7 +807,9 @@ void HavaDurumuWidget::paintEvent(QPaintEvent*) {
         p.drawRoundedRect(sRect, 6, 6);
 
         // Gün adı
-        QString gunAd = (idx == 0) ? Localization::tr("bugun") : Localization::dayName(g.dayOfWeek);
+        QString bugunIso = QDate::currentDate().toString(Qt::ISODate);
+        bool bugunMu = !g.tarih.isEmpty() ? (g.tarih == bugunIso) : (idx == 0);
+        QString gunAd = bugunMu ? Localization::tr("bugun") : Localization::dayName(g.dayOfWeek);
         p.setPen(baslikRenk);
         p.setFont(QFont("Segoe UI", 8, idx == 0 ? QFont::Bold : QFont::Normal));
         p.drawText(QRectF(20, sy, 75, satirH), Qt::AlignLeft | Qt::AlignVCenter, gunAd);

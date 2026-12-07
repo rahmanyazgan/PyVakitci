@@ -6,6 +6,7 @@
 import sqlite3
 from PyQt5 import QtCore, QtGui, QtWidgets
 from modules.Ui_PrayerTimes import Ui_Dialog
+from modules.Localization import tr
 
 class MonthlyPrayerTimes(QtWidgets.QDialog, Ui_Dialog):
     """Dialog showing monthly prayer times table loaded from SQLite database."""
@@ -15,6 +16,7 @@ class MonthlyPrayerTimes(QtWidgets.QDialog, Ui_Dialog):
     def __init__(self, db_file_path, parent=None):
         super().__init__(parent)
         self.setupUi(self)
+        self.setWindowTitle(tr("aylik_vakitler"))
         self.tableView.setCornerButtonEnabled(False)
         
         db_file = QtCore.QFile(db_file_path)
@@ -56,7 +58,11 @@ class MonthlyPrayerTimes(QtWidgets.QDialog, Ui_Dialog):
         self.colCount = 8
         self.model = QtGui.QStandardItemModel(self.rowCount, self.colCount)
         
-        column_names = ["Location", "Date", "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]
+        sehir_baslik = tr("sehir").replace(":", "").strip()
+        column_names = [
+            sehir_baslik, tr("tarih"), tr("imsak"), tr("gunes"),
+            tr("ogle"), tr("ikindi"), tr("aksam"), tr("yatsi"),
+        ]
         
         for idx, col_name in enumerate(column_names):
             self.model.setHorizontalHeaderItem(idx, QtGui.QStandardItem(col_name))
@@ -77,14 +83,23 @@ class MonthlyPrayerTimes(QtWidgets.QDialog, Ui_Dialog):
     
     def fetchAllRecords(self):
         """Fetch all prayer time rows."""
-        self.cursor.execute('SELECT * FROM namazvakitleri')
+        tablolar = {
+            r[0] for r in self.cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('prayertimes', 'namazvakitleri')"
+            ).fetchall()
+        }
+        if "prayertimes" not in tablolar and "namazvakitleri" in tablolar:
+            self.cursor.execute("ALTER TABLE namazvakitleri RENAME TO prayertimes")
+            self.connection.commit()
+        self.cursor.execute("SELECT * FROM prayertimes")
         return self.cursor.fetchall()
     
     def fillTable(self, records):
         """Populate standard item model with records."""
         for row in range(len(records)):
-            for col in range(min(self.colCount, len(records[row]))):
-                item = QtGui.QStandardItem(str(records[row][col]))
+            col_offset = 1 if len(records[row]) >= 9 else 0
+            for col in range(min(self.colCount, len(records[row]) - col_offset)):
+                item = QtGui.QStandardItem(str(records[row][col + col_offset]))
                 self.model.setItem(row, col, item)
                 
         self.cursor.close()

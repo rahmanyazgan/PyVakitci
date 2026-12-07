@@ -89,3 +89,6 @@ scratch/
 **/scratch/
 *.tmp
 *.log
+
+# Release klasörünü takip et
+!release/**

@@ -23,10 +23,8 @@ import com.rahmanyazgan.pyvakitci.data.local.AppDatabaseHelper
 import com.rahmanyazgan.pyvakitci.data.local.PreferencesManager
 import com.rahmanyazgan.pyvakitci.data.model.City
 import com.rahmanyazgan.pyvakitci.data.model.Country
-import com.rahmanyazgan.pyvakitci.data.model.CurrentWeather
 import com.rahmanyazgan.pyvakitci.data.model.District
 import com.rahmanyazgan.pyvakitci.data.model.PrayerTimes
-import com.rahmanyazgan.pyvakitci.data.model.WeatherData
 import com.rahmanyazgan.pyvakitci.data.remote.DiyanetApiService
 import com.rahmanyazgan.pyvakitci.data.remote.WeatherApiService
 import com.rahmanyazgan.pyvakitci.sensor.QiblaCompassManager
@@ -93,13 +91,10 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf(TimeUtil.calculateActivePrayer(prayerTimes))
             }
 
-            // Weather state
+            // Weather state (yerel SQLite önbelleğinden başlat)
             var weatherData by remember {
                 mutableStateOf(
-                    WeatherData(
-                        current = CurrentWeather(17.0, 16.0, "Parçalı Bulutlu", 2, 65, 14.0),
-                        daily = emptyList()
-                    )
+                    dbHelper.loadWeatherCache(prefs.location.districtId, TimeUtil.getTodayString())
                 )
             }
 
@@ -148,6 +143,14 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(prayerTimes, prefs.isWarningSoundEnabled, prefs.warningMinutes) {
                 while (true) {
                     val now = Calendar.getInstance()
+                    val today = TimeUtil.getTodayString()
+                    if (prayerTimes.date != today) {
+                        val nextDayTimes = dbHelper.getPrayerTimesForDate(prefs.location.districtId, today)
+                        if (nextDayTimes != null) {
+                            prayerTimes = nextDayTimes
+                        }
+                        weatherData = dbHelper.loadWeatherCache(prefs.location.districtId, today) ?: weatherData
+                    }
                     currentTimeStr = TimeUtil.getCurrentTimeString()
                     activePrayerInfo = TimeUtil.calculateActivePrayer(prayerTimes, now)
 
@@ -245,7 +248,13 @@ class MainActivity : ComponentActivity() {
                     BootReceiver.schedulePrayerAlarms(this@MainActivity)
                     PrayerWidgetProvider.updateAllWidgets(this@MainActivity)
 
-                    weatherData = weatherApi.fetchWeather(prefs.location.latitude, prefs.location.longitude)
+                    val freshWeather = weatherApi.fetchWeather(prefs.location.latitude, prefs.location.longitude)
+                    if (freshWeather != null) {
+                        dbHelper.saveWeatherCache(prefs.location.districtId, freshWeather)
+                        weatherData = freshWeather
+                    } else {
+                        weatherData = dbHelper.loadWeatherCache(prefs.location.districtId, today)
+                    }
                 }
             }
 
@@ -339,7 +348,13 @@ class MainActivity : ComponentActivity() {
                                         prayerTimes = todayTimes
                                         activePrayerInfo = TimeUtil.calculateActivePrayer(todayTimes)
                                     }
-                                    weatherData = weatherApi.fetchWeather(newLoc.latitude, newLoc.longitude)
+                                    val freshWeather = weatherApi.fetchWeather(newLoc.latitude, newLoc.longitude)
+                                    if (freshWeather != null) {
+                                        dbHelper.saveWeatherCache(newLoc.districtId, freshWeather)
+                                        weatherData = freshWeather
+                                    } else {
+                                        weatherData = dbHelper.loadWeatherCache(newLoc.districtId, today)
+                                    }
                                     BootReceiver.schedulePrayerAlarms(this@MainActivity)
                                     PrayerWidgetProvider.updateAllWidgets(this@MainActivity)
                                 }

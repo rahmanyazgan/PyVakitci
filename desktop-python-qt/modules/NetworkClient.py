@@ -14,6 +14,7 @@ class NetworkClient(threading.Thread):
     hasConnection = False
     baglantiVarmi = False
     _lastSuccessfulCheck = {}
+    _lastFailedCheck = {}
 
     session = requests.Session()
     session.headers.update({
@@ -21,37 +22,48 @@ class NetworkClient(threading.Thread):
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9,tr;q=0.8",
     })
-    _retry = Retry(total=3, backoff_factor=0.3, status_forcelist=[500, 502, 503, 504])
+    _retry = Retry(total=2, backoff_factor=0.2, status_forcelist=[500, 502, 503, 504])
     _adapter = HTTPAdapter(max_retries=_retry, pool_connections=4, pool_maxsize=8)
     session.mount("https://", _adapter)
     session.mount("http://", _adapter)
 
-    def __init__(self, url):
+    def __init__(self, url, force=False):
         super().__init__()
         self.url = url
+        self.force = force
+        self.hasConnection = False
+        self.baglantiVarmi = False
+
+    def _set_state(self, connected):
+        self.hasConnection = connected
+        self.baglantiVarmi = connected
+        NetworkClient.hasConnection = connected
+        NetworkClient.baglantiVarmi = connected
 
     def run(self):
         now = time.time()
-        last_time = NetworkClient._lastSuccessfulCheck.get(self.url, 0)
-        if now - last_time < 10:
-            NetworkClient.hasConnection = True
-            NetworkClient.baglantiVarmi = True
-            return
+        if not self.force:
+            if now - NetworkClient._lastSuccessfulCheck.get(self.url, 0) < 10:
+                self._set_state(True)
+                return
+            if now - NetworkClient._lastFailedCheck.get(self.url, 0) < 5:
+                self._set_state(False)
+                return
 
         try:
-            resp = NetworkClient.session.get(self.url, timeout=5, stream=True)
+            resp = NetworkClient.session.get(self.url, timeout=3, stream=True)
             resp.close()
             if resp.status_code < 500:
-                NetworkClient.hasConnection = True
-                NetworkClient.baglantiVarmi = True
                 NetworkClient._lastSuccessfulCheck[self.url] = now
+                NetworkClient._lastFailedCheck.pop(self.url, None)
+                self._set_state(True)
             else:
-                NetworkClient.hasConnection = False
-                NetworkClient.baglantiVarmi = False
+                NetworkClient._lastFailedCheck[self.url] = now
+                self._set_state(False)
         except Exception:
             print(f"Cannot connect to {self.url}")
-            NetworkClient.hasConnection = False
-            NetworkClient.baglantiVarmi = False
+            NetworkClient._lastFailedCheck[self.url] = now
+            self._set_state(False)
 
 # Backward compatibility alias
 SiteyeBaglan = NetworkClient

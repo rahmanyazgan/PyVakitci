@@ -333,7 +333,7 @@ public class DiyanetApiService {
 
     public func fetchMonthlyPrayerTimes(districtId: String) async -> [PrayerTimes] {
         guard let url = URL(string: "https://namazvakitleri.diyanet.gov.tr/tr-TR/\(districtId)") else {
-            return fallbackPrayerTimes()
+            return []
         }
 
         var request = URLRequest(url: url)
@@ -343,16 +343,13 @@ public class DiyanetApiService {
             let (data, response) = try await session.data(for: request)
             if let httpResp = response as? HTTPURLResponse, httpResp.statusCode == 200,
                let html = String(data: data, encoding: .utf8) {
-                let parsed = parseHtml(html)
-                if !parsed.isEmpty {
-                    return parsed
-                }
+                return parseHtml(html)
             }
         } catch {
-            // network error
+            // network error: keep local cache intact
         }
 
-        return fallbackPrayerTimes()
+        return []
     }
 
     private func parseHtml(_ html: String) -> [PrayerTimes] {
@@ -378,7 +375,8 @@ public class DiyanetApiService {
             }
 
             if times.count >= 6 {
-                let hijri = Calverter.getHijriDate()
+                let rowDate = TimeUtil.parseDate(dateStr) ?? Date()
+                let hijri = Calverter.getHijriDate(date: rowDate, language: "tr")
                 results.append(PrayerTimes(
                     date: dateStr,
                     hijriDate: hijri,
@@ -393,29 +391,5 @@ public class DiyanetApiService {
         }
 
         return results
-    }
-
-    private func fallbackPrayerTimes() -> [PrayerTimes] {
-        var list: [PrayerTimes] = []
-        let cal = Calendar.current
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-
-        for i in 0..<30 {
-            if let d = cal.date(byAdding: .day, value: i, to: Date()) {
-                let dStr = f.string(from: d)
-                list.append(PrayerTimes(
-                    date: dStr,
-                    hijriDate: Calverter.getHijriDate(from: d),
-                    imsak: "05:45",
-                    gunes: "07:10",
-                    ogle: "12:55",
-                    ikindi: "15:45",
-                    aksam: "18:25",
-                    yatsi: "19:45"
-                ))
-            }
-        }
-        return list
     }
 }

@@ -9,8 +9,6 @@ import android.os.Build
 import com.rahmanyazgan.pyvakitci.MainActivity
 import com.rahmanyazgan.pyvakitci.data.local.AppDatabaseHelper
 import com.rahmanyazgan.pyvakitci.data.local.PreferencesManager
-import com.rahmanyazgan.pyvakitci.data.model.PrayerTimes
-import com.rahmanyazgan.pyvakitci.util.TimeUtil
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -34,7 +32,7 @@ class BootReceiver : BroadcastReceiver() {
                 val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
                 val now = System.currentTimeMillis()
-                val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
                 // 7 gün boyunca tüm vakit ve uyarıları planla
                 val daysToSchedule = (0..6).map { dayOffset ->
@@ -47,8 +45,7 @@ class BootReceiver : BroadcastReceiver() {
                 }
 
                 for ((dateStr, year, dayOfYear) in daysToSchedule) {
-                    val times = db.getPrayerTimesForDate(prefs.location.districtId, dateStr)
-                        ?: if (dateStr == TimeUtil.getTodayString()) PrayerTimes.defaultSample() else continue
+                    val times = db.getPrayerTimesForDate(prefs.location.districtId, dateStr) ?: continue
 
                     val prayerList = listOf(
                         "İmsak" to times.imsak,

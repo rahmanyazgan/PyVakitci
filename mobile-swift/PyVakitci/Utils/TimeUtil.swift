@@ -3,18 +3,24 @@ import Foundation
 public struct TimeUtil {
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "HH:mm:ss"
         return f
     }()
 
     public static func getTodayString(date: Date = Date()) -> String {
         dateFormatter.string(from: date)
+    }
+
+    public static func parseDate(_ dateStr: String) -> Date? {
+        dateFormatter.date(from: dateStr)
     }
 
     public static func getDisplayDate(date: Date = Date(), locale: Locale = LocalizationManager.shared.currentLocale) -> String {

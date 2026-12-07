@@ -111,8 +111,9 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.lisansDosyasi = get_license_file(self.programinKonumu)
         self.besmeleDosyasi = self.sesDosyalariKonum + "besmele.mp3"
 
-        self.simdikiTarih = QtCore.QDate().currentDate().toString("dd MMMM yyyy")
-        Vakitler.simdikiTarih = QtCore.QDate().currentDate().toString("dd.MM.yyyy")
+        loc = QtCore.QLocale(get_language())
+        self.simdikiTarih = loc.toString(QtCore.QDate.currentDate(), "d MMMM yyyy")
+        Vakitler.simdikiTarih = QtCore.QDate.currentDate().toString("dd.MM.yyyy")
 
         self.diniGunlerVeGeceler = ["11 Rebiülevvel", "1 Recep", "6 Recep", "26 Recep", "14 Şaban",
                                     "1 Ramazan", "27 Ramazan", "30 Ramazan", "1 Şevval", "2 Şevval",
@@ -299,7 +300,14 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             QtCore.QDir(QtCore.QDir.homePath()).mkpath(".PyVakitci-" + str(self.version))
 
         self.calismaDizini = self.ayarlarKonum
-        PyVakitci.veritabaniDosyasi = str(self.calismaDizini + "/diyanet.db")
+        yeniDb = str(self.calismaDizini + "/pyvakitci.db")
+        eskiDb = str(self.calismaDizini + "/diyanet.db")
+        if not os.path.exists(yeniDb) and os.path.exists(eskiDb):
+            try:
+                os.replace(eskiDb, yeniDb)
+            except OSError:
+                pass
+        PyVakitci.veritabaniDosyasi = yeniDb
        
     def varsayilanAyarlariKopyala(self):
         kaynakAyarDosyasi = self.programinKonumu + "/default_settings.ini" if os.path.exists(self.programinKonumu + "/default_settings.ini") else self.programinKonumu + "/ontanimli_ayarlar.ini"
@@ -667,7 +675,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self._ayarAltSekmeDegistir(0)
 
         # 2) 2. Sekmeyi Seçilen İlin Hava Durumu ekranına dönüştür
-        self.havaDurumuWidget = HavaDurumuWidget(self.bolgesel_ayarlar_tab)
+        self.havaDurumuWidget = HavaDurumuWidget(self.bolgesel_ayarlar_tab, cacheDir=self.ayarlarKonum)
         self.havaDurumuWidget.setGeometry(QtCore.QRect(10, 8, 306, 378))
         self.havaDurumuWidget.show()
 
@@ -1510,9 +1518,6 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         if QtCore.QFile.exists(QtCore.QFile(self.ontanimliAyarDosyasi)):
             if QtCore.QFile.exists(QtCore.QFile(self.ayarDosyasi)):
                 QtCore.QFile(self.ayarDosyasi).remove()
-               
-            if QtCore.QFile.exists(QtCore.QFile(PyVakitci.veritabaniDosyasi)):
-                QtCore.QFile(PyVakitci.veritabaniDosyasi).remove()
 
             self.ayarlar()
             self.vakitleriAl()
@@ -1660,17 +1665,18 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.statusbar.clearMessage()
        
         self.ulkeSehirBilgisiniAl()
+        Vakitler.simdikiTarih = QtCore.QDate.currentDate().toString("dd.MM.yyyy")
+        dbVar = bool(self.veritabaniDosyasi) and QtCore.QFile.exists(self.veritabaniDosyasi) and QtCore.QFile(self.veritabaniDosyasi).size() > 0
        
-        if len(self.ulke) > 0 and len(self.sehir) > 0:
+        if (len(self.ulke) > 0 and len(self.sehir) > 0) or dbVar:
 
-            if not QtCore.QFile.exists(self.veritabaniDosyasi) or QtCore.QFile(self.veritabaniDosyasi).size() == 0:
+            if not dbVar:
                 self.diyanetAylikVakitleriKaydet()
            
-            if self.ulkeler_comboBox.currentIndex() >= 0:
-                if self.sehirler_comboBox.currentIndex() >= 0:
-                    if self.rlock._is_owned() == False:
-                        vakitler = Vakitler(self, self.seciliYer)
-                        vakitler.start()
+            if dbVar or (self.ulkeler_comboBox.currentIndex() >= 0 and self.sehirler_comboBox.currentIndex() >= 0):
+                if self.rlock._is_owned() == False:
+                    vakitler = Vakitler(self, self.seciliYer)
+                    vakitler.start()
            
             if hasattr(self, "timerLabel") and self.timerLabel.isActive():
                 self.timerLabel.stop()
@@ -1694,6 +1700,16 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.saatDakika = saatDakika
        
         if len(Vakitler.saatler) != 0:
+            dbYer = Vakitler.veritabanindakiYer
+            if dbYer and Vakitler._yerNormalize(dbYer) != Vakitler._yerNormalize(self.seciliYer):
+                self.seciliYer = dbYer
+                self.sehir_label.setText(dbYer)
+                self.modern_sehir_label.setText(dbYer)
+                if hasattr(self, "havaDurumuWidget"):
+                    self.havaDurumuWidget.konumAyarla(
+                        self.ulke, self.sehir or dbYer, dbYer, getattr(self, "aktifTema", "zumrut")
+                    )
+
             self.statusbar.showMessage(tr("kaynak"))
            
             self.gunlukVakitleriKaydet()
@@ -1758,7 +1774,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                 pass
 
         else:
-            if Vakitler.tarihHatasi:
+            if Vakitler.tarihHatasi and not Vakitler.baglantiSorunu:
                 self.timerLabel.stop()
                 self.statusbar.clearMessage()
                 QtWidgets.QMessageBox.warning(self, "Tarih Hatası",
@@ -1768,7 +1784,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             else:
                 Vakitler.tarihHatasi = False
                
-        if Vakitler.veritabanindakiYerBilgisi == False:
+        if Vakitler.veritabanindakiYerBilgisi == False and not Vakitler.baglantiSorunu:
             self.veritabaniniGuncelle()
 
     def labelVeriler(self, imsak, gunes, ogle, ikindi, aksam, yatsi, namazvakti, sonrakivakit, simdikivakit):
@@ -1899,10 +1915,6 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.trayIcon.showMessage(baslik, mesaj, self.trayIcon.NoIcon, 20000)
 
     def vakitleriGoster(self):
-        self.tabWidget.setCurrentIndex(0)
-        self.showNormal()
-        self.raise_()
-        self.activateWindow()
         yer = self.ilceler_comboBox.currentText() or self.sehirler_comboBox.currentText()
         durum = getattr(self, "namazvakti", "").replace("Şimdi ", "")
         baslik = tr("vakitler_icin_fmt").replace("%1", yer).replace("%2", durum)
@@ -2048,7 +2060,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             if self.siteyeBaglantiVarMi(self.diyanetURL):
                 sehirleriAl = SehirleriAl(self.ulkeler_comboBox.currentText())
                 self.sehirler = sehirleriAl.basla()
-            else:
+            if not self.sehirler:
                 self.sehirler = self.settings.value("Diyanet/sehirler")
                
             if self.sehirler and len(self.sehirler.keys()) > 0:
@@ -2080,7 +2092,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                 
                 self.ilceler = data[0]
                 self.linkler = data[1]
-            else:
+            if not self.ilceler:
                 self.ilceler = self.settings.value("Diyanet/ilceler")
                 self.linkler = self.settings.value("Diyanet/linkler")
                
@@ -2122,18 +2134,15 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
             self.diyanetAylikVakitleriKaydet()
             AylikVakitler(self.veritabaniDosyasi)
 
-    def siteyeBaglantiVarMi(self, url):
-        siteyeBaglan = SiteyeBaglan(url)
+    def siteyeBaglantiVarMi(self, url, force=False):
+        siteyeBaglan = SiteyeBaglan(url, force=force)
         siteyeBaglan.start()
         siteyeBaglan.join(3)
        
-        if siteyeBaglan.baglantiVarmi:
-            return True
-        else:
-            return False
+        return bool(siteyeBaglan.baglantiVarmi)
 
     def diyanetAylikVakitleriKaydet(self):
-        if self.siteyeBaglantiVarMi(self.diyanetURL):
+        if self.siteyeBaglantiVarMi(self.diyanetURL, force=True):
             QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.BusyCursor)
 
             self.statusbar.showMessage("Vakitler güncelleniyor...")

@@ -64,10 +64,61 @@ class Vakitler(threading.Thread):
             Vakitler.ikindi = ""
             Vakitler.aksam = ""
             Vakitler.yatsi = ""
+            Vakitler.baglantiSorunu = False
+            Vakitler.tarihHatasi = False
+            Vakitler.veritabanindakiYerBilgisi = None
 
             self.diyanetAylikVakitleriAl(yenidenDene=True)
         finally:
             self.pyvakitci.rlock.release()
+
+    @staticmethod
+    def _yerNormalize(metin):
+        if not metin:
+            return ""
+        return str(metin).strip().replace("i", "İ").replace("ı", "I").upper()
+
+    @staticmethod
+    def _tarihNormalize(metin):
+        parcalar = str(metin or "").strip().split(".")
+        if len(parcalar) == 3:
+            return "{}.{}.{}".format(parcalar[0].zfill(2), parcalar[1].zfill(2), parcalar[2])
+        return str(metin or "").strip()
+
+    @staticmethod
+    def _tabloyuGecir(connect, cursor):
+        """Eski namazvakitleri tablosunu veri kaybetmeden prayertimes adına taşır."""
+        tablolar = {
+            r[0] for r in cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('prayertimes', 'namazvakitleri')"
+            ).fetchall()
+        }
+        if "prayertimes" not in tablolar and "namazvakitleri" in tablolar:
+            cursor.execute("ALTER TABLE namazvakitleri RENAME TO prayertimes")
+            connect.commit()
+
+    @staticmethod
+    def _satiriCozumle(satir):
+        """8 sütunlu (eski Python) ve 9 sütunlu (standart id'li) prayertimes satırlarını çözümler."""
+        offset = 1 if len(satir) >= 9 else 0
+        if len(satir) < offset + 8:
+            return None
+        yer = str(satir[offset]).strip()
+        tarih = Vakitler._tarihNormalize(satir[offset + 1])
+        vakitler = [str(v).strip() for v in satir[offset + 2 : offset + 8]]
+        return yer, tarih, vakitler
+
+    @staticmethod
+    def _vakitleriAta(vakitler):
+        Vakitler.saatler = vakitler
+        Vakitler.imsak = vakitler[0]
+        Vakitler.gunes = vakitler[1]
+        Vakitler.ogle = vakitler[2]
+        Vakitler.ikindi = vakitler[3]
+        Vakitler.aksam = vakitler[4]
+        Vakitler.yatsi = vakitler[5]
+        Vakitler.tarihDogrumu = True
+        Vakitler.tarihHatasi = False
 
     def diyanetAylikVakitleriAl(self, yenidenDene=True):
         veritabaniYolu = self.pyvakitci.veritabaniDosyasi
@@ -77,60 +128,46 @@ class Vakitler(threading.Thread):
                 self.diyanetAylikVakitleriAl(yenidenDene=False)
             return
 
+        hedefTarih = self._tarihNormalize(self.simdikiTarih or datetime.date.today().strftime("%d.%m.%Y"))
         connect = None
         guncellemeGerekli = False
         try:
             connect = sqlite3.connect(veritabaniYolu)
             cursor = connect.cursor()
+            self._tabloyuGecir(connect, cursor)
+            cursor.execute("SELECT * FROM prayertimes")
+            satirlar = [cozum for s in cursor.fetchall() if (cozum := self._satiriCozumle(s)) is not None]
 
-            cursor.execute("SELECT * FROM namazvakitleri LIMIT 1")
-            ilkSatir = cursor.fetchone()
-
-            if not ilkSatir:
+            if not satirlar:
                 guncellemeGerekli = True
             else:
-                yerBilgisi = str(ilkSatir[0])
+                yerBilgisi = satirlar[0][0]
+                Vakitler.veritabanindakiYer = yerBilgisi
+                seciliNorm = self._yerNormalize(Vakitler.seciliSehir)
+                yerEslesiyor = (not seciliNorm) or (self._yerNormalize(yerBilgisi) == seciliNorm)
+                bugunVakitleri = next((v for _, t, v in satirlar if t == hedefTarih), None)
 
-                if yerBilgisi == Vakitler.seciliSehir:
-                    cursor.execute("SELECT Tarih FROM namazvakitleri")
-                    veriler = cursor.fetchall()
-
-                    tarihler = [str(tarih[0]) for tarih in veriler]
-
-                    if tarihler.count(self.simdikiTarih) >= 1:
-                        cursor.execute(
-                            "SELECT İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı FROM namazvakitleri WHERE Tarih = ?",
-                            (str(self.simdikiTarih),)
-                        )
-                        vakitSatiri = cursor.fetchone()
-
-                        if vakitSatiri:
-                            vakitler = [str(vakit) for vakit in vakitSatiri]
-
-                            Vakitler.saatler = vakitler
-                            Vakitler.imsak = vakitler[0]
-                            Vakitler.gunes = vakitler[1]
-                            Vakitler.ogle = vakitler[2]
-                            Vakitler.ikindi = vakitler[3]
-                            Vakitler.aksam = vakitler[4]
-                            Vakitler.yatsi = vakitler[5]
-
-                            Vakitler.tarihDogrumu = True
-                            Vakitler.tarihHatasi = False
+                if yerEslesiyor:
+                    Vakitler.veritabanindakiYerBilgisi = True
+                    if bugunVakitleri:
+                        self._vakitleriAta(bugunVakitleri)
                     else:
                         Vakitler.tarihDogrumu = False
                         if yenidenDene:
                             guncellemeGerekli = True
-                        else:
+                        elif not Vakitler.baglantiSorunu:
                             Vakitler.tarihHatasi = True
-
-                    Vakitler.veritabanindakiYerBilgisi = True
-                    Vakitler.veritabanindakiYer = yerBilgisi
                 else:
-                    Vakitler.veritabanindakiYerBilgisi = False
-                    Vakitler.veritabanindakiYer = yerBilgisi
                     if yenidenDene:
+                        Vakitler.veritabanindakiYerBilgisi = False
                         guncellemeGerekli = True
+                    elif bugunVakitleri:
+                        # Çevrimdışıysa yerel veritabanındaki bugünün vakitlerini yedek olarak kullan
+                        self._vakitleriAta(bugunVakitleri)
+                        Vakitler.veritabanindakiYerBilgisi = True
+                    else:
+                        Vakitler.tarihDogrumu = False
+                        Vakitler.veritabanindakiYerBilgisi = True if Vakitler.baglantiSorunu else False
         except sqlite3.OperationalError:
             guncellemeGerekli = True
         finally:
@@ -182,15 +219,17 @@ class Vakitler(threading.Thread):
                     if len(aylik_vakitler) > 1:
                         aylik_vakitler = aylik_vakitler[1:]
 
-                        if QtCore.QFile.exists(veritabaniYolu):
-                            QtCore.QFile(veritabaniYolu).remove()
-
                         connect = sqlite3.connect(veritabaniYolu)
                         try:
                             cursor = connect.cursor()
                             cursor.execute("DROP TABLE IF EXISTS namazvakitleri")
-                            sqlString = "CREATE TABLE namazvakitleri (" + str(ilceSehir) + ", Tarih, İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı)"
-                            cursor.execute(sqlString)
+                            cursor.execute("DROP TABLE IF EXISTS prayertimes")
+                            cursor.execute(
+                                "CREATE TABLE prayertimes ("
+                                "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                                "sehir TEXT, tarih TEXT, imsak TEXT, gunes TEXT, "
+                                "ogle TEXT, ikindi TEXT, aksam TEXT, yatsi TEXT)"
+                            )
 
                             temp_date = datetime.datetime.now()
 
@@ -206,7 +245,8 @@ class Vakitler(threading.Thread):
                                     continue
 
                                 cursor.execute(
-                                    "INSERT INTO namazvakitleri VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                    "INSERT INTO prayertimes (sehir, tarih, imsak, gunes, ogle, ikindi, aksam, yatsi) "
+                                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                                     (str(self.veritabaniSehir), tarih, imsak, gunes, ogle, ikindi, aksam, yatsi)
                                 )
                                 temp_date = temp_date + datetime.timedelta(days=1)
@@ -217,7 +257,10 @@ class Vakitler(threading.Thread):
                             connect.close()
                 else:
                     Vakitler.baglantiSorunu = True
+            else:
+                Vakitler.baglantiSorunu = True
         except Exception as e:
+            Vakitler.baglantiSorunu = True
             print("Error while saving prayer times:", e)
 
 # Backward compatibility alias

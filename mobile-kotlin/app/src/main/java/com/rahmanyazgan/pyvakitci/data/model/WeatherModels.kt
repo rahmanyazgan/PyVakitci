@@ -21,6 +21,7 @@ data class DailyForecast(
 
 data class WeatherData(
     val current: CurrentWeather,
-    val daily: List<DailyForecast>
+    val daily: List<DailyForecast>,
+    val fetchedDate: String = ""
 )
 

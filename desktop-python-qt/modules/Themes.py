@@ -135,7 +135,7 @@ TEMALAR = {
     "koyu": {
         "ad": "Koyu",
         "qss": """
-            QMainWindow, QWidget#centralwidget {
+            QMainWindow, QWidget#centralwidget, QDialog {
                 background-color: #1e1e24;
                 color: #f3f4f6;
             }
@@ -149,7 +149,7 @@ TEMALAR = {
             QTabBar {
                 alignment: center;
             }
-            QTabBar::tab {
+            QWidget#centralwidget QTabBar::tab {
                 background-color: #282832;
                 color: #9ca3af;
                 border: 1px solid #374151;
@@ -161,24 +161,43 @@ TEMALAR = {
                 width: 50px;
                 height: 44px;
             }
-            QTabBar::tab:selected {
+            QWidget#centralwidget QTabBar::tab:selected {
                 background-color: #32323f;
                 color: #ffffff;
                 border-top: 3px solid #3b82f6;
             }
-            QTabBar::tab:hover:!selected {
+            QWidget#centralwidget QTabBar::tab:hover:!selected {
                 background-color: #2e2e3a;
                 color: #e5e7eb;
             }
-            QTabBar QToolButton {
+            QWidget#centralwidget QTabBar QToolButton {
                 width: 0px;
                 height: 0px;
                 border: none;
                 background: transparent;
             }
-            QTabBar::scroller {
+            QWidget#centralwidget QTabBar::scroller {
                 width: 0px;
                 height: 0px;
+            }
+            QDialog QTabBar::tab {
+                background-color: #282832;
+                color: #cbd5e1;
+                border: 1px solid #374151;
+                border-bottom: none;
+                border-top-left-radius: 5px;
+                border-top-right-radius: 5px;
+                padding: 4px 12px;
+                margin: 0px 2px;
+            }
+            QDialog QTabBar::tab:selected {
+                background-color: #32323f;
+                color: #ffffff;
+                border-top: 2px solid #3b82f6;
+            }
+            QDialog QTabBar::tab:hover:!selected {
+                background-color: #2e2e3a;
+                color: #f3f4f6;
             }
             QGroupBox {
                 background-color: #25252e;
@@ -408,7 +427,7 @@ TEMALAR = {
     "zumrut": {
         "ad": "Zümrüt",
         "qss": """
-            QMainWindow, QWidget#centralwidget {
+            QMainWindow, QWidget#centralwidget, QDialog {
                 background-color: #0b1d17;
                 color: #e6f4ea;
             }
@@ -422,7 +441,7 @@ TEMALAR = {
             QTabBar {
                 alignment: center;
             }
-            QTabBar::tab {
+            QWidget#centralwidget QTabBar::tab {
                 background-color: #102d24;
                 color: #a7d9c5;
                 border: 1px solid #164e3b;
@@ -434,24 +453,43 @@ TEMALAR = {
                 width: 50px;
                 height: 44px;
             }
-            QTabBar::tab:selected {
+            QWidget#centralwidget QTabBar::tab:selected {
                 background-color: #174235;
                 color: #ffffff;
                 border-top: 3px solid #10b981;
             }
-            QTabBar::tab:hover:!selected {
+            QWidget#centralwidget QTabBar::tab:hover:!selected {
                 background-color: #13382d;
                 color: #d1fae5;
             }
-            QTabBar QToolButton {
+            QWidget#centralwidget QTabBar QToolButton {
                 width: 0px;
                 height: 0px;
                 border: none;
                 background: transparent;
             }
-            QTabBar::scroller {
+            QWidget#centralwidget QTabBar::scroller {
                 width: 0px;
                 height: 0px;
+            }
+            QDialog QTabBar::tab {
+                background-color: #102d24;
+                color: #a7d9c5;
+                border: 1px solid #164e3b;
+                border-bottom: none;
+                border-top-left-radius: 5px;
+                border-top-right-radius: 5px;
+                padding: 4px 12px;
+                margin: 0px 2px;
+            }
+            QDialog QTabBar::tab:selected {
+                background-color: #174235;
+                color: #ffffff;
+                border-top: 2px solid #10b981;
+            }
+            QDialog QTabBar::tab:hover:!selected {
+                background-color: #13382d;
+                color: #d1fae5;
             }
             QGroupBox {
                 background-color: #0f271f;
@@ -681,7 +719,7 @@ TEMALAR = {
     "gece_mavisi": {
         "ad": "Gece Mavisi",
         "qss": """
-            QMainWindow, QWidget#centralwidget {
+            QMainWindow, QWidget#centralwidget, QDialog {
                 background-color: #0d1527;
                 color: #f0f4f8;
             }
@@ -695,7 +733,7 @@ TEMALAR = {
             QTabBar {
                 alignment: center;
             }
-            QTabBar::tab {
+            QWidget#centralwidget QTabBar::tab {
                 background-color: #131f37;
                 color: #94a3b8;
                 border: 1px solid #1e293b;
@@ -707,24 +745,43 @@ TEMALAR = {
                 width: 50px;
                 height: 44px;
             }
-            QTabBar::tab:selected {
+            QWidget#centralwidget QTabBar::tab:selected {
                 background-color: #1c2c4e;
                 color: #ffffff;
                 border-top: 3px solid #38bdf8;
             }
-            QTabBar::tab:hover:!selected {
+            QWidget#centralwidget QTabBar::tab:hover:!selected {
                 background-color: #172542;
                 color: #e2e8f0;
             }
-            QTabBar QToolButton {
+            QWidget#centralwidget QTabBar QToolButton {
                 width: 0px;
                 height: 0px;
                 border: none;
                 background: transparent;
             }
-            QTabBar::scroller {
+            QWidget#centralwidget QTabBar::scroller {
                 width: 0px;
                 height: 0px;
+            }
+            QDialog QTabBar::tab {
+                background-color: #131f37;
+                color: #cbd5e1;
+                border: 1px solid #1e293b;
+                border-bottom: none;
+                border-top-left-radius: 5px;
+                border-top-right-radius: 5px;
+                padding: 4px 12px;
+                margin: 0px 2px;
+            }
+            QDialog QTabBar::tab:selected {
+                background-color: #1c2c4e;
+                color: #ffffff;
+                border-top: 2px solid #38bdf8;
+            }
+            QDialog QTabBar::tab:hover:!selected {
+                background-color: #172542;
+                color: #f0f4f8;
             }
             QGroupBox {
                 background-color: #121c33;
@@ -954,7 +1011,7 @@ TEMALAR = {
     "kehribar": {
         "ad": "Kehribar",
         "qss": """
-            QMainWindow, QWidget#centralwidget {
+            QMainWindow, QWidget#centralwidget, QDialog {
                 background-color: #211a16;
                 color: #fef3c7;
             }
@@ -968,7 +1025,7 @@ TEMALAR = {
             QTabBar {
                 alignment: center;
             }
-            QTabBar::tab {
+            QWidget#centralwidget QTabBar::tab {
                 background-color: #2b221c;
                 color: #d4a373;
                 border: 1px solid #3d2e24;
@@ -980,24 +1037,43 @@ TEMALAR = {
                 width: 50px;
                 height: 44px;
             }
-            QTabBar::tab:selected {
+            QWidget#centralwidget QTabBar::tab:selected {
                 background-color: #3b2e25;
                 color: #ffffff;
                 border-top: 3px solid #f59e0b;
             }
-            QTabBar::tab:hover:!selected {
+            QWidget#centralwidget QTabBar::tab:hover:!selected {
                 background-color: #332820;
                 color: #fde68a;
             }
-            QTabBar QToolButton {
+            QWidget#centralwidget QTabBar QToolButton {
                 width: 0px;
                 height: 0px;
                 border: none;
                 background: transparent;
             }
-            QTabBar::scroller {
+            QWidget#centralwidget QTabBar::scroller {
                 width: 0px;
                 height: 0px;
+            }
+            QDialog QTabBar::tab {
+                background-color: #2b221c;
+                color: #d4a373;
+                border: 1px solid #3d2e24;
+                border-bottom: none;
+                border-top-left-radius: 5px;
+                border-top-right-radius: 5px;
+                padding: 4px 12px;
+                margin: 0px 2px;
+            }
+            QDialog QTabBar::tab:selected {
+                background-color: #3b2e25;
+                color: #ffffff;
+                border-top: 2px solid #f59e0b;
+            }
+            QDialog QTabBar::tab:hover:!selected {
+                background-color: #332820;
+                color: #fde68a;
             }
             QGroupBox {
                 background-color: #271f1a;

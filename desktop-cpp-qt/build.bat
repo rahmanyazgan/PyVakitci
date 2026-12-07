@@ -178,7 +178,7 @@ if not "%WINDEPLOYQT%"=="" (
 echo [*] Tek dosyali (Standalone Tek EXE) paketleniyor...
 set "PAYLOAD_ZIP=%PROJE_DIZINI%build\payload.zip"
 if exist "%PAYLOAD_ZIP%" del /f /q "%PAYLOAD_ZIP%" >nul 2>&1
-if exist "%DIST_DIR%\PyVakitci_TekDosya.exe" del /f /q "%DIST_DIR%\PyVakitci_TekDosya.exe" >nul 2>&1
+if exist "%DIST_DIR%\PyVakitci_Portable.exe" del /f /q "%DIST_DIR%\PyVakitci_Portable.exe" >nul 2>&1
 
 :: dist klasorunu sikistir
 where tar >nul 2>&1
@@ -191,11 +191,11 @@ if not errorlevel 1 (
 :: CSC ile tek basina calisabilen EXE derle (cami.ico ikonu ile)
 set "CSC_EXE=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if exist "%CSC_EXE%" if exist "%PAYLOAD_ZIP%" (
-    "%CSC_EXE%" /nologo /target:winexe /optimize+ /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /win32icon:"%PROJE_DIZINI%resources\cami.ico" /resource:"%PAYLOAD_ZIP%",payload.zip /out:"%DIST_DIR%\PyVakitci_TekDosya.exe" "%PROJE_DIZINI%src\Launcher.cs"
-    if exist "%DIST_DIR%\PyVakitci_TekDosya.exe" (
-        echo [+] Tek Dosyali Portable EXE: %DIST_DIR%\PyVakitci_TekDosya.exe (cami.ico ikonu uygulandi)
+    "%CSC_EXE%" /nologo /target:winexe /optimize+ /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /win32icon:"%PROJE_DIZINI%resources\cami.ico" /resource:"%PAYLOAD_ZIP%",payload.zip /out:"%DIST_DIR%\PyVakitci_Portable.exe" "%PROJE_DIZINI%src\Launcher.cs"
+    if exist "%DIST_DIR%\PyVakitci_Portable.exe" (
+        echo [+] Tek Dosyali Portable EXE: %DIST_DIR%\PyVakitci_Portable.exe (cami.ico ikonu uygulandi)
     ) else (
-        echo [UYARI] PyVakitci_TekDosya.exe olusturulamadi!
+        echo [UYARI] PyVakitci_Portable.exe olusturulamadi!
     )
 )
 

@@ -22,7 +22,7 @@ data class PrayerTimes(
     companion object {
         fun defaultSample(): PrayerTimes {
             return PrayerTimes(
-                date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Calendar.getInstance().time),
+                date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Calendar.getInstance().time),
                 hijriDate = "17 Cemaziyelevvel 1448",
                 imsak = "05:58",
                 gunes = "07:24",

@@ -19,6 +19,10 @@ class About(QtWidgets.QDialog, Ui_Dialog):
         
         self.hakkinda_label.linkActivated.connect(self.openUrl)
         self.hata_bildirimi_label.linkActivated.connect(self.openUrl)
+
+        if parent is not None and getattr(parent, "aktifTema", "varsayilan") != "varsayilan":
+            for lbl in (self.hakkinda_label, self.hata_bildirimi_label):
+                lbl.setText(lbl.text().replace("color:#0000ff", "color:#60a5fa"))
     
     def openUrl(self, url):
         """Open web URL in default system browser."""

@@ -108,6 +108,9 @@ struct PyVakitciApp: App {
                         timesList: cached,
                         locationText: "\(location.cityName) / \(location.districtName)"
                     )
+                    if let cachedWeather = LocalStorageService.shared.loadWeather(districtId: location.districtId)?.resolvedForDate(today) {
+                        self.weatherData = cachedWeather
+                    }
                 }
             }
             .onAppear {
@@ -136,6 +139,9 @@ struct PyVakitciApp: App {
                 timesList: cached,
                 locationText: "\(location.cityName) / \(location.districtName)"
             )
+        }
+        if let cachedWeather = LocalStorageService.shared.loadWeather(districtId: location.districtId)?.resolvedForDate(today) {
+            self.weatherData = cachedWeather
         }
 
         Task {
@@ -168,9 +174,12 @@ struct PyVakitciApp: App {
             }
 
             // Hava durumunu cek
-            let w = await WeatherApiService.shared.fetchWeather(latitude: location.latitude, longitude: location.longitude)
-            await MainActor.run {
-                self.weatherData = w
+            if let w = await WeatherApiService.shared.fetchWeather(latitude: location.latitude, longitude: location.longitude) {
+                LocalStorageService.shared.saveWeather(districtId: location.districtId, weather: w)
+                let displayWeather = w.resolvedForDate(today) ?? w
+                await MainActor.run {
+                    self.weatherData = displayWeather
+                }
             }
         }
     }

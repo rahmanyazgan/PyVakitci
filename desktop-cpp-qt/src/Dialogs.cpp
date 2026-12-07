@@ -3,6 +3,8 @@
 #include <QHeaderView>
 #include <QSqlDatabase>
 #include <QSqlQuery>
+#include <QSqlRecord>
+#include <QVBoxLayout>
 #include <QIcon>
 #include <QLabel>
 #include <QTabWidget>
@@ -24,14 +26,18 @@ AylikVakitlerDialog::AylikVakitlerDialog(const QString& dbYolu, QWidget* parent)
     QFont font("Arial", 10);
     setFont(font);
 
+    QVBoxLayout* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+
     m_tableView = new QTableView(this);
-    m_tableView->setGeometry(10, 10, 700, 530);
-    m_tableView->setMinimumSize(700, 530);
-    m_tableView->setMaximumSize(700, 530);
+    m_tableView->setFont(font);
     m_tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_tableView->setAlternatingRowColors(true);
     m_tableView->setSelectionMode(QAbstractItemView::SingleSelection);
     m_tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tableView->setCornerButtonEnabled(false);
     m_tableView->setObjectName("vakitler_tableView");
+    layout->addWidget(m_tableView);
 
     QShortcut* esc = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     connect(esc, &QShortcut::activated, this, &QDialog::close);
@@ -46,16 +52,22 @@ AylikVakitlerDialog::AylikVakitlerDialog(const QString& dbYolu, QWidget* parent)
     }
 
     QSqlQuery q(db);
-    if (!q.exec("SELECT sehir, tarih, imsak, gunes, ogle, ikindi, aksam, yatsi FROM namazvakitleri")) {
-        veritabaniVarmi = false;
-        return;
+    bool queryOk = q.exec("SELECT sehir, tarih, imsak, gunes, ogle, ikindi, aksam, yatsi FROM prayertimes");
+    int colOffset = 0;
+    if (!queryOk) {
+        queryOk = q.exec("SELECT * FROM prayertimes");
+        if (!queryOk) {
+            veritabaniVarmi = false;
+            return;
+        }
+        colOffset = (q.record().count() >= 9) ? 1 : 0;
     }
 
     QList<QStringList> rows;
     while (q.next()) {
         QStringList r;
         for (int i = 0; i < 8; ++i) {
-            r.append(q.value(i).toString());
+            r.append(q.value(i + colOffset).toString());
         }
         rows.append(r);
     }
@@ -64,15 +76,19 @@ AylikVakitlerDialog::AylikVakitlerDialog(const QString& dbYolu, QWidget* parent)
         veritabaniVarmi = false;
         return;
     }
+    satirSayisi = rows.size();
 
-    QStringList headers = {Localization::tr("sehir"), Localization::tr("tarih"), Localization::tr("imsak"), Localization::tr("gunes"), Localization::tr("ogle"), Localization::tr("ikindi"), Localization::tr("aksam"), Localization::tr("yatsi")};
+    QString sehirBaslik = Localization::tr("sehir");
+    sehirBaslik.remove(':');
+    sehirBaslik = sehirBaslik.trimmed();
+    QStringList headers = {sehirBaslik, Localization::tr("tarih"), Localization::tr("imsak"), Localization::tr("gunes"), Localization::tr("ogle"), Localization::tr("ikindi"), Localization::tr("aksam"), Localization::tr("yatsi")};
     m_model = new QStandardItemModel(rows.size(), 8, this);
     m_model->setHorizontalHeaderLabels(headers);
 
     for (int r = 0; r < rows.size(); ++r) {
         for (int c = 0; c < 8; ++c) {
             QStandardItem* item = new QStandardItem(rows[r][c]);
-            item->setTextAlignment(Qt::AlignCenter);
+            item->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
             m_model->setItem(r, c, item);
         }
     }
@@ -81,11 +97,9 @@ AylikVakitlerDialog::AylikVakitlerDialog(const QString& dbYolu, QWidget* parent)
     QHeaderView* hh = m_tableView->horizontalHeader();
     QHeaderView* vh = m_tableView->verticalHeader();
     hh->setSectionResizeMode(QHeaderView::Stretch);
-    vh->setSectionResizeMode(QHeaderView::Stretch);
-    hh->setStretchLastSection(true);
-    vh->setStretchLastSection(true);
-    m_tableView->resizeColumnsToContents();
-    m_tableView->resizeRowsToContents();
+    hh->setMinimumSectionSize(70);
+    vh->setSectionResizeMode(QHeaderView::Fixed);
+    vh->setDefaultSectionSize(28);
 
     if (QScreen* scr = QGuiApplication::primaryScreen()) {
         QRect g = scr->geometry();
@@ -120,6 +134,9 @@ HakkindaDialog::HakkindaDialog(QWidget* parent)
     QFont tabFont("Arial", 11);
     tabWidget->setFont(tabFont);
 
+    const bool isDarkTheme = qApp && qApp->styleSheet().contains("QDialog");
+    const QString linkColor = isDarkTheme ? "#60a5fa" : "#0000ff";
+
     QWidget* tab1 = new QWidget();
     QLabel* lbl1 = new QLabel(tab1);
     lbl1->setGeometry(14, 15, 365, 81);
@@ -130,7 +147,7 @@ HakkindaDialog::HakkindaDialog(QWidget* parent)
         "<p style=\" margin:0px;\"><span style=\" font-size:9pt;\">" + Localization::tr("hakkinda_aciklama") + "</span></p>\n"
         "<p style=\" margin-top:8px; margin-bottom:0px;\"><span style=\" font-size:9pt; font-weight:600;\">Web:</span>"
         "<span style=\" font-size:9pt;\"> </span><a href=\"https://github.com/rahmanyazgan/PyVakitci\">"
-        "<span style=\" font-size:9pt; text-decoration: underline; color:#0000ff;\">PyVakitci Projesi</span></a></p></body></html>"
+        "<span style=\" font-size:9pt; text-decoration: underline; color:" + linkColor + ";\">PyVakitci Projesi</span></a></p></body></html>"
     );
     lbl1->setOpenExternalLinks(true);
     tabWidget->addTab(tab1, Localization::tr("hakkinda"));
@@ -142,7 +159,7 @@ HakkindaDialog::HakkindaDialog(QWidget* parent)
     lbl3->setText(
         "<html><head/><body><p><span style=\" font-size:9pt;\">" + Localization::tr("oneri_sikayet") + "</span></p>"
         "<p><span style=\" font-size:9pt; font-weight:600;\">E-Posta:</span><span style=\" font-size:9pt;\"> </span>"
-        "<a href=\"mailto:rahmanyazgan@gmail.com\"><span style=\" font-size:9pt; text-decoration: underline; color:#0000ff;\">rahmanyazgan@gmail.com</span></a></p></body></html>"
+        "<a href=\"mailto:rahmanyazgan@gmail.com\"><span style=\" font-size:9pt; text-decoration: underline; color:" + linkColor + ";\">rahmanyazgan@gmail.com</span></a></p></body></html>"
     );
     lbl3->setOpenExternalLinks(true);
     tabWidget->addTab(tab3, Localization::tr("bilgilendirme"));

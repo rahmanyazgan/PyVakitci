@@ -8,16 +8,15 @@ import java.util.Calendar
 import java.util.Locale
 
 object TimeUtil {
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-
-    fun getTodayString(): String = dateFormat.format(Calendar.getInstance().time)
+    fun getTodayString(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
 
     /** Seçili uygulama diline göre uzun tarih (örn. "31 Ekim 2026", "October 31, 2026", "2026年10月31日"). */
     fun getDisplayDate(calendar: Calendar = Calendar.getInstance()): String =
         java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, L10n.locale()).format(calendar.time)
 
-    fun getCurrentTimeString(): String = timeFormat.format(Calendar.getInstance().time)
+    fun getCurrentTimeString(): String =
+        SimpleDateFormat("HH:mm:ss", Locale.US).format(Calendar.getInstance().time)
 
     fun timeToMinutes(timeStr: String): Int {
         val parts = timeStr.trim().split(":")

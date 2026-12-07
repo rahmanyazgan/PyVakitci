@@ -40,10 +40,34 @@ public struct DailyForecast: Identifiable, Codable, Equatable {
 public struct WeatherData: Codable, Equatable {
     public let current: CurrentWeather
     public let daily: [DailyForecast]
+    public let fetchedDate: String?
 
-    public init(current: CurrentWeather, daily: [DailyForecast]) {
+    public init(current: CurrentWeather, daily: [DailyForecast], fetchedDate: String? = nil) {
         self.current = current
         self.daily = daily
+        self.fetchedDate = fetchedDate
+    }
+
+    public func resolvedForDate(_ today: String = TimeUtil.getTodayString(), maxDays: Int = 5) -> WeatherData? {
+        let upcoming = daily.filter { $0.date >= today }
+        guard !upcoming.isEmpty else { return nil }
+
+        let displayDaily = Array(upcoming.prefix(maxDays))
+        if fetchedDate == today {
+            return WeatherData(current: current, daily: displayDaily, fetchedDate: fetchedDate)
+        }
+
+        let target = upcoming.first(where: { $0.date == today }) ?? upcoming[0]
+        let avgTemp = (target.minTemp + target.maxTemp) / 2.0
+        let adaptedCurrent = CurrentWeather(
+            temperature: avgTemp,
+            apparentTemperature: avgTemp,
+            weatherDescription: target.description,
+            weatherCode: target.weatherCode,
+            humidity: current.humidity,
+            windSpeed: current.windSpeed
+        )
+        return WeatherData(current: adaptedCurrent, daily: displayDaily, fetchedDate: fetchedDate)
     }
 
     public static func defaultSample() -> WeatherData {

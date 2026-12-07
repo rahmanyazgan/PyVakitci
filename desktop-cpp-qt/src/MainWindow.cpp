@@ -25,6 +25,7 @@
 #include <QDir>
 #include <QFile>
 #include <QRegularExpression>
+#include <QSignalBlocker>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setObjectName("MainWindow");
@@ -70,7 +71,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     QString kayitliDil = m_settings->value("Ayarlar/dil", Localization::detectSystemLanguage()).toString();
     Localization::setLanguage(kayitliDil);
 
-    m_veritabaniDosyasi = m_ayarlarKonum + "/diyanet.db";
+    m_veritabaniDosyasi = m_ayarlarKonum + "/pyvakitci.db";
+    QString eskiDb = m_ayarlarKonum + "/diyanet.db";
+    if (!QFile::exists(m_veritabaniDosyasi) && QFile::exists(eskiDb)) {
+        QFile::rename(eskiDb, m_veritabaniDosyasi);
+    }
     m_vakitler = new Vakitler(m_veritabaniDosyasi, this);
 
     m_player = new QMediaPlayer(this);
@@ -99,6 +104,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(m_clockTimer, &QTimer::timeout, this, &MainWindow::onSaatGuncelle);
     m_clockTimer->start(600);
 
+    m_simdikiTarih = QDate::currentDate().toString(Qt::ISODate);
     ayarlariUygula();
     retranslateUi();
     trayIconGoster();
@@ -520,7 +526,7 @@ void MainWindow::setupAyarlarTab() {
     m_btnGuncelle->setGeometry(21, 283, 263, 25);
     m_btnGuncelle->setFont(ayarFont);
     m_btnGuncelle->setObjectName("vakitleri_guncelle_pushButton");
-    connect(m_btnGuncelle, &QPushButton::clicked, this, &MainWindow::diyanetAylikVakitleriKaydet);
+    connect(m_btnGuncelle, &QPushButton::clicked, this, [this]() { diyanetAylikVakitleriKaydet(true); });
 
     m_btnVarsayilan = new QPushButton("Varsayılan", m_genelAyarlarBox);
     m_btnVarsayilan->setGeometry(15, 313, 126, 27);
@@ -963,34 +969,22 @@ void MainWindow::ilceKontrolu() {
     }
 }
 
-void MainWindow::ulkeSehirBilgisiniAl() {
-    m_ulke = m_cmbUlke->currentText();
-    m_sehir = m_cmbSehir->currentText();
-    m_ilce = m_cmbIlce->currentText();
-
+void MainWindow::seciliYerEtiketleriniGuncelle() {
     m_klasikUlkeLabel->setText(m_ulke);
-    if (!m_ilce.isEmpty()) {
-        m_seciliYer = m_ilce;
-        if (!m_sehir.isEmpty() && m_sehir != m_ulke && m_sehir != m_ilce) {
-            m_klasikSehirLabel->setText(m_ilce);
-            m_klasikSehirLabel->setToolTip(m_sehir + " / " + m_ilce);
+    if (!m_seciliYer.isEmpty()) {
+        if (!m_sehir.isEmpty() && m_sehir != m_ulke && m_sehir != m_seciliYer) {
+            m_klasikSehirLabel->setText(m_seciliYer);
+            m_klasikSehirLabel->setToolTip(m_sehir + " / " + m_seciliYer);
             m_modernUlkeLabel->setText(m_ulke + " • " + m_sehir);
-            m_modernSehirLabel->setText(m_ilce);
-            m_modernSehirLabel->setToolTip(m_sehir + " / " + m_ilce);
+            m_modernSehirLabel->setText(m_seciliYer);
+            m_modernSehirLabel->setToolTip(m_sehir + " / " + m_seciliYer);
         } else {
-            m_klasikSehirLabel->setText(m_ilce);
-            m_klasikSehirLabel->setToolTip(m_ilce);
+            m_klasikSehirLabel->setText(m_seciliYer);
+            m_klasikSehirLabel->setToolTip(m_seciliYer);
             m_modernUlkeLabel->setText(m_ulke);
-            m_modernSehirLabel->setText(m_ilce);
-            m_modernSehirLabel->setToolTip(m_ilce);
+            m_modernSehirLabel->setText(m_seciliYer);
+            m_modernSehirLabel->setToolTip(m_seciliYer);
         }
-    } else {
-        m_seciliYer = m_sehir;
-        m_klasikSehirLabel->setText(m_sehir);
-        m_klasikSehirLabel->setToolTip(m_sehir);
-        m_modernUlkeLabel->setText(m_ulke);
-        m_modernSehirLabel->setText(m_sehir);
-        m_modernSehirLabel->setToolTip(m_sehir);
     }
 
     if (m_havaWidget) {
@@ -998,17 +992,38 @@ void MainWindow::ulkeSehirBilgisiniAl() {
     }
 }
 
+void MainWindow::ulkeSehirBilgisiniAl() {
+    m_ulke = m_cmbUlke->currentText();
+    m_sehir = m_cmbSehir->currentText();
+    m_ilce = m_cmbIlce->currentText();
+    m_seciliYer = !m_ilce.isEmpty() ? m_ilce : m_sehir;
+    seciliYerEtiketleriniGuncelle();
+}
+
 void MainWindow::vakitleriAl() {
     ulkeSehirBilgisiniAl();
 
     if (!m_ulke.isEmpty() && !m_sehir.isEmpty()) {
-        if (!QFile::exists(m_veritabaniDosyasi) || QFile(m_veritabaniDosyasi).size() == 0) {
-            diyanetAylikVakitleriKaydet();
-        }
+        bool yuklendi = m_vakitler->gunlukVakitleriYukle(m_seciliYer);
 
-        if (!m_vakitler->gunlukVakitleriYukle(m_seciliYer)) {
-            if (!m_vakitler->veritabanindakiYerBilgisi) {
-                diyanetAylikVakitleriKaydet();
+        if (!yuklendi) {
+            bool guncellendi = diyanetAylikVakitleriKaydet(false);
+            if (!guncellendi) {
+                // İnternet yokken yerel veritabanında bugüne ait vakit varsa (yer uyuşmazlığı olsa bile) yükle
+                if (m_vakitler->gunlukVakitleriYukle(QString(), QDate::currentDate(), false)) {
+                    if (!m_vakitler->kayitliSehir.isEmpty()) {
+                        m_seciliYer = m_vakitler->kayitliSehir;
+                        m_ilce = m_vakitler->kayitliSehir;
+                        seciliYerEtiketleriniGuncelle();
+                    }
+                    statusBar()->showMessage(Localization::tr("kaynak"));
+                } else {
+                    statusBar()->clearMessage();
+                    QMessageBox::warning(this, "Bağlantı Hatası",
+                                         "Diyanetin sitesine bağlantı kurulamadığından dolayı \n"
+                                         "namaz vakitleri veritabanı güncellenemedi.",
+                                         "Tamam");
+                }
             }
         }
 
@@ -1023,7 +1038,7 @@ void MainWindow::vakitleriAl() {
     }
 }
 
-void MainWindow::diyanetAylikVakitleriKaydet() {
+bool MainWindow::diyanetAylikVakitleriKaydet(bool hataGoster) {
     QApplication::setOverrideCursor(Qt::BusyCursor);
     statusBar()->showMessage("Vakitler güncelleniyor...");
     ulkeSehirBilgisiniAl();
@@ -1037,23 +1052,31 @@ void MainWindow::diyanetAylikVakitleriKaydet() {
         onLabelGuncelle();
     } else {
         statusBar()->clearMessage();
-        QMessageBox::warning(this, "Bağlantı Hatası",
-                             "Diyanetin sitesine bağlantı kurulamadığından dolayı \n"
-                             "namaz vakitleri veritabanı güncellenemedi.",
-                             "Tamam");
+        if (hataGoster) {
+            QMessageBox::warning(this, "Bağlantı Hatası",
+                                 "Diyanetin sitesine bağlantı kurulamadığından dolayı \n"
+                                 "namaz vakitleri veritabanı güncellenemedi.",
+                                 "Tamam");
+        }
     }
+    return basarili;
 }
 
 void MainWindow::vakitleriTopluGoster() {
     if (!QFile::exists(m_veritabaniDosyasi) || QFile(m_veritabaniDosyasi).size() == 0) {
-        diyanetAylikVakitleriKaydet();
+        diyanetAylikVakitleriKaydet(true);
     }
     AylikVakitlerDialog dlg(m_veritabaniDosyasi, this);
-    if (!dlg.veritabaniVarmi) {
-        diyanetAylikVakitleriKaydet();
-        AylikVakitlerDialog dlg2(m_veritabaniDosyasi, this);
-        if (dlg2.veritabaniVarmi) dlg2.exec();
-    } else {
+    if (!dlg.veritabaniVarmi || dlg.satirSayisi <= 7) {
+        if (diyanetAylikVakitleriKaydet(!dlg.veritabaniVarmi)) {
+            AylikVakitlerDialog dlg2(m_veritabaniDosyasi, this);
+            if (dlg2.veritabaniVarmi) {
+                dlg2.exec();
+                return;
+            }
+        }
+    }
+    if (dlg.veritabaniVarmi) {
         dlg.exec();
     }
 }
@@ -1077,36 +1100,72 @@ void MainWindow::ayarlariUygula() {
     int ulkeIndeks = ayarInt(m_settings->value("Ayarlar/ulke"), 190);
     int sehirIndeks = ayarInt(m_settings->value("Ayarlar/sehir"), 77);
     int ilceIndeks = ayarInt(m_settings->value("Ayarlar/ilce"), 17);
+    QString kayitliUlkeAdi = m_settings->value("Ayarlar/ulke_adi").toString().trimmed();
+    QString kayitliSehirAdi = m_settings->value("Ayarlar/sehir_adi").toString().trimmed();
+    QString kayitliIlceAdi = m_settings->value("Ayarlar/ilce_adi").toString().trimmed();
 
     if (ulkeIndeks == 186 && sehirIndeks < 0) {
         int trIdx = m_cmbUlke->findText("TÜRKİYE");
         if (trIdx >= 0) ulkeIndeks = trIdx;
     }
 
-    if (m_cmbUlke->currentIndex() == ulkeIndeks) {
-        sehirKontrolu();
-    } else if (ulkeIndeks >= 0 && ulkeIndeks < m_cmbUlke->count()) {
-        m_cmbUlke->setCurrentIndex(ulkeIndeks);
-    }
+    {
+        QSignalBlocker bUlke(m_cmbUlke);
+        QSignalBlocker bSehir(m_cmbSehir);
+        QSignalBlocker bIlce(m_cmbIlce);
 
-    if (m_cmbSehir->count() > 0) {
-        if (sehirIndeks < 0 || sehirIndeks >= m_cmbSehir->count()) {
-            int istIdx = m_cmbSehir->findText("İSTANBUL");
-            sehirIndeks = (istIdx >= 0) ? istIdx : 0;
+        if (!kayitliUlkeAdi.isEmpty()) {
+            int idx = m_cmbUlke->findText(kayitliUlkeAdi);
+            if (idx >= 0) ulkeIndeks = idx;
         }
-        if (m_cmbSehir->currentIndex() == sehirIndeks) {
-            if (m_cmbIlce->count() == 0) ilceKontrolu();
-        } else {
+        if (ulkeIndeks >= 0 && ulkeIndeks < m_cmbUlke->count()) {
+            m_cmbUlke->setCurrentIndex(ulkeIndeks);
+        }
+
+        QString secilenUlke = m_cmbUlke->currentText();
+        labelAdiniDegistir(secilenUlke);
+
+        m_cmbSehir->clear();
+        m_sehirlerMap = DiyanetUlkeler::sehirleriAl(secilenUlke, m_settings, true);
+        for (const QString& s : m_sehirlerMap.keys()) {
+            m_cmbSehir->addItem(s);
+        }
+
+        if (m_cmbSehir->count() > 0) {
+            if (!kayitliSehirAdi.isEmpty()) {
+                int idx = m_cmbSehir->findText(kayitliSehirAdi);
+                if (idx >= 0) sehirIndeks = idx;
+            }
+            if (sehirIndeks < 0 || sehirIndeks >= m_cmbSehir->count()) {
+                int istIdx = m_cmbSehir->findText("İSTANBUL");
+                sehirIndeks = (istIdx >= 0) ? istIdx : 0;
+            }
             m_cmbSehir->setCurrentIndex(sehirIndeks);
         }
-    }
 
-    if (m_cmbIlce->count() > 0) {
-        if (ilceIndeks < 0 || ilceIndeks >= m_cmbIlce->count()) {
-            int istIdx = m_cmbIlce->findText("İSTANBUL");
-            ilceIndeks = (istIdx >= 0) ? istIdx : 0;
+        m_cmbIlce->clear();
+        m_cmbIlce->setEnabled(true);
+        QString secilenSehir = m_cmbSehir->currentText();
+        if (m_cmbSehir->currentIndex() >= 0 && !m_sehirlerMap.isEmpty()) {
+            auto paket = DiyanetUlkeler::ilceleriAl(m_sehirlerMap, secilenUlke, secilenSehir, m_settings, true);
+            m_ilcelerMap = paket.ilceler;
+            m_linklerMap = paket.linkler;
+            for (const QString& ilce : m_ilcelerMap.keys()) {
+                m_cmbIlce->addItem(ilce);
+            }
         }
-        m_cmbIlce->setCurrentIndex(ilceIndeks);
+
+        if (m_cmbIlce->count() > 0) {
+            if (!kayitliIlceAdi.isEmpty()) {
+                int idx = m_cmbIlce->findText(kayitliIlceAdi);
+                if (idx >= 0) ilceIndeks = idx;
+            }
+            if (ilceIndeks < 0 || ilceIndeks >= m_cmbIlce->count()) {
+                int istIdx = m_cmbIlce->findText("İSTANBUL");
+                ilceIndeks = (istIdx >= 0) ? istIdx : 0;
+            }
+            m_cmbIlce->setCurrentIndex(ilceIndeks);
+        }
     }
 
     m_chkOtoCalistir->setChecked(ayarInt(m_settings->value("Ayarlar/otomatik_calistir"), 2) == 2);
@@ -1177,6 +1236,7 @@ void MainWindow::varsayilanAyarlar() {
     }
     m_settings->sync();
     sesVarsayilanAyarlar();
+    m_simdikiTarih = QDate::currentDate().toString(Qt::ISODate);
     ayarlariUygula();
 }
 
@@ -1189,6 +1249,9 @@ void MainWindow::ayarlariKaydet() {
     m_settings->setValue("Ayarlar/ulke", m_cmbUlke->currentIndex());
     m_settings->setValue("Ayarlar/sehir", m_cmbSehir->currentIndex());
     m_settings->setValue("Ayarlar/ilce", m_cmbIlce->currentIndex());
+    m_settings->setValue("Ayarlar/ulke_adi", m_cmbUlke->currentText());
+    m_settings->setValue("Ayarlar/sehir_adi", m_cmbSehir->currentText());
+    m_settings->setValue("Ayarlar/ilce_adi", m_cmbIlce->currentText());
     m_settings->setValue("Ayarlar/otomatik_calistir", static_cast<int>(m_chkOtoCalistir->checkState()));
     otomatikCalistirUygula();
     m_settings->setValue("Ayarlar/ikon_goster", static_cast<int>(m_chkIkonGoster->checkState()));
@@ -1500,8 +1563,9 @@ void MainWindow::onSaatGuncelle() {
 
     gorselVerileriGuncelle();
 
-    if (m_simdikiTarih != m_miladiTarih) {
-        m_simdikiTarih = m_miladiTarih;
+    QString bugunIso = curDate.toString(Qt::ISODate);
+    if (m_simdikiTarih != bugunIso) {
+        m_simdikiTarih = bugunIso;
         hicriTarihiGuncelle();
         vakitleriAl();
     }
@@ -1804,10 +1868,6 @@ QString MainWindow::vakitlerMesaj() const {
 }
 
 void MainWindow::vakitleriGoster() {
-    m_tabWidget->setCurrentIndex(0);
-    showNormal();
-    raise();
-    activateWindow();
     QString yer = !m_cmbIlce->currentText().isEmpty() ? m_cmbIlce->currentText() : m_cmbSehir->currentText();
     QString durum = m_namazVaktiStr;
     durum.remove("Şimdi ");

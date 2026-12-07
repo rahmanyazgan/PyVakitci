@@ -9,8 +9,8 @@ AppUpdatesURL=https://sourceforge.net/projects/pyvakitci2011
 DefaultDirName={pf}\PyVakitci
 DefaultGroupName=PyVakitci
 AllowNoIcons=yes
-LicenseFile=C:\Users\Rahman\source\apps\PyVakitci\dist\GPLV3.txt
-OutputDir=C:\Users\Rahman\Desktop
+LicenseFile=C:\Users\Rahman\source\apps\pyvaktici\release\cpp-qt\GPLV3.txt
+OutputDir=C:\Users\Rahman\source\apps\pyvaktici\release
 OutputBaseFilename=pyvakitci-1.8-kurulum
 SetupIconFile=
 Compression=lzma
@@ -156,8 +156,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked; OnlyBelowVersion: 0,6.1
 
 [Files]
-Source: "C:\Users\Rahman\source\apps\PyVakitci\dist\PyVakitci.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "C:\Users\Rahman\source\apps\PyVakitci\dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "C:\Users\Rahman\source\apps\pyvaktici\release\cpp-qt\PyVakitci.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C:\Users\Rahman\source\apps\pyvaktici\release\cpp-qt\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\PyVakitci"; Filename: "{app}\PyVakitci.exe"; WorkingDir: "{app}\"

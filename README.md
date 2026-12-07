@@ -121,6 +121,15 @@ pip install PyQt5 requests beautifulsoup4
   python Program.pyw
   ```
 
+#### 3. Kurulum Paketi Oluşturma (Inno Setup)
+
+Windows kurulum sihirbazı (`pyvakitci-1.8-kurulum.exe`) oluşturmak için:
+
+1. Sisteminize **Inno Setup**'ı indirip kurun ([jrsoftware.org](https://jrsoftware.org/isinfo.php)).
+2. Önce derlenmiş uygulama dosyalarını hazırlayın (`desktop-cpp-qt/build.bat` ile C++ sürümünü veya `setup/build_exe_pyinstaller.py` / `setup/build_exe_cxfreeze.py` ile Python `.exe` çıktısını).
+3. [`setup/pyvakitci.iss`](setup/pyvakitci.iss) dosyasını **Inno Setup Compiler** ile açın; gerekirse `OutputDir`, `LicenseFile` ve `[Files]` altındaki dizin yollarını kendi bilgisayarınıza göre güncelleyin.
+4. **Build → Compile** (`Ctrl+F9`) ile derleyerek kurulum paketini oluşturun.
+
 ---
 
 ## Notlar

@@ -3,8 +3,10 @@
 #include "DiyanetCountries.h"
 #include <QSqlQuery>
 #include <QSqlError>
+#include <QSqlRecord>
 #include <QFile>
 #include <QRegularExpression>
+#include <QVector>
 
 Vakitler::Vakitler(const QString& dbYolu, QObject* parent)
     : QObject(parent), m_dbYolu(dbYolu) {
@@ -36,10 +38,19 @@ bool Vakitler::veritabaniHazirla() {
     }
 
     QSqlQuery q(m_db);
-    q.exec("CREATE TABLE IF NOT EXISTS namazvakitleri ("
-           "id INTEGER PRIMARY KEY, sehir VARCHAR(30), tarih VARCHAR(10), "
-           "imsak VARCHAR(5), gunes VARCHAR(5), ogle VARCHAR(5), "
-           "ikindi VARCHAR(5), aksam VARCHAR(5), yatsi VARCHAR(5))");
+    auto tabloVarMi = [&m_db = m_db](const QString& ad) {
+        QSqlQuery tq(m_db);
+        tq.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=:ad LIMIT 1");
+        tq.bindValue(":ad", ad);
+        return tq.exec() && tq.next();
+    };
+    if (!tabloVarMi("prayertimes") && tabloVarMi("namazvakitleri")) {
+        q.exec("ALTER TABLE namazvakitleri RENAME TO prayertimes");
+    }
+    q.exec("CREATE TABLE IF NOT EXISTS prayertimes ("
+           "id INTEGER PRIMARY KEY AUTOINCREMENT, sehir TEXT, tarih TEXT, "
+           "imsak TEXT, gunes TEXT, ogle TEXT, "
+           "ikindi TEXT, aksam TEXT, yatsi TEXT)");
     return true;
 }
 
@@ -54,13 +65,21 @@ QMap<QString, QString> Vakitler::asMap() const {
     };
 }
 
+static QString yerAdiNormalize(const QString& ad) {
+    QString s = ad.trimmed();
+    s.replace(QChar(0x0130), QLatin1Char('i'));
+    s.replace(QLatin1Char('I'), QChar(0x0131));
+    return s.toLower();
+}
+
 QString Vakitler::miladiTarihiFormatla(const QString& tarihStr) {
     static const QMap<QString, QString> aylar = {
         {"Ocak", "01"}, {"Şubat", "02"}, {"Mart", "03"}, {"Nisan", "04"},
         {"Mayıs", "05"}, {"Haziran", "06"}, {"Temmuz", "07"}, {"Ağustos", "08"},
         {"Eylül", "09"}, {"Ekim", "10"}, {"Kasım", "11"}, {"Aralık", "12"}
     };
-    QStringList veri = tarihStr.trimmed().split(QRegularExpression("\\s+"));
+    QString temiz = tarihStr.trimmed();
+    QStringList veri = temiz.split(QRegularExpression("\\s+"));
     if (veri.size() >= 3 && aylar.contains(veri[1])) {
         int gunInt = veri[0].toInt();
         QString gun = QString("%1").arg(gunInt, 2, 10, QChar('0'));
@@ -68,45 +87,72 @@ QString Vakitler::miladiTarihiFormatla(const QString& tarihStr) {
         QString yil = veri[2];
         return QString("%1.%2.%3").arg(gun, ay, yil);
     }
-    QDate parsed = QDate::fromString(tarihStr.trimmed(), "dd.MM.yyyy");
-    if (parsed.isValid()) {
-        return parsed.toString("dd.MM.yyyy");
+    for (const char* fmt : {"dd.MM.yyyy", "d.M.yyyy", "yyyy-MM-dd"}) {
+        QDate parsed = QDate::fromString(temiz, fmt);
+        if (parsed.isValid()) {
+            return parsed.toString("dd.MM.yyyy");
+        }
     }
     return QString();
 }
 
-bool Vakitler::gunlukVakitleriYukle(const QString& seciliYer, const QDate& tarih) {
+bool Vakitler::gunlukVakitleriYukle(const QString& seciliYer, const QDate& tarih, bool yerZorunlu) {
     if (!m_db.isOpen() && !veritabaniHazirla()) return false;
 
     veritabanindakiYerBilgisi = true;
     tarihHatasi = false;
+    kayitliSehir.clear();
 
-    QSqlQuery qYer(m_db);
-    if (qYer.exec("SELECT sehir FROM namazvakitleri LIMIT 1") && qYer.next()) {
-        QString kayitliSehir = qYer.value(0).toString();
-        if (!seciliYer.isEmpty() && kayitliSehir != seciliYer) {
-            veritabanindakiYerBilgisi = false;
-            return false;
-        }
-    } else {
+    // Hem 9 sütunlu C++ (id, sehir, tarih, ...) hem 8 sütunlu Python (Şehir, Tarih, ...) şemasını destekle
+    QSqlQuery qAll(m_db);
+    if (!qAll.exec("SELECT * FROM prayertimes")) {
         veritabanindakiYerBilgisi = false;
         return false;
     }
 
-    QString bugunStr = tarih.toString("dd.MM.yyyy");
-    QSqlQuery q(m_db);
-    q.prepare("SELECT imsak, gunes, ogle, ikindi, aksam, yatsi FROM namazvakitleri WHERE tarih = :tarih LIMIT 1");
-    q.bindValue(":tarih", bugunStr);
+    int colCount = qAll.record().count();
+    if (colCount < 8) {
+        veritabanindakiYerBilgisi = false;
+        return false;
+    }
+    int colOffset = (colCount >= 9) ? 1 : 0;
 
-    if (q.exec() && q.next()) {
-        imsak = q.value(0).toString();
-        gunes = q.value(1).toString();
-        ogle = q.value(2).toString();
-        ikindi = q.value(3).toString();
-        aksam = q.value(4).toString();
-        yatsi = q.value(5).toString();
-        emit vakitlerGuncellendi();
-        return true;
+    QString bugunStr = tarih.toString("dd.MM.yyyy");
+    QString bugunShort = tarih.toString("d.M.yyyy");
+    QString bugunIso = tarih.toString("yyyy-MM-dd");
+    bool satirVar = false;
+
+    while (qAll.next()) {
+        QString satirSehir = qAll.value(colOffset).toString().trimmed();
+        if (!satirVar) {
+            satirVar = true;
+            kayitliSehir = satirSehir;
+            if (!seciliYer.isEmpty() && yerAdiNormalize(kayitliSehir) != yerAdiNormalize(seciliYer)) {
+                veritabanindakiYerBilgisi = false;
+                if (yerZorunlu) {
+                    return false;
+                }
+            }
+        }
+
+        QString satirTarih = qAll.value(colOffset + 1).toString().trimmed();
+        if (satirTarih == bugunStr || satirTarih == bugunShort || satirTarih == bugunIso ||
+            miladiTarihiFormatla(satirTarih) == bugunStr) {
+            if (!satirSehir.isEmpty()) kayitliSehir = satirSehir;
+            imsak = qAll.value(colOffset + 2).toString().trimmed();
+            gunes = qAll.value(colOffset + 3).toString().trimmed();
+            ogle = qAll.value(colOffset + 4).toString().trimmed();
+            ikindi = qAll.value(colOffset + 5).toString().trimmed();
+            aksam = qAll.value(colOffset + 6).toString().trimmed();
+            yatsi = qAll.value(colOffset + 7).toString().trimmed();
+            emit vakitlerGuncellendi();
+            return true;
+        }
+    }
+
+    if (!satirVar) {
+        veritabanindakiYerBilgisi = false;
+        return false;
     }
 
     tarihHatasi = true;
@@ -127,9 +173,13 @@ bool Vakitler::diyanetAylikVakitleriKaydet(const QString& seciliYer, const QStri
 
     QString html = QString::fromUtf8(raw);
 
-    // <table class="table vakit-table"> tablosunu ayıkla
+    // Diyanet sayfasında 1. vakit-table haftalık (7 gün), 2. vakit-table aylık (30 gün) tablodur
     int tblIdx = html.indexOf("vakit-table");
     if (tblIdx >= 0) {
+        int secondIdx = html.indexOf("vakit-table", tblIdx + 11);
+        if (secondIdx >= 0) {
+            tblIdx = secondIdx;
+        }
         int endTbl = html.indexOf("</table>", tblIdx);
         if (endTbl > tblIdx) {
             html = html.mid(tblIdx, endTbl - tblIdx);
@@ -139,19 +189,8 @@ bool Vakitler::diyanetAylikVakitleriKaydet(const QString& seciliYer, const QStri
     static const QRegularExpression trRe("<tr[^>]*>(.*?)</tr>", QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression tdRe("<td[^>]*>(.*?)</td>", QRegularExpression::DotMatchesEverythingOption);
 
+    QVector<QStringList> satirlar;
     auto matchIt = trRe.globalMatch(html);
-
-    if (!m_db.isOpen() && !veritabaniHazirla()) return false;
-
-    m_db.transaction();
-    QSqlQuery dropQ(m_db);
-    dropQ.exec("DROP TABLE IF EXISTS namazvakitleri");
-    dropQ.exec("CREATE TABLE IF NOT EXISTS namazvakitleri ("
-               "id INTEGER PRIMARY KEY, sehir VARCHAR(30), tarih VARCHAR(10), "
-               "imsak VARCHAR(5), gunes VARCHAR(5), ogle VARCHAR(5), "
-               "ikindi VARCHAR(5), aksam VARCHAR(5), yatsi VARCHAR(5))");
-
-    int idCounter = 1;
     while (matchIt.hasNext()) {
         auto m = matchIt.next();
         QString trContent = m.captured(1);
@@ -167,43 +206,49 @@ bool Vakitler::diyanetAylikVakitleriKaydet(const QString& seciliYer, const QStri
         if (hucreler.size() >= 8) {
             QString formatliTarih = miladiTarihiFormatla(hucreler[0]);
             if (!formatliTarih.isEmpty()) {
-                QSqlQuery insQ(m_db);
-                insQ.prepare("INSERT INTO namazvakitleri VALUES (:id, :sehir, :tarih, :imsak, :gunes, :ogle, :ikindi, :aksam, :yatsi)");
-                insQ.bindValue(":id", idCounter++);
-                insQ.bindValue(":sehir", seciliYer);
-                insQ.bindValue(":tarih", formatliTarih);
-                insQ.bindValue(":imsak", hucreler[2]);
-                insQ.bindValue(":gunes", hucreler[3]);
-                insQ.bindValue(":ogle", hucreler[4]);
-                insQ.bindValue(":ikindi", hucreler[5]);
-                insQ.bindValue(":aksam", hucreler[6]);
-                insQ.bindValue(":yatsi", hucreler[7]);
-                insQ.exec();
+                satirlar.append({formatliTarih, hucreler[2], hucreler[3], hucreler[4], hucreler[5], hucreler[6], hucreler[7]});
             }
         } else if (hucreler.size() == 7) {
             QString formatliTarih = miladiTarihiFormatla(hucreler[0]);
             if (!formatliTarih.isEmpty()) {
-                QSqlQuery insQ(m_db);
-                insQ.prepare("INSERT INTO namazvakitleri VALUES (:id, :sehir, :tarih, :imsak, :gunes, :ogle, :ikindi, :aksam, :yatsi)");
-                insQ.bindValue(":id", idCounter++);
-                insQ.bindValue(":sehir", seciliYer);
-                insQ.bindValue(":tarih", formatliTarih);
-                insQ.bindValue(":imsak", hucreler[1]);
-                insQ.bindValue(":gunes", hucreler[2]);
-                insQ.bindValue(":ogle", hucreler[3]);
-                insQ.bindValue(":ikindi", hucreler[4]);
-                insQ.bindValue(":aksam", hucreler[5]);
-                insQ.bindValue(":yatsi", hucreler[6]);
-                insQ.exec();
+                satirlar.append({formatliTarih, hucreler[1], hucreler[2], hucreler[3], hucreler[4], hucreler[5], hucreler[6]});
             }
         }
     }
+
+    if (satirlar.isEmpty()) {
+        return false;
+    }
+
+    if (!m_db.isOpen() && !veritabaniHazirla()) return false;
+
+    m_db.transaction();
+    QSqlQuery dropQ(m_db);
+    dropQ.exec("DROP TABLE IF EXISTS prayertimes");
+    dropQ.exec("DROP TABLE IF EXISTS namazvakitleri");
+    dropQ.exec("CREATE TABLE IF NOT EXISTS prayertimes ("
+               "id INTEGER PRIMARY KEY AUTOINCREMENT, sehir TEXT, tarih TEXT, "
+               "imsak TEXT, gunes TEXT, ogle TEXT, "
+               "ikindi TEXT, aksam TEXT, yatsi TEXT)");
+
+    int idCounter = 1;
+    for (const QStringList& s : satirlar) {
+        QSqlQuery insQ(m_db);
+        insQ.prepare("INSERT INTO prayertimes VALUES (:id, :sehir, :tarih, :imsak, :gunes, :ogle, :ikindi, :aksam, :yatsi)");
+        insQ.bindValue(":id", idCounter++);
+        insQ.bindValue(":sehir", seciliYer);
+        insQ.bindValue(":tarih", s[0]);
+        insQ.bindValue(":imsak", s[1]);
+        insQ.bindValue(":gunes", s[2]);
+        insQ.bindValue(":ogle", s[3]);
+        insQ.bindValue(":ikindi", s[4]);
+        insQ.bindValue(":aksam", s[5]);
+        insQ.bindValue(":yatsi", s[6]);
+        insQ.exec();
+    }
     m_db.commit();
 
-    if (idCounter > 1) {
-        veritabanindakiYerBilgisi = true;
-        gunlukVakitleriYukle(seciliYer);
-        return true;
-    }
-    return false;
+    veritabanindakiYerBilgisi = true;
+    gunlukVakitleriYukle(seciliYer);
+    return true;
 }

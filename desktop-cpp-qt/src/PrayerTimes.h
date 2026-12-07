@@ -14,7 +14,7 @@ public:
     ~Vakitler();
 
     bool veritabaniHazirla();
-    bool gunlukVakitleriYukle(const QString& seciliYer, const QDate& tarih = QDate::currentDate());
+    bool gunlukVakitleriYukle(const QString& seciliYer, const QDate& tarih = QDate::currentDate(), bool yerZorunlu = true);
     bool diyanetAylikVakitleriKaydet(const QString& seciliYer, const QString& link);
 
     QString imsak = "--:--";
@@ -23,6 +23,7 @@ public:
     QString ikindi = "--:--";
     QString aksam = "--:--";
     QString yatsi = "--:--";
+    QString kayitliSehir;
 
     bool veritabanindakiYerBilgisi = true;
     bool tarihHatasi = false;

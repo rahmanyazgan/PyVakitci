@@ -43,7 +43,7 @@ private fun localizedDayName(date: String, fallback: String): String {
 @Composable
 fun WeatherScreen(
     locationName: String,
-    weatherData: WeatherData,
+    weatherData: WeatherData?,
     colors: AppColors,
     modifier: Modifier = Modifier
 ) {
@@ -82,13 +82,13 @@ fun WeatherScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "${weatherData.current.temperature.toInt()}°C",
+                    text = if (weatherData != null) "${weatherData.current.temperature.toInt()}°C" else "--°C",
                     fontSize = 52.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White
                 )
                 Text(
-                    text = L10n.weather(weatherData.current.weatherCode),
+                    text = if (weatherData != null) L10n.weather(weatherData.current.weatherCode) else "--",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.9f)
@@ -99,9 +99,18 @@ fun WeatherScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    WeatherDetailItem(label = L10n.t("w_feels"), value = "${weatherData.current.apparentTemperature.toInt()}°C")
-                    WeatherDetailItem(label = L10n.t("w_humidity"), value = "%${weatherData.current.humidity}")
-                    WeatherDetailItem(label = L10n.t("w_wind"), value = "${weatherData.current.windSpeed.toInt()} ${L10n.t("w_wind_unit")}")
+                    WeatherDetailItem(
+                        label = L10n.t("w_feels"),
+                        value = if (weatherData != null) "${weatherData.current.apparentTemperature.toInt()}°C" else "--"
+                    )
+                    WeatherDetailItem(
+                        label = L10n.t("w_humidity"),
+                        value = if (weatherData != null) "%${weatherData.current.humidity}" else "--"
+                    )
+                    WeatherDetailItem(
+                        label = L10n.t("w_wind"),
+                        value = if (weatherData != null) "${weatherData.current.windSpeed.toInt()} ${L10n.t("w_wind_unit")}" else "--"
+                    )
                 }
             }
         }
@@ -120,7 +129,7 @@ fun WeatherScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         // Daily Forecast List
-        weatherData.daily.forEach { forecast ->
+        (weatherData?.daily ?: emptyList()).take(5).forEach { forecast ->
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.surface),

@@ -1,9 +1,18 @@
 #include <QApplication>
+#include <QDir>
+#include <QLockFile>
 #include <QStyleFactory>
 #include "MainWindow.h"
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+
+    QLockFile lockFile(QDir::tempPath() + "/pyvakitci_instance.lock");
+    lockFile.setStaleLockTime(0);
+    if (!lockFile.tryLock(100)) {
+        return 0;
+    }
+
     app.setApplicationName("PyVakitci");
     app.setApplicationDisplayName("PyVakitci");
     app.setOrganizationName("PyVakitci");

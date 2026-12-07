@@ -50,7 +50,7 @@ private slots:
     void ayarlariKaydet();
     void varsayilanAyarlar();
     void sesVarsayilanAyarlar();
-    void diyanetAylikVakitleriKaydet();
+    bool diyanetAylikVakitleriKaydet(bool hataGoster = true);
     void vakitleriTopluGoster();
     void vakitleriGoster();
     void lisansAc();
@@ -84,6 +84,7 @@ private:
     void ayarlariUygula();
     void labelAdiniDegistir(const QString& secilenUlke);
     void ulkeSehirBilgisiniAl();
+    void seciliYerEtiketleriniGuncelle();
     void vakitleriAl();
     void hicriTarihiGuncelle();
     void diniGunleriHatirlat();

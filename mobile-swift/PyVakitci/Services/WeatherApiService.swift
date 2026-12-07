@@ -10,10 +10,10 @@ public class WeatherApiService {
         self.session = URLSession(configuration: config)
     }
 
-    public func fetchWeather(latitude: Double, longitude: Double) async -> WeatherData {
-        let urlStr = "https://api.open-meteo.com/v1/forecast?latitude=\(latitude)&longitude=\(longitude)&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto"
+    public func fetchWeather(latitude: Double, longitude: Double) async -> WeatherData? {
+        let urlStr = "https://api.open-meteo.com/v1/forecast?latitude=\(latitude)&longitude=\(longitude)&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=14&timezone=auto"
         guard let url = URL(string: urlStr) else {
-            return WeatherData.defaultSample()
+            return nil
         }
 
         do {
@@ -37,20 +37,18 @@ public class WeatherApiService {
                    let codes = dailyObj["weather_code"] as? [Int] {
 
                     let count = min(times.count, min(maxs.count, min(mins.count, codes.count)))
-                    let df = DateFormatter()
-                    df.dateFormat = "yyyy-MM-dd"
                     let dayFormat = DateFormatter()
                     dayFormat.locale = LocalizationManager.shared.currentLocale
                     dayFormat.dateFormat = "EEEE"
 
-                    for i in 0..<min(count, 5) {
+                    for i in 0..<count {
                         let dStr = times[i]
                         let minT = mins[i]
                         let maxT = maxs[i]
                         let code = codes[i]
 
                         var dayName = dStr
-                        if let d = df.date(from: dStr) {
+                        if let d = TimeUtil.parseDate(dStr) {
                             dayName = dayFormat.string(from: d).capitalized(with: LocalizationManager.shared.currentLocale)
                         }
 
@@ -74,14 +72,15 @@ public class WeatherApiService {
                         humidity: humidity,
                         windSpeed: wind
                     ),
-                    daily: dailyList
+                    daily: dailyList,
+                    fetchedDate: TimeUtil.getTodayString()
                 )
             }
         } catch {
-            // fallback
+            // network error: caller keeps cached forecast
         }
 
-        return WeatherData.defaultSample()
+        return nil
     }
 
     private func getWeatherDescription(_ code: Int) -> String {

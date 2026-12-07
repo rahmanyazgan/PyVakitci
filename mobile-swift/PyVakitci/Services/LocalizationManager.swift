@@ -104,9 +104,7 @@ public class LocalizationManager: ObservableObject {
     }
 
     public func localizedDayName(for dateStr: String, fallback: String) -> String {
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd"
-        guard let date = df.date(from: dateStr) else { return fallback }
+        guard let date = TimeUtil.parseDate(dateStr) else { return fallback }
         let dayFmt = DateFormatter()
         dayFmt.locale = currentLocale
         dayFmt.dateFormat = "EEEE"

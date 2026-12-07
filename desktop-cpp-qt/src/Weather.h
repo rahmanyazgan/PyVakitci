@@ -10,12 +10,14 @@
 #include <QMetaType>
 
 struct GunlukTahmin {
+    QString tarih;
     QString gun;
     QString durum;
     QString tip;
     int tMax = 0;
     int tMin = 0;
     int yagis = 0;
+    int ruzgar = 0;
     int wmoKodu = 0;
     int dayOfWeek = 1;
 };
@@ -30,6 +32,7 @@ struct HavaVerisi {
     QString durum;
     QString tip;
     QVector<GunlukTahmin> gunluk;
+    QString guncellemeTarihi;
     QString guncellemeSaati;
     bool gecerli = false;
 };
@@ -89,6 +92,7 @@ private:
     double m_animFaz = 0.0;
     QString m_sonSorguAnahtari;
 
+    bool onbellektenYukle();
     void bulutCiz(QPainter& p, double x, double y, const QColor& renk);
     void havaIkonuCiz(QPainter& p, double cx, double cy, double olcek, const QString& tip, bool gunduzMu);
 };

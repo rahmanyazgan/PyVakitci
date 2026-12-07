@@ -88,37 +88,98 @@ const QMap<QString, int>& DiyanetUlkeler::getTurkiyeSehirler() {
     return sehirler;
 }
 
-QMap<QString, int> DiyanetUlkeler::sehirleriAl(const QString& ulke, QSettings* settings) {
+static QMap<QString, int> cachetenSehirYukle(const QString& ulke, QSettings* settings) {
     QMap<QString, int> sonuc;
+    if (!settings) return sonuc;
+    QString cacheKey = QString("Diyanet/sehirler_%1").arg(ulke);
+    QString cached = settings->value(cacheKey).toString();
+    if (cached.isEmpty() && ulke == "TÜRKİYE") {
+        cached = settings->value("Diyanet/sehirler_json").toString();
+    }
+    if (!cached.isEmpty()) {
+        QJsonDocument doc = QJsonDocument::fromJson(cached.toUtf8());
+        if (doc.isObject()) {
+            QJsonObject obj = doc.object();
+            for (auto it = obj.begin(); it != obj.end(); ++it) {
+                sonuc.insert(it.key(), it.value().toInt());
+            }
+        }
+    }
+    return sonuc;
+}
+
+static IlceBilgiPaketi cachetenIlceYukle(const QString& ulke, const QString& sehir, int sehirId, QSettings* settings) {
+    IlceBilgiPaketi paket;
+    if (!settings) return paket;
+
+    QString cacheIlceKey = QString("Diyanet/ilceler_%1_%2").arg(ulke, sehir);
+    QString cacheLinkKey = QString("Diyanet/linkler_%1_%2").arg(ulke, sehir);
+    QString cachedIlce = settings->value(cacheIlceKey).toString();
+    QString cachedLink = settings->value(cacheLinkKey).toString();
+    if (cachedIlce.isEmpty() && ulke == "TÜRKİYE") {
+        cachedIlce = settings->value("Diyanet/ilceler_json").toString();
+        cachedLink = settings->value("Diyanet/linkler_json").toString();
+    }
+    if (!cachedIlce.isEmpty()) {
+        QJsonObject obj = QJsonDocument::fromJson(cachedIlce.toUtf8()).object();
+        for (auto it = obj.begin(); it != obj.end(); ++it) {
+            paket.ilceler.insert(it.key(), it.value().toInt());
+        }
+    }
+    if (!cachedLink.isEmpty()) {
+        QJsonObject obj = QJsonDocument::fromJson(cachedLink.toUtf8()).object();
+        for (auto it = obj.begin(); it != obj.end(); ++it) {
+            paket.linkler.insert(it.key(), it.value().toString());
+        }
+    }
+
+    // Eski çevrimdışı fallback hatası tarafından bozulmuş tek kayıtlı sahte önbelleği yoksay
+    if (paket.ilceler.size() == 1 && sehirId > 0 && paket.ilceler.value(sehir, -1) == sehirId &&
+        paket.linkler.value(sehir).contains(QString("/%1/").arg(sehirId))) {
+        paket.ilceler.clear();
+        paket.linkler.clear();
+    }
+    return paket;
+}
+
+QMap<QString, int> DiyanetUlkeler::sehirleriAl(const QString& ulke, QSettings* settings, bool cacheOncelikli) {
     if (ulke == "TÜRKİYE") {
-        sonuc = getTurkiyeSehirler();
-    } else {
-        int ulkeId = getUlkeler().value(ulke, -1);
-        if (ulkeId > 0) {
-            QString url = QString("%1ChangeType=country&CountryId=%2").arg(REQUEST_URL).arg(ulkeId);
-            bool ok = false;
-            QByteArray raw = HttpClient::get(url, 8000, &ok);
-            if (ok && !raw.isEmpty()) {
-                QJsonDocument doc = QJsonDocument::fromJson(raw);
-                if (doc.isObject()) {
-                    QJsonObject root = doc.object();
-                    QJsonArray arr = root.value("StateList").toArray();
-                    if (arr.isEmpty()) {
-                        arr = root.value("StateRegionList").toArray();
+        return getTurkiyeSehirler();
+    }
+
+    if (cacheOncelikli && settings) {
+        QMap<QString, int> cached = cachetenSehirYukle(ulke, settings);
+        if (!cached.isEmpty()) {
+            return cached;
+        }
+    }
+
+    QMap<QString, int> sonuc;
+    int ulkeId = getUlkeler().value(ulke, -1);
+    if (ulkeId > 0) {
+        QString url = QString("%1ChangeType=country&CountryId=%2").arg(REQUEST_URL).arg(ulkeId);
+        bool ok = false;
+        QByteArray raw = HttpClient::get(url, 6000, &ok);
+        if (ok && !raw.isEmpty()) {
+            QJsonDocument doc = QJsonDocument::fromJson(raw);
+            if (doc.isObject()) {
+                QJsonObject root = doc.object();
+                QJsonArray arr = root.value("StateList").toArray();
+                if (arr.isEmpty()) {
+                    arr = root.value("StateRegionList").toArray();
+                }
+                for (const QJsonValue& val : arr) {
+                    QJsonObject obj = val.toObject();
+                    QString ad = obj.value("SehirAdi").toString().trimmed();
+                    if (ad.isEmpty()) {
+                        ad = obj.value("IlceAdi").toString().trimmed();
                     }
-                    for (const QJsonValue& val : arr) {
-                        QJsonObject obj = val.toObject();
-                        QString ad = obj.value("SehirAdi").toString().trimmed();
-                        if (ad.isEmpty()) {
-                            ad = obj.value("IlceAdi").toString().trimmed();
-                        }
-                        int id = obj.value("SehirID").toString().toInt();
-                        if (id == 0) id = obj.value("SehirID").toInt();
-                        if (id == 0) id = obj.value("IlceID").toString().toInt();
-                        if (id == 0) id = obj.value("IlceID").toInt();
-                        if (!ad.isEmpty() && id > 0) {
-                            sonuc.insert(ad, id);
-                        }
+                    int id = obj.value("SehirID").toString().toInt();
+                    if (id == 0) id = obj.value("SehirID").toInt();
+                    if (id == 0) id = obj.value("IlceID").toString().toInt();
+                    if (id == 0) id = obj.value("IlceID").toInt();
+                    if (!ad.isEmpty() && id > 0) {
+                        sonuc.insert(ad, id);
                     }
                 }
             }
@@ -126,42 +187,37 @@ QMap<QString, int> DiyanetUlkeler::sehirleriAl(const QString& ulke, QSettings* s
     }
 
     if (settings) {
-        QString cacheKey = QString("Diyanet/sehirler_%1").arg(ulke);
         if (!sonuc.isEmpty()) {
+            QString cacheKey = QString("Diyanet/sehirler_%1").arg(ulke);
             QJsonObject cacheObj;
             for (auto it = sonuc.begin(); it != sonuc.end(); ++it) {
                 cacheObj.insert(it.key(), it.value());
             }
             settings->setValue(cacheKey, QString::fromUtf8(QJsonDocument(cacheObj).toJson(QJsonDocument::Compact)));
         } else {
-            QString cached = settings->value(cacheKey).toString();
-            if (cached.isEmpty() && ulke == "TÜRKİYE") {
-                cached = settings->value("Diyanet/sehirler_json").toString();
-            }
-            if (!cached.isEmpty()) {
-                QJsonDocument doc = QJsonDocument::fromJson(cached.toUtf8());
-                if (doc.isObject()) {
-                    QJsonObject obj = doc.object();
-                    for (auto it = obj.begin(); it != obj.end(); ++it) {
-                        sonuc.insert(it.key(), it.value().toInt());
-                    }
-                }
-            }
+            sonuc = cachetenSehirYukle(ulke, settings);
         }
     }
 
     return sonuc;
 }
 
-IlceBilgiPaketi DiyanetUlkeler::ilceleriAl(const QMap<QString, int>& sehirler, const QString& ulke, const QString& sehir, QSettings* settings) {
+IlceBilgiPaketi DiyanetUlkeler::ilceleriAl(const QMap<QString, int>& sehirler, const QString& ulke, const QString& sehir, QSettings* settings, bool cacheOncelikli) {
     IlceBilgiPaketi paket;
     int ulkeId = getUlkeler().value(ulke, -1);
     int sehirId = sehirler.value(sehir, -1);
 
+    if (cacheOncelikli && settings) {
+        paket = cachetenIlceYukle(ulke, sehir, sehirId, settings);
+        if (!paket.ilceler.isEmpty()) {
+            return paket;
+        }
+    }
+
     if (ulkeId > 0 && sehirId > 0) {
         QString url = QString("%1ChangeType=state&CountryId=%2&StateId=%3").arg(REQUEST_URL).arg(ulkeId).arg(sehirId);
         bool ok = false;
-        QByteArray raw = HttpClient::get(url, 8000, &ok);
+        QByteArray raw = HttpClient::get(url, 6000, &ok);
         if (ok && !raw.isEmpty()) {
             QJsonDocument doc = QJsonDocument::fromJson(raw);
             if (doc.isObject()) {
@@ -190,15 +246,10 @@ IlceBilgiPaketi DiyanetUlkeler::ilceleriAl(const QMap<QString, int>& sehirler, c
         }
     }
 
-    if (paket.ilceler.isEmpty() && sehirId > 0 && !sehir.isEmpty()) {
-        paket.ilceler.insert(sehir, sehirId);
-        paket.linkler.insert(sehir, QString("/tr-TR/%1/%2-icin-namaz-vakti").arg(sehirId).arg(sehir.toLower()));
-    }
-
     if (settings) {
-        QString cacheIlceKey = QString("Diyanet/ilceler_%1_%2").arg(ulke, sehir);
-        QString cacheLinkKey = QString("Diyanet/linkler_%1_%2").arg(ulke, sehir);
         if (!paket.ilceler.isEmpty()) {
+            QString cacheIlceKey = QString("Diyanet/ilceler_%1_%2").arg(ulke, sehir);
+            QString cacheLinkKey = QString("Diyanet/linkler_%1_%2").arg(ulke, sehir);
             QJsonObject ilceObj, linkObj;
             for (auto it = paket.ilceler.begin(); it != paket.ilceler.end(); ++it) {
                 ilceObj.insert(it.key(), it.value());
@@ -209,25 +260,14 @@ IlceBilgiPaketi DiyanetUlkeler::ilceleriAl(const QMap<QString, int>& sehirler, c
             settings->setValue(cacheIlceKey, QString::fromUtf8(QJsonDocument(ilceObj).toJson(QJsonDocument::Compact)));
             settings->setValue(cacheLinkKey, QString::fromUtf8(QJsonDocument(linkObj).toJson(QJsonDocument::Compact)));
         } else {
-            QString cachedIlce = settings->value(cacheIlceKey).toString();
-            QString cachedLink = settings->value(cacheLinkKey).toString();
-            if (cachedIlce.isEmpty() && ulke == "TÜRKİYE") {
-                cachedIlce = settings->value("Diyanet/ilceler_json").toString();
-                cachedLink = settings->value("Diyanet/linkler_json").toString();
-            }
-            if (!cachedIlce.isEmpty()) {
-                QJsonObject obj = QJsonDocument::fromJson(cachedIlce.toUtf8()).object();
-                for (auto it = obj.begin(); it != obj.end(); ++it) {
-                    paket.ilceler.insert(it.key(), it.value().toInt());
-                }
-            }
-            if (!cachedLink.isEmpty()) {
-                QJsonObject obj = QJsonDocument::fromJson(cachedLink.toUtf8()).object();
-                for (auto it = obj.begin(); it != obj.end(); ++it) {
-                    paket.linkler.insert(it.key(), it.value().toString());
-                }
-            }
+            paket = cachetenIlceYukle(ulke, sehir, sehirId, settings);
         }
+    }
+
+    // Hem çevrimiçi API hem önbellek boşsa, önbelleği ezmeden geçici fallback döndür
+    if (paket.ilceler.isEmpty() && sehirId > 0 && !sehir.isEmpty()) {
+        paket.ilceler.insert(sehir, sehirId);
+        paket.linkler.insert(sehir, QString("/tr-TR/%1/%2-icin-namaz-vakti").arg(sehirId).arg(sehir.toLower()));
     }
 
     return paket;

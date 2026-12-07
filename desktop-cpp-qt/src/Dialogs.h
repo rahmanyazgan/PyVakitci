@@ -10,6 +10,7 @@ class AylikVakitlerDialog : public QDialog {
 public:
     explicit AylikVakitlerDialog(const QString& dbYolu, QWidget* parent = nullptr);
     bool veritabaniVarmi = true;
+    int satirSayisi = 0;
 
 private:
     QTableView* m_tableView = nullptr;
