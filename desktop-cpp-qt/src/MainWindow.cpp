@@ -41,6 +41,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     // Application directory and audio/sounds location
     m_appDir = QCoreApplication::applicationDirPath().replace("\\", "/");
+    QString macResDir = QDir::cleanPath(m_appDir + "/../Resources");
+    if (QFile::exists(macResDir + "/sounds") || QFile::exists(macResDir + "/ses_dosyalari")) {
+        m_appDir = macResDir;
+    }
     QString soundsSub = QFile::exists(m_appDir + "/sounds") ? "/sounds" : "/ses_dosyalari";
     if (!QFile::exists(m_appDir + soundsSub)) {
         QDir upDir(m_appDir);

@@ -1,6 +1,6 @@
 # PyVakitci - C++ Qt Sürümü (v1.8)
 
-PyVakitci uygulamasının Python (PyQt5) sürümündeki tüm özellikleri, algoritmaları, görsel efektleri ve canlı hava durumu sistemi birebir C++17 ve modern Qt (Qt 5 / Qt 6 uyumlu) mimarisine taşınmıştır. Tek kaynak kod tabanı ile **Windows ve Linux** desteklidir.
+PyVakitci uygulamasının Python (PyQt5) sürümündeki tüm özellikleri, algoritmaları, görsel efektleri ve canlı hava durumu sistemi birebir C++17 ve modern Qt (Qt 5 / Qt 6 uyumlu) mimarisine taşınmıştır. Tek kaynak kod tabanı ile **Windows, Linux ve macOS** desteklidir.
 
 ## Özellikler
 
@@ -59,6 +59,20 @@ sudo apt install ./pyvakitci-cpp_1.8_$(dpkg --print-architecture).deb
 ```
 
 Kurulumdan sonra uygulama menüsünden **PyVakitci** veya terminalden `pyvakitci` komutuyla başlatabilirsiniz. Kaldırmak için: `sudo apt remove pyvakitci`.
+
+---
+
+## macOS Derleme ve `.dmg` Paketi Oluşturma
+
+Homebrew ile `cmake` ve `qt` kurduktan sonra `build_dmg.sh` betiği uygulamayı derler, `PyVakitci.app` paketini oluşturup `macdeployqt` ile Qt bağımlılıklarını gömer ve `.dmg` dosyası üretir:
+
+```bash
+brew install cmake qt
+cd desktop-cpp-qt
+./build_dmg.sh
+```
+
+Çıktı: `desktop-cpp-qt/pyvakitci-cpp_1.8_$(uname -m).dmg` — Açıp **PyVakitci.app** uygulamasını **Applications** klasörüne sürükleyerek kurabilirsiniz.
 
 ---
 

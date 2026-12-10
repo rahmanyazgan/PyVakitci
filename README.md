@@ -8,8 +8,8 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 
 | Klasör | Platform / Teknoloji | Açıklama |
 | :--- | :--- | :--- |
-| [`desktop-python-qt/`](desktop-python-qt/) | **Windows & Linux** (Python 3 + PyQt5) | Ana masaüstü Python sürümü (tek çapraz platform kod tabanı) |
-| [`desktop-cpp-qt/`](desktop-cpp-qt/) | **Windows & Linux** (C++17 / Qt 5–6) | Yerel derlenen çapraz platform C++ Qt masaüstü sürümü ([detay](desktop-cpp-qt/README.md)) |
+| [`desktop-python-qt/`](desktop-python-qt/) | **Windows, Linux & macOS** (Python 3 + PyQt5) | Ana masaüstü Python sürümü (tek çapraz platform kod tabanı) |
+| [`desktop-cpp-qt/`](desktop-cpp-qt/) | **Windows, Linux & macOS** (C++17 / Qt 5–6) | Yerel derlenen çapraz platform C++ Qt masaüstü sürümü ([detay](desktop-cpp-qt/README.md)) |
 | [`mobile-kotlin/`](mobile-kotlin/) | **Android** (Kotlin / Jetpack Compose) | Android mobil sürümü |
 | [`mobile-swift/`](mobile-swift/) | **iOS** (Swift / SwiftUI) | iOS mobil sürümü ([detay](mobile-swift/README.md)) |
 
@@ -119,6 +119,30 @@ python3 Program.pyw
 chmod +x desktop-python-qt/Program.pyw
 ./desktop-python-qt/Program.pyw
 ```
+
+---
+
+### macOS
+
+#### `.dmg` Paketi Oluşturma (`build_dmg.sh`)
+
+- **Python (PyQt5) sürümü:**
+  ```bash
+  pip3 install PyQt5 requests beautifulsoup4 pyinstaller
+  cd desktop-python-qt
+  ./build_dmg.sh
+  ```
+  Çıktı: `desktop-python-qt/pyvakitci_1.8_<arch>.dmg`
+
+- **C++ (Qt) sürümü:**
+  ```bash
+  brew install cmake qt
+  cd desktop-cpp-qt
+  ./build_dmg.sh
+  ```
+  Çıktı: `desktop-cpp-qt/pyvakitci-cpp_1.8_<arch>.dmg`
+
+Oluşan `.dmg` dosyasını açıp **PyVakitci.app** uygulamasını **Applications** klasörüne sürükleyerek kurabilirsiniz.
 
 ---
 

@@ -155,7 +155,9 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.district = ""
 
         if getattr(sys, "frozen", False):
-            self.app_dir = os.path.dirname(sys.executable).replace(os.sep, "/")
+            exe_dir = os.path.dirname(sys.executable).replace(os.sep, "/")
+            res_dir = os.path.normpath(os.path.join(exe_dir, "..", "Resources")).replace(os.sep, "/")
+            self.app_dir = res_dir if os.path.exists(res_dir + "/sounds") else exe_dir
         else:
             self.app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace(os.sep, "/")
 
