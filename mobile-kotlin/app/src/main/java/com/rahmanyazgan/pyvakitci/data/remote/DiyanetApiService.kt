@@ -4,13 +4,11 @@ import com.rahmanyazgan.pyvakitci.data.model.City
 import com.rahmanyazgan.pyvakitci.data.model.Country
 import com.rahmanyazgan.pyvakitci.data.model.District
 import com.rahmanyazgan.pyvakitci.data.model.PrayerTimes
-import com.rahmanyazgan.pyvakitci.util.Calverter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
-import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
@@ -23,7 +21,7 @@ class DiyanetApiService {
 
     private val userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 
-    private val turkiyeSehirleri = listOf(
+    private val turkeyCities = listOf(
         City("500", "ADANA"), City("501", "ADIYAMAN"), City("502", "AFYONKARAHİSAR"), City("503", "AĞRI"),
         City("504", "AKSARAY"), City("505", "AMASYA"), City("506", "ANKARA"), City("507", "ANTALYA"),
         City("508", "ARDAHAN"), City("509", "ARTVİN"), City("510", "AYDIN"), City("511", "BALIKESİR"),
@@ -264,7 +262,7 @@ class DiyanetApiService {
 
     suspend fun getCities(countryId: String): List<City> = withContext(Dispatchers.IO) {
         if (countryId == "2") {
-            return@withContext turkiyeSehirleri
+            return@withContext turkeyCities
         }
         val cities = mutableListOf<City>()
         try {
@@ -359,7 +357,7 @@ class DiyanetApiService {
         "Eylül" to "09", "Ekim" to "10", "Kasım" to "11", "Aralık" to "12"
     )
 
-    private fun parseMiladiDate(dateStr: String): String? {
+    private fun parseGregorianDate(dateStr: String): String? {
         val clean = dateStr.replace(Regex("<[^>]*>"), "").trim()
         val parts = clean.split(Regex("\\s+"))
         if (parts.size >= 3) {
@@ -404,7 +402,7 @@ class DiyanetApiService {
                         }
 
                         if (cells.size >= 8) {
-                            val formattedDate = parseMiladiDate(cells[0]) ?: continue
+                            val formattedDate = parseGregorianDate(cells[0]) ?: continue
                             if (seenDates.contains(formattedDate)) continue
                             seenDates.add(formattedDate)
 
@@ -429,7 +427,7 @@ class DiyanetApiService {
                                 )
                             )
                         } else if (cells.size == 7) {
-                            val formattedDate = parseMiladiDate(cells[0]) ?: continue
+                            val formattedDate = parseGregorianDate(cells[0]) ?: continue
                             if (seenDates.contains(formattedDate)) continue
                             seenDates.add(formattedDate)
 

@@ -1,5 +1,5 @@
-#ifndef HAVADURUMU_H
-#define HAVADURUMU_H
+#ifndef WEATHER_H
+#define WEATHER_H
 
 #include <QWidget>
 #include <QPushButton>
@@ -9,92 +9,98 @@
 #include <QPair>
 #include <QMetaType>
 
-struct GunlukTahmin {
-    QString tarih;
-    QString gun;
-    QString durum;
-    QString tip;
-    int tMax = 0;
-    int tMin = 0;
-    int yagis = 0;
-    int ruzgar = 0;
-    int wmoKodu = 0;
+struct DailyForecast {
+    QString date;
+    QString dayName;
+    QString condition;
+    QString iconType;
+    int tempMax = 0;
+    int tempMin = 0;
+    int precipProb = 0;
+    int windSpeed = 0;
+    int wmoCode = 0;
     int dayOfWeek = 1;
 };
 
-struct HavaVerisi {
-    int sicaklik = 0;
-    int hissedilen = 0;
-    int nem = 0;
-    int ruzgar = 0;
-    bool gunduzMu = true;
-    int wmoKodu = 0;
-    QString durum;
-    QString tip;
-    QVector<GunlukTahmin> gunluk;
-    QString guncellemeTarihi;
-    QString guncellemeSaati;
-    bool gecerli = false;
+struct WeatherData {
+    int temperature = 0;
+    int apparentTemp = 0;
+    int humidity = 0;
+    int windSpeed = 0;
+    bool isDay = true;
+    int wmoCode = 0;
+    QString condition;
+    QString iconType;
+    QVector<DailyForecast> daily;
+    QString updatedDate;
+    QString updatedTime;
+    bool isValid = false;
 };
-Q_DECLARE_METATYPE(HavaVerisi)
+Q_DECLARE_METATYPE(WeatherData)
 
-class HavaDurumuThread : public QThread {
+class WeatherFetchThread : public QThread {
     Q_OBJECT
 public:
-    HavaDurumuThread(const QString& ulke, const QString& sehir, const QString& ilce, QObject* parent = nullptr);
+    WeatherFetchThread(const QString& country, const QString& city, const QString& district, QObject* parent = nullptr);
 
 signals:
-    void veriHazir(const HavaVerisi& veri);
-    void hataOlustu(const QString& hata);
+    void dataReady(const WeatherData& data);
+    void errorOccurred(const QString& error);
 
 protected:
     void run() override;
 
 private:
-    QString m_ulke;
-    QString m_sehir;
-    QString m_ilce;
+    QString m_country;
+    QString m_city;
+    QString m_district;
 
-    QPair<double, double> koordinatBul() const;
+    QPair<double, double> resolveCoordinates() const;
 };
 
-class HavaDurumuWidget : public QWidget {
+class WeatherWidget : public QWidget {
     Q_OBJECT
 public:
-    explicit HavaDurumuWidget(QWidget* parent = nullptr);
-    ~HavaDurumuWidget();
+    explicit WeatherWidget(QWidget* parent = nullptr);
+    ~WeatherWidget();
 
-    void konumAyarla(const QString& ulke, const QString& sehir, const QString& ilce, const QString& tema = "varsayilan", bool zorla = false);
-    void temaAyarla(const QString& tema);
-    void animasyonAdimi();
+    void setLocation(const QString& country, const QString& city, const QString& district, const QString& theme = "varsayilan", bool force = false);
+    void setTheme(const QString& theme);
+    void stepAnimation();
     void retranslateUi();
 
 public slots:
-    void havaDurumunuGuncelle(bool zorla = false);
+    void refreshWeather(bool force = false);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
 
 private slots:
-    void onVeriHazir(const HavaVerisi& veri);
-    void onHata(const QString& hata);
+    void onDataReady(const WeatherData& data);
+    void onError(const QString& error);
 
 private:
-    QPushButton* m_yenileBtn = nullptr;
-    HavaDurumuThread* m_aktifThread = nullptr;
-    HavaVerisi m_veri;
-    bool m_yukleniyor = true;
-    QString m_hataMesaji;
-    QString m_ulke = "TÜRKİYE";
-    QString m_sehir = "İSTANBUL";
-    QString m_ilce = "ESENYURT";
-    QString m_tema = "varsayilan";
-    double m_animFaz = 0.0;
-    QString m_sonSorguAnahtari;
+    QPushButton* m_refreshBtn = nullptr;
+    WeatherFetchThread* m_activeThread = nullptr;
+    WeatherData m_data;
+    bool m_loading = true;
+    QString m_errorMessage;
+    QString m_country = "TÜRKİYE";
+    QString m_city = "İSTANBUL";
+    QString m_district = "ESENYURT";
+    QString m_theme = "varsayilan";
+    double m_animPhase = 0.0;
+    double m_scrollOffset = 0.0;
+    QString m_lastTodayIso;
+    QString m_lastQueryKey;
 
-    bool onbellektenYukle();
-    void bulutCiz(QPainter& p, double x, double y, const QColor& renk);
-    void havaIkonuCiz(QPainter& p, double cx, double cy, double olcek, const QString& tip, bool gunduzMu);
+    bool loadFromCache();
+    int remainingForecastDays() const;
+    double maxScroll() const;
+    void scrollToToday();
+    void drawCloud(QPainter& p, double x, double y, const QColor& color);
+    void drawWeatherIcon(QPainter& p, double cx, double cy, double scale, const QString& iconType, bool isDay);
 };
 
-#endif // HAVADURUMU_H
+#endif // WEATHER_H

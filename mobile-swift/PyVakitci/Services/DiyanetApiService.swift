@@ -5,7 +5,7 @@ public class DiyanetApiService {
     private let session: URLSession
     private let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 PyVakitci/1.0"
 
-    private let turkiyeSehirleri: [City] = [
+    private let turkeyCities: [City] = [
         City(id: "500", name: "ADANA"), City(id: "501", name: "ADIYAMAN"), City(id: "502", name: "AFYONKARAHİSAR"), City(id: "503", name: "AĞRI"),
         City(id: "504", name: "AKSARAY"), City(id: "505", name: "AMASYA"), City(id: "506", name: "ANKARA"), City(id: "507", name: "ANTALYA"),
         City(id: "508", name: "ARDAHAN"), City(id: "509", name: "ARTVİN"), City(id: "510", name: "AYDIN"), City(id: "511", name: "BALIKESİR"),
@@ -252,7 +252,7 @@ public class DiyanetApiService {
 
     public func getCities(countryId: String) async -> [City] {
         if countryId == "2" {
-            return turkiyeSehirleri
+            return turkeyCities
         }
         guard let url = URL(string: "https://namazvakitleri.diyanet.gov.tr/tr-TR/home/GetRegList?ChangeType=country&CountryId=\(countryId)") else {
             return [City(id: "1", name: "MERKEZ")]
@@ -272,9 +272,9 @@ public class DiyanetApiService {
                     items = json["StateRegionList"] as? [[String: Any]] ?? []
                 }
                 var results: [City] = []
-                for it in items {
-                    let name = (it["SehirAdi"] as? String) ?? (it["IlceAdi"] as? String) ?? ""
-                    let id = (it["SehirID"] as? String) ?? (it["IlceID"] as? String) ?? ""
+                for item in items {
+                    let name = (item["SehirAdi"] as? String) ?? (item["IlceAdi"] as? String) ?? ""
+                    let id = (item["SehirID"] as? String) ?? (item["IlceID"] as? String) ?? ""
                     if !name.trimmingCharacters(in: .whitespaces).isEmpty && !id.isEmpty {
                         results.append(City(id: id, name: name.trimmingCharacters(in: .whitespaces)))
                     }
@@ -309,9 +309,9 @@ public class DiyanetApiService {
                     items = json["StateList"] as? [[String: Any]] ?? []
                 }
                 var results: [District] = []
-                for it in items {
-                    let name = (it["IlceAdi"] as? String) ?? (it["SehirAdi"] as? String) ?? ""
-                    let id = (it["IlceID"] as? String) ?? (it["SehirID"] as? String) ?? ""
+                for item in items {
+                    let name = (item["IlceAdi"] as? String) ?? (item["SehirAdi"] as? String) ?? ""
+                    let id = (item["IlceID"] as? String) ?? (item["SehirID"] as? String) ?? ""
                     if !name.trimmingCharacters(in: .whitespaces).isEmpty && !id.isEmpty {
                         results.append(District(id: id, name: name.trimmingCharacters(in: .whitespaces)))
                     }
@@ -352,40 +352,88 @@ public class DiyanetApiService {
         return []
     }
 
+    private static let turkishMonthMap: [String: String] = [
+        "Ocak": "01", "Şubat": "02", "Mart": "03", "Nisan": "04",
+        "Mayıs": "05", "Haziran": "06", "Temmuz": "07", "Ağustos": "08",
+        "Eylül": "09", "Ekim": "10", "Kasım": "11", "Aralık": "12"
+    ]
+
+    private func parseGregorianDate(_ dateStr: String) -> String? {
+        let parts = dateStr.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+        guard parts.count >= 3,
+              let dayNum = Int(parts[0]),
+              let month = Self.turkishMonthMap[parts[1]],
+              parts[2].count == 4, Int(parts[2]) != nil else {
+            return nil
+        }
+        return "\(parts[2])-\(month)-\(String(format: "%02d", dayNum))"
+    }
+
+    private func stripHtmlTags(_ text: String) -> String {
+        text.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private func parseHtml(_ html: String) -> [PrayerTimes] {
         var results: [PrayerTimes] = []
-        let rowRegex = try? NSRegularExpression(pattern: "<tr[^>]*data-date=\"([^\"]+)\"[^>]*>([\\s\\S]*?)</tr>", options: [])
-        let timeRegex = try? NSRegularExpression(pattern: "<td>(\\d{2}:\\d{2})</td>", options: [])
+        var seenDates = Set<String>()
+        let trRegex = try? NSRegularExpression(pattern: "<tr([^>]*)>([\\s\\S]*?)</tr>", options: [])
+        let tdRegex = try? NSRegularExpression(pattern: "<td[^>]*>([\\s\\S]*?)</td>", options: [])
+        let dataDateRegex = try? NSRegularExpression(pattern: "data-date=\"(\\d{4}-\\d{2}-\\d{2})\"", options: [])
 
-        guard let rowRegex = rowRegex, let timeRegex = timeRegex else { return results }
-        let nsString = html as NSString
-        let matches = rowRegex.matches(in: html, options: [], range: NSRange(location: 0, length: nsString.length))
+        guard let trRegex = trRegex, let tdRegex = tdRegex else { return results }
+        let nsHtml = html as NSString
+        let matches = trRegex.matches(in: html, options: [], range: NSRange(location: 0, length: nsHtml.length))
 
         for match in matches {
             guard match.numberOfRanges >= 3 else { continue }
-            let dateStr = nsString.substring(with: match.range(at: 1))
-            let rowHtml = nsString.substring(with: match.range(at: 2)) as NSString
+            let attrs = nsHtml.substring(with: match.range(at: 1))
+            let rowStr = nsHtml.substring(with: match.range(at: 2))
+            let nsRow = rowStr as NSString
 
-            let timeMatches = timeRegex.matches(in: rowHtml as String, options: [], range: NSRange(location: 0, length: rowHtml.length))
-            var times: [String] = []
-            for tm in timeMatches {
-                if tm.numberOfRanges >= 2 {
-                    times.append(rowHtml.substring(with: tm.range(at: 1)))
+            let tdMatches = tdRegex.matches(in: rowStr, options: [], range: NSRange(location: 0, length: nsRow.length))
+            var cells: [String] = []
+            cells.reserveCapacity(tdMatches.count)
+            for tdMatch in tdMatches {
+                if tdMatch.numberOfRanges >= 2 {
+                    cells.append(stripHtmlTags(nsRow.substring(with: tdMatch.range(at: 1))))
                 }
             }
 
-            if times.count >= 6 {
-                let rowDate = TimeUtil.parseDate(dateStr) ?? Date()
-                let hijri = Calverter.getHijriDate(date: rowDate, language: "tr")
+            guard cells.count >= 7 else { continue }
+
+            var formattedDate = parseGregorianDate(cells[0])
+            if formattedDate == nil, let dataDateRegex = dataDateRegex {
+                let nsAttrs = attrs as NSString
+                if let dateMatch = dataDateRegex.firstMatch(in: attrs, options: [], range: NSRange(location: 0, length: nsAttrs.length)),
+                   dateMatch.numberOfRanges >= 2 {
+                    formattedDate = nsAttrs.substring(with: dateMatch.range(at: 1))
+                }
+            }
+            guard let dateStr = formattedDate, !seenDates.contains(dateStr) else { continue }
+            seenDates.insert(dateStr)
+
+            if cells.count >= 8 {
                 results.append(PrayerTimes(
                     date: dateStr,
-                    hijriDate: hijri,
-                    imsak: times[0],
-                    gunes: times[1],
-                    ogle: times[2],
-                    ikindi: times[3],
-                    aksam: times[4],
-                    yatsi: times[5]
+                    hijriDate: cells[1],
+                    imsak: cells[2],
+                    gunes: cells[3],
+                    ogle: cells[4],
+                    ikindi: cells[5],
+                    aksam: cells[6],
+                    yatsi: cells[7]
+                ))
+            } else {
+                results.append(PrayerTimes(
+                    date: dateStr,
+                    hijriDate: "",
+                    imsak: cells[1],
+                    gunes: cells[2],
+                    ogle: cells[3],
+                    ikindi: cells[4],
+                    aksam: cells[5],
+                    yatsi: cells[6]
                 ))
             }
         }

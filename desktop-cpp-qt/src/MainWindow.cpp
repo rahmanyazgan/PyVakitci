@@ -40,86 +40,86 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     m_windowFlags = windowFlags();
 
     // Application directory and audio/sounds location
-    m_programinKonumu = QCoreApplication::applicationDirPath().replace("\\", "/");
-    QString soundsSub = QFile::exists(m_programinKonumu + "/sounds") ? "/sounds" : "/ses_dosyalari";
-    if (!QFile::exists(m_programinKonumu + soundsSub)) {
-        QDir upDir(m_programinKonumu);
+    m_appDir = QCoreApplication::applicationDirPath().replace("\\", "/");
+    QString soundsSub = QFile::exists(m_appDir + "/sounds") ? "/sounds" : "/ses_dosyalari";
+    if (!QFile::exists(m_appDir + soundsSub)) {
+        QDir upDir(m_appDir);
         for (int depth = 0; depth < 2 && upDir.cdUp(); ++depth) {
             QString base = upDir.absolutePath().replace("\\", "/");
             if (QFile::exists(base + "/sounds") || QFile::exists(base + "/ses_dosyalari")) {
-                m_programinKonumu = base;
+                m_appDir = base;
                 break;
             }
             if (QFile::exists(base + "/desktop-python-qt/sounds") || QFile::exists(base + "/desktop-python-qt/ses_dosyalari")) {
-                m_programinKonumu = base + "/desktop-python-qt";
+                m_appDir = base + "/desktop-python-qt";
                 break;
             }
         }
     }
-    soundsSub = QFile::exists(m_programinKonumu + "/sounds") ? "/sounds/" : "/ses_dosyalari/";
-    m_sesDosyalariKonum = m_programinKonumu + soundsSub;
+    soundsSub = QFile::exists(m_appDir + "/sounds") ? "/sounds/" : "/ses_dosyalari/";
+    m_soundsDir = m_appDir + soundsSub;
 
-    m_ayarlarKonum = QDir::homePath().replace("\\", "/") + "/.PyVakitci-1.8";
-    QDir().mkpath(m_ayarlarKonum);
+    m_configDir = QDir::homePath().replace("\\", "/") + "/.PyVakitci-1.8";
+    QDir().mkpath(m_configDir);
 
-    m_ayarDosyasi = m_ayarlarKonum + "/ayarlar-cpp.ini";
-    if (!QFile::exists(m_ayarDosyasi) && QFile::exists(m_ayarlarKonum + "/ayarlar.ini")) {
-        QFile::copy(m_ayarlarKonum + "/ayarlar.ini", m_ayarDosyasi);
+    m_settingsFile = m_configDir + "/ayarlar-cpp.ini";
+    if (!QFile::exists(m_settingsFile) && QFile::exists(m_configDir + "/ayarlar.ini")) {
+        QFile::copy(m_configDir + "/ayarlar.ini", m_settingsFile);
     }
-    m_settings = new QSettings(m_ayarDosyasi, QSettings::IniFormat, this);
+    m_settings = new QSettings(m_settingsFile, QSettings::IniFormat, this);
     Localization::init();
-    QString kayitliDil = m_settings->value("Ayarlar/dil", Localization::detectSystemLanguage()).toString();
-    Localization::setLanguage(kayitliDil);
+    QString savedLang = m_settings->value("Ayarlar/dil", Localization::detectSystemLanguage()).toString();
+    Localization::setLanguage(savedLang);
 
-    m_veritabaniDosyasi = m_ayarlarKonum + "/pyvakitci.db";
-    QString eskiDb = m_ayarlarKonum + "/diyanet.db";
-    if (!QFile::exists(m_veritabaniDosyasi) && QFile::exists(eskiDb)) {
-        QFile::rename(eskiDb, m_veritabaniDosyasi);
+    m_dbFile = m_configDir + "/pyvakitci.db";
+    QString legacyDb = m_configDir + "/diyanet.db";
+    if (!QFile::exists(m_dbFile) && QFile::exists(legacyDb)) {
+        QFile::rename(legacyDb, m_dbFile);
     }
-    m_vakitler = new Vakitler(m_veritabaniDosyasi, this);
+    m_prayerTimes = new PrayerTimes(m_dbFile, this);
 
     m_player = new QMediaPlayer(this);
-    m_onizlemePlayer = new QMediaPlayer(this);
+    m_previewPlayer = new QMediaPlayer(this);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     m_audioOutput = new QAudioOutput(this);
-    m_onizlemeAudioOutput = new QAudioOutput(this);
+    m_previewAudioOutput = new QAudioOutput(this);
     m_player->setAudioOutput(m_audioOutput);
-    m_onizlemePlayer->setAudioOutput(m_onizlemeAudioOutput);
+    m_previewPlayer->setAudioOutput(m_previewAudioOutput);
 #endif
-    connect(m_onizlemePlayer, &QMediaPlayer::mediaStatusChanged, this, &MainWindow::onSesDurumDegisti);
+    connect(m_previewPlayer, &QMediaPlayer::mediaStatusChanged, this, &MainWindow::onPreviewMediaStatusChanged);
 
     setupUI();
     setupMenuBar();
     setupTray();
-    pencereStiliniUygula("Fusion", false);
-    bolgeselAyarlariHazirla();
-    ekrandaOrtala();
-    sesVarsayilanAyarlar();
+    applyWindowStyle("Fusion", false);
+    initRegionalSettings();
+    centerOnScreen();
+    resetDefaultSoundPaths();
 
     m_animTimer = new QTimer(this);
-    connect(m_animTimer, &QTimer::timeout, this, &MainWindow::onAnimasyonTick);
+    connect(m_animTimer, &QTimer::timeout, this, &MainWindow::onAnimationTick);
     m_animTimer->start(33); // 30 FPS
 
     m_clockTimer = new QTimer(this);
-    connect(m_clockTimer, &QTimer::timeout, this, &MainWindow::onSaatGuncelle);
+    connect(m_clockTimer, &QTimer::timeout, this, &MainWindow::onClockTick);
     m_clockTimer->start(600);
 
-    m_simdikiTarih = QDate::currentDate().toString(Qt::ISODate);
-    ayarlariUygula();
+    m_currentIsoDate = QDate::currentDate().toString(Qt::ISODate);
+    loadAndApplySettings();
     retranslateUi();
-    trayIconGoster();
-    hicriTarihiGuncelle();
-    onSaatGuncelle();
+    updateTrayVisibility();
+    updateHijriDate();
+    onClockTick();
 
-    if (m_chkBesmele->isChecked()) {
-        sesDosyasiniAc(m_sesDosyalariKonum + "besmele.mp3");
+    if (m_chkBasmala->isChecked()) {
+        playAudioFile(m_soundsDir + "besmele.mp3");
     }
 }
 
 MainWindow::~MainWindow() {
 }
 
-int MainWindow::ayarInt(const QVariant& val, int def) {
+int MainWindow::parseSettingInt(const QVariant& val, int def) {
     if (val.isNull() || !val.isValid()) return def;
     QString s = val.toString().trimmed().toLower();
     if (s == "true") return 2;
@@ -129,7 +129,7 @@ int MainWindow::ayarInt(const QVariant& val, int def) {
     return ok ? v : def;
 }
 
-void MainWindow::ekrandaOrtala() {
+void MainWindow::centerOnScreen() {
     if (QScreen* scr = QGuiApplication::primaryScreen()) {
         QRect g = scr->geometry();
         move((g.width() - geometry().width()) / 2, (g.height() - geometry().height()) / 2);
@@ -151,13 +151,13 @@ void MainWindow::setupUI() {
     m_tabWidget->setIconSize(QSize(38, 38));
     m_tabWidget->setUsesScrollButtons(false);
     m_tabWidget->tabBar()->setExpanding(false);
-    connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::onSekmeDegisti);
+    connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
 
-    setupVakitTab();
-    setupHavaDurumuTab();
-    setupAyarlarTab();
-    setupSesTab();
-    setupLinklerTab();
+    setupPrayerTab();
+    setupWeatherTab();
+    setupSettingsTab();
+    setupSoundTab();
+    setupLinksTab();
 
     QStatusBar* sb = new QStatusBar(this);
     sb->setObjectName("statusbar");
@@ -166,7 +166,7 @@ void MainWindow::setupUI() {
     sb->showMessage(Localization::tr("kaynak"));
 }
 
-QIcon MainWindow::havaDurumuIkonuOlustur() {
+QIcon MainWindow::createWeatherTabIcon() {
     QPixmap pix(64, 64);
     pix.fill(Qt::transparent);
     QPainter p(&pix);
@@ -188,178 +188,178 @@ QIcon MainWindow::havaDurumuIkonuOlustur() {
     p.drawEllipse(QPointF(24, 24), 11, 11);
 
     p.setBrush(QColor("#ffffff"));
-    QPainterPath bulut;
-    bulut.setFillRule(Qt::WindingFill);
-    bulut.addRoundedRect(QRectF(16, 31, 34, 15), 7.5, 7.5);
-    bulut.addEllipse(QPointF(26, 29), 9, 9);
-    bulut.addEllipse(QPointF(37, 27), 10, 10);
-    p.drawPath(bulut);
+    QPainterPath cloud;
+    cloud.setFillRule(Qt::WindingFill);
+    cloud.addRoundedRect(QRectF(16, 31, 34, 15), 7.5, 7.5);
+    cloud.addEllipse(QPointF(26, 29), 9, 9);
+    cloud.addEllipse(QPointF(37, 27), 10, 10);
+    p.drawPath(cloud);
     p.end();
 
-    QIcon ikon;
-    ikon.addPixmap(pix, QIcon::Normal, QIcon::Off);
-    return ikon;
+    QIcon icon;
+    icon.addPixmap(pix, QIcon::Normal, QIcon::Off);
+    return icon;
 }
 
-void MainWindow::setupVakitTab() {
-    m_vakitTab = new QWidget();
-    m_vakitTab->setObjectName("pyvakitci_tab");
+void MainWindow::setupPrayerTab() {
+    m_prayerTab = new QWidget();
+    m_prayerTab->setObjectName("pyvakitci_tab");
 
-    // 1. Klasik Görünüm (Ui_PyVakitci.py ile birebir aynı)
-    m_bilgilerGroupBox = new QGroupBox(m_vakitTab);
-    m_bilgilerGroupBox->setGeometry(13, 12, 301, 64);
-    m_bilgilerGroupBox->setFont(QFont("Arial", 10));
-    m_bilgilerGroupBox->setTitle("");
-    m_bilgilerGroupBox->setObjectName("bilgiler_groupBox");
-    m_bilgilerGroupBox->hide();
+    // 1. Classic View
+    m_infoGroupBox = new QGroupBox(m_prayerTab);
+    m_infoGroupBox->setGeometry(13, 12, 301, 64);
+    m_infoGroupBox->setFont(QFont("Arial", 10));
+    m_infoGroupBox->setTitle("");
+    m_infoGroupBox->setObjectName("bilgiler_groupBox");
+    m_infoGroupBox->hide();
 
-    m_klasikUlkeLabel = new QLabel("...", m_bilgilerGroupBox);
-    m_klasikUlkeLabel->setGeometry(10, 10, 150, 16);
-    m_klasikUlkeLabel->setFont(QFont("Arial", 8));
-    m_klasikUlkeLabel->setObjectName("ulke_label");
+    m_classicCountryLabel = new QLabel("...", m_infoGroupBox);
+    m_classicCountryLabel->setGeometry(10, 10, 150, 16);
+    m_classicCountryLabel->setFont(QFont("Arial", 8));
+    m_classicCountryLabel->setObjectName("ulke_label");
 
-    m_klasikSehirLabel = new QLabel("...", m_bilgilerGroupBox);
-    m_klasikSehirLabel->setGeometry(10, 40, 160, 16);
-    m_klasikSehirLabel->setFont(QFont("Arial", 10));
-    m_klasikSehirLabel->setObjectName("sehir_label");
+    m_classicCityLabel = new QLabel("...", m_infoGroupBox);
+    m_classicCityLabel->setGeometry(10, 40, 160, 16);
+    m_classicCityLabel->setFont(QFont("Arial", 10));
+    m_classicCityLabel->setObjectName("sehir_label");
 
-    m_klasikMiladiLabel = new QLabel("...", m_bilgilerGroupBox);
-    m_klasikMiladiLabel->setGeometry(198, 10, 98, 16);
-    m_klasikMiladiLabel->setFont(QFont("Arial", 8));
-    m_klasikMiladiLabel->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
-    m_klasikMiladiLabel->setObjectName("miladi_tarih");
+    m_classicGregorianLabel = new QLabel("...", m_infoGroupBox);
+    m_classicGregorianLabel->setGeometry(198, 10, 98, 16);
+    m_classicGregorianLabel->setFont(QFont("Arial", 8));
+    m_classicGregorianLabel->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
+    m_classicGregorianLabel->setObjectName("miladi_tarih");
 
-    m_klasikHicriLabel = new QLabel("...", m_bilgilerGroupBox);
-    m_klasikHicriLabel->setGeometry(156, 25, 140, 16);
-    m_klasikHicriLabel->setFont(QFont("Arial", 8));
-    m_klasikHicriLabel->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
-    m_klasikHicriLabel->setObjectName("hicri_tarih");
+    m_classicHijriLabel = new QLabel("...", m_infoGroupBox);
+    m_classicHijriLabel->setGeometry(156, 25, 140, 16);
+    m_classicHijriLabel->setFont(QFont("Arial", 8));
+    m_classicHijriLabel->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
+    m_classicHijriLabel->setObjectName("hicri_tarih");
 
-    m_klasikSaatLabel = new QLabel("...", m_bilgilerGroupBox);
-    m_klasikSaatLabel->setGeometry(204, 40, 92, 16);
-    m_klasikSaatLabel->setFont(QFont("Arial", 8));
-    m_klasikSaatLabel->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
-    m_klasikSaatLabel->setObjectName("saat_label");
+    m_classicClockLabel = new QLabel("...", m_infoGroupBox);
+    m_classicClockLabel->setGeometry(204, 40, 92, 16);
+    m_classicClockLabel->setFont(QFont("Arial", 8));
+    m_classicClockLabel->setAlignment(Qt::AlignRight | Qt::AlignTrailing | Qt::AlignVCenter);
+    m_classicClockLabel->setObjectName("saat_label");
 
-    m_namazVakitleriGroupBox = new QGroupBox(m_vakitTab);
-    m_namazVakitleriGroupBox->setGeometry(13, 84, 301, 301);
-    m_namazVakitleriGroupBox->setFont(QFont("Arial", 10));
-    m_namazVakitleriGroupBox->setTitle("");
-    m_namazVakitleriGroupBox->setObjectName("namaz_vakitleri_groupBox");
-    m_namazVakitleriGroupBox->hide();
+    m_prayerTimesGroupBox = new QGroupBox(m_prayerTab);
+    m_prayerTimesGroupBox->setGeometry(13, 84, 301, 301);
+    m_prayerTimesGroupBox->setFont(QFont("Arial", 10));
+    m_prayerTimesGroupBox->setTitle("");
+    m_prayerTimesGroupBox->setObjectName("namaz_vakitleri_groupBox");
+    m_prayerTimesGroupBox->hide();
 
-    m_klasikDurumLabel = new QLabel("...", m_namazVakitleriGroupBox);
-    m_klasikDurumLabel->setGeometry(10, 15, 281, 20);
-    m_klasikDurumLabel->setFont(QFont("Arial", 11));
-    m_klasikDurumLabel->setAlignment(Qt::AlignCenter);
-    m_klasikDurumLabel->setObjectName("namaz_vakti_label");
+    m_classicStatusLabel = new QLabel("...", m_prayerTimesGroupBox);
+    m_classicStatusLabel->setGeometry(10, 15, 281, 20);
+    m_classicStatusLabel->setFont(QFont("Arial", 11));
+    m_classicStatusLabel->setAlignment(Qt::AlignCenter);
+    m_classicStatusLabel->setObjectName("namaz_vakti_label");
 
-    m_klasikLine = new QFrame(m_namazVakitleriGroupBox);
-    m_klasikLine->setGeometry(40, 30, 221, 16);
-    m_klasikLine->setFrameShape(QFrame::HLine);
-    m_klasikLine->setFrameShadow(QFrame::Sunken);
-    m_klasikLine->setObjectName("line");
+    m_classicLine = new QFrame(m_prayerTimesGroupBox);
+    m_classicLine->setGeometry(40, 30, 221, 16);
+    m_classicLine->setFrameShape(QFrame::HLine);
+    m_classicLine->setFrameShadow(QFrame::Sunken);
+    m_classicLine->setObjectName("line");
 
-    static const QStringList vakitKeys = {"imsak", "gunes", "ogle", "ikindi", "aksam", "yatsi"};
-    static const QStringList vakitAdlari = {"İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"};
+    static const QStringList prayerKeys = {"imsak", "gunes", "ogle", "ikindi", "aksam", "yatsi"};
+    static const QStringList prayerNames = {"İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"};
 
     for (int i = 0; i < 6; ++i) {
-        QLabel* ad = new QLabel(vakitAdlari[i], m_namazVakitleriGroupBox);
-        ad->setGeometry(92, 55 + i * 30, 50, 20);
-        ad->setFont(QFont("Arial", 11));
-        ad->setObjectName(vakitKeys[i] + "_label");
+        QLabel* nameLbl = new QLabel(prayerNames[i], m_prayerTimesGroupBox);
+        nameLbl->setGeometry(92, 55 + i * 30, 50, 20);
+        nameLbl->setFont(QFont("Arial", 11));
+        nameLbl->setObjectName(prayerKeys[i] + "_label");
 
-        QLabel* nokta = new QLabel(":", m_namazVakitleriGroupBox);
-        nokta->setGeometry(152, 57 + i * 30, 10, 16);
-        nokta->setFont(QFont("Arial", 10));
+        QLabel* colonLbl = new QLabel(":", m_prayerTimesGroupBox);
+        colonLbl->setGeometry(152, 57 + i * 30, 10, 16);
+        colonLbl->setFont(QFont("Arial", 10));
 
-        QLabel* val = new QLabel("...", m_namazVakitleriGroupBox);
-        val->setGeometry(172, 58 + i * 30, 50, 16);
-        val->setFont(QFont("Arial", 11));
-        val->setObjectName(vakitKeys[i] + "_saat_label");
-        m_klasikVakitLabels[vakitKeys[i]] = val;
-        m_klasikVakitAdLabels[vakitKeys[i]] = ad;
+        QLabel* valLbl = new QLabel("...", m_prayerTimesGroupBox);
+        valLbl->setGeometry(172, 58 + i * 30, 50, 16);
+        valLbl->setFont(QFont("Arial", 11));
+        valLbl->setObjectName(prayerKeys[i] + "_saat_label");
+        m_classicPrayerTimeLabels[prayerKeys[i]] = valLbl;
+        m_classicPrayerNameLabels[prayerKeys[i]] = nameLbl;
     }
 
-    m_klasikSonrakiVakitLabel = new QLabel("...", m_namazVakitleriGroupBox);
-    m_klasikSonrakiVakitLabel->setGeometry(95, 235, 130, 16);
-    m_klasikSonrakiVakitLabel->setFont(QFont("Arial", 9));
-    m_klasikSonrakiVakitLabel->setObjectName("sonraki_vakit_label");
+    m_classicNextPrayerLabel = new QLabel("...", m_prayerTimesGroupBox);
+    m_classicNextPrayerLabel->setGeometry(95, 235, 130, 16);
+    m_classicNextPrayerLabel->setFont(QFont("Arial", 9));
+    m_classicNextPrayerLabel->setObjectName("sonraki_vakit_label");
 
-    m_klasikKalanSureLabel = new QLabel("...", m_namazVakitleriGroupBox);
-    m_klasikKalanSureLabel->setGeometry(120, 255, 120, 16);
-    m_klasikKalanSureLabel->setFont(QFont("Arial", 11));
-    m_klasikKalanSureLabel->setObjectName("kalan_sure_label");
+    m_classicRemainingTimeLabel = new QLabel("...", m_prayerTimesGroupBox);
+    m_classicRemainingTimeLabel->setGeometry(120, 255, 120, 16);
+    m_classicRemainingTimeLabel->setFont(QFont("Arial", 11));
+    m_classicRemainingTimeLabel->setObjectName("kalan_sure_label");
 
-    m_klasikDiniGunLabel = new QLabel("", m_namazVakitleriGroupBox);
-    m_klasikDiniGunLabel->setGeometry(10, 275, 281, 20);
-    m_klasikDiniGunLabel->setFont(QFont("Arial", 11));
-    m_klasikDiniGunLabel->setAlignment(Qt::AlignCenter);
-    m_klasikDiniGunLabel->setObjectName("dini_gun_label");
+    m_classicReligiousDayLabel = new QLabel("", m_prayerTimesGroupBox);
+    m_classicReligiousDayLabel->setGeometry(10, 275, 281, 20);
+    m_classicReligiousDayLabel->setFont(QFont("Arial", 11));
+    m_classicReligiousDayLabel->setAlignment(Qt::AlignCenter);
+    m_classicReligiousDayLabel->setObjectName("dini_gun_label");
 
-    // 2. Animasyonlu Vakit Saati (Kadran) Widget'ı
-    m_vakitSaatiWidget = new VakitSaatiWidget(m_vakitTab);
-    m_vakitSaatiWidget->setGeometry(10, 8, 306, 378);
-    m_vakitSaatiWidget->hide();
+    // 2. Animated Prayer Clock Dial Widget
+    m_prayerClockWidget = new PrayerClockWidget(m_prayerTab);
+    m_prayerClockWidget->setGeometry(10, 8, 306, 378);
+    m_prayerClockWidget->hide();
 
-    // 3. Dinamik Gökyüzü & Hilal Widget'ı
-    m_gokyuzuWidget = new GokyuzuWidget(m_vakitTab);
-    m_gokyuzuWidget->setGeometry(10, 8, 306, 378);
-    m_gokyuzuWidget->show();
+    // 3. Dynamic Sky & Crescent Widget
+    m_skyWidget = new SkyWidget(m_prayerTab);
+    m_skyWidget->setGeometry(10, 8, 306, 378);
+    m_skyWidget->show();
 
-    // 4. Modern Kart Paneli
-    m_modernPanel = new QWidget(m_vakitTab);
+    // 4. Modern Cards Panel
+    m_modernPanel = new QWidget(m_prayerTab);
     m_modernPanel->setGeometry(10, 8, 306, 378);
     m_modernPanel->setObjectName("modern_panel");
     m_modernPanel->hide();
 
-    QFrame* ustKart = new QFrame(m_modernPanel);
-    ustKart->setGeometry(2, 2, 302, 74);
-    ustKart->setObjectName("modern_ust_kart");
+    QFrame* topCard = new QFrame(m_modernPanel);
+    topCard->setGeometry(2, 2, 302, 74);
+    topCard->setObjectName("modern_ust_kart");
 
-    m_modernUlkeLabel = new QLabel(ustKart);
-    m_modernUlkeLabel->setGeometry(14, 12, 145, 16);
-    m_modernUlkeLabel->setObjectName("modern_ulke_label");
+    m_modernCountryLabel = new QLabel(topCard);
+    m_modernCountryLabel->setGeometry(14, 12, 145, 16);
+    m_modernCountryLabel->setObjectName("modern_ulke_label");
 
-    m_modernSehirLabel = new QLabel(ustKart);
-    m_modernSehirLabel->setGeometry(14, 29, 155, 24);
-    m_modernSehirLabel->setObjectName("modern_sehir_label");
+    m_modernCityLabel = new QLabel(topCard);
+    m_modernCityLabel->setGeometry(14, 29, 155, 24);
+    m_modernCityLabel->setObjectName("modern_sehir_label");
 
-    m_modernDiniGunLabel = new QLabel(ustKart);
-    m_modernDiniGunLabel->setGeometry(14, 53, 155, 16);
-    m_modernDiniGunLabel->setObjectName("modern_dini_gun_label");
+    m_modernReligiousDayLabel = new QLabel(topCard);
+    m_modernReligiousDayLabel->setGeometry(14, 53, 155, 16);
+    m_modernReligiousDayLabel->setObjectName("modern_dini_gun_label");
 
-    m_modernSaatLabel = new QLabel(ustKart);
-    m_modernSaatLabel->setGeometry(140, 12, 148, 17);
-    m_modernSaatLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    m_modernSaatLabel->setObjectName("modern_saat_label");
+    m_modernClockLabel = new QLabel(topCard);
+    m_modernClockLabel->setGeometry(140, 12, 148, 17);
+    m_modernClockLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_modernClockLabel->setObjectName("modern_saat_label");
 
-    m_modernMiladiLabel = new QLabel(ustKart);
-    m_modernMiladiLabel->setGeometry(140, 33, 148, 17);
-    m_modernMiladiLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    m_modernMiladiLabel->setObjectName("modern_miladi_label");
+    m_modernGregorianLabel = new QLabel(topCard);
+    m_modernGregorianLabel->setGeometry(140, 33, 148, 17);
+    m_modernGregorianLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_modernGregorianLabel->setObjectName("modern_miladi_label");
 
-    m_modernHicriLabel = new QLabel(ustKart);
-    m_modernHicriLabel->setGeometry(120, 51, 168, 17);
-    m_modernHicriLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    m_modernHicriLabel->setObjectName("modern_hicri_label");
+    m_modernHijriLabel = new QLabel(topCard);
+    m_modernHijriLabel->setGeometry(120, 51, 168, 17);
+    m_modernHijriLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_modernHijriLabel->setObjectName("modern_hicri_label");
 
-    QFrame* sayacKart = new QFrame(m_modernPanel);
-    sayacKart->setGeometry(2, 82, 302, 68);
-    sayacKart->setObjectName("modern_sayac_kart");
+    QFrame* counterCard = new QFrame(m_modernPanel);
+    counterCard->setGeometry(2, 82, 302, 68);
+    counterCard->setObjectName("modern_sayac_kart");
 
-    m_modernVakitDurumLabel = new QLabel(sayacKart);
-    m_modernVakitDurumLabel->setGeometry(14, 12, 165, 20);
-    m_modernVakitDurumLabel->setObjectName("modern_vakit_durum_label");
+    m_modernPrayerStatusLabel = new QLabel(counterCard);
+    m_modernPrayerStatusLabel->setGeometry(14, 12, 165, 20);
+    m_modernPrayerStatusLabel->setObjectName("modern_vakit_durum_label");
 
-    m_modernKalanBaslikLabel = new QLabel(sayacKart);
-    m_modernKalanBaslikLabel->setGeometry(14, 36, 165, 18);
-    m_modernKalanBaslikLabel->setObjectName("modern_kalan_baslik_label");
+    m_modernRemainingTitleLabel = new QLabel(counterCard);
+    m_modernRemainingTitleLabel->setGeometry(14, 36, 165, 18);
+    m_modernRemainingTitleLabel->setObjectName("modern_kalan_baslik_label");
 
-    m_modernKalanSureLabel = new QLabel(sayacKart);
-    m_modernKalanSureLabel->setGeometry(168, 12, 120, 44);
-    m_modernKalanSureLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    m_modernKalanSureLabel->setObjectName("modern_kalan_sure_label");
+    m_modernRemainingTimeLabel = new QLabel(counterCard);
+    m_modernRemainingTimeLabel->setGeometry(168, 12, 120, 44);
+    m_modernRemainingTimeLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_modernRemainingTimeLabel->setObjectName("modern_kalan_sure_label");
 
     for (int i = 0; i < 6; ++i) {
         int y = 156 + i * 37;
@@ -368,11 +368,11 @@ void MainWindow::setupVakitTab() {
         row->setProperty("vakitSatiri", "true");
         row->setProperty("aktif", "false");
 
-        QLabel* adLbl = new QLabel(vakitAdlari[i], row);
-        adLbl->setGeometry(14, 0, 100, 34);
-        adLbl->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        adLbl->setProperty("vakitAd", "true");
-        adLbl->setProperty("aktif", "false");
+        QLabel* nameLbl = new QLabel(prayerNames[i], row);
+        nameLbl->setGeometry(14, 0, 100, 34);
+        nameLbl->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        nameLbl->setProperty("vakitAd", "true");
+        nameLbl->setProperty("aktif", "false");
 
         QLabel* badge = new QLabel("AKTİF", row);
         badge->setGeometry(122, 8, 56, 18);
@@ -380,341 +380,347 @@ void MainWindow::setupVakitTab() {
         badge->setProperty("vakitBadge", "true");
         badge->hide();
 
-        QLabel* stLbl = new QLabel("--:--", row);
-        stLbl->setGeometry(195, 0, 93, 34);
-        stLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        stLbl->setProperty("vakitSaat", "true");
-        stLbl->setProperty("aktif", "false");
+        QLabel* timeLbl = new QLabel("--:--", row);
+        timeLbl->setGeometry(195, 0, 93, 34);
+        timeLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        timeLbl->setProperty("vakitSaat", "true");
+        timeLbl->setProperty("aktif", "false");
 
-        m_modernSatirFrames[vakitKeys[i]] = row;
-        m_modernAdLabels[vakitKeys[i]] = adLbl;
-        m_modernBadgeLabels[vakitKeys[i]] = badge;
-        m_modernSaatLabels[vakitKeys[i]] = stLbl;
+        m_modernRowFrames[prayerKeys[i]] = row;
+        m_modernNameLabels[prayerKeys[i]] = nameLbl;
+        m_modernBadgeLabels[prayerKeys[i]] = badge;
+        m_modernTimeLabels[prayerKeys[i]] = timeLbl;
     }
 
-    m_tabWidget->addTab(m_vakitTab, QIcon(":/resimler/cami.png"), "");
+    m_tabWidget->addTab(m_prayerTab, QIcon(":/resimler/cami.png"), "");
     m_tabWidget->setTabToolTip(0, Localization::tr("tab_saat"));
 }
 
-void MainWindow::setupHavaDurumuTab() {
-    m_havaTab = new QWidget();
-    m_havaTab->setObjectName("bolgesel_ayarlar_tab");
+void MainWindow::setupWeatherTab() {
+    m_weatherTab = new QWidget();
+    m_weatherTab->setObjectName("bolgesel_ayarlar_tab");
 
-    m_havaWidget = new HavaDurumuWidget(m_havaTab);
-    m_havaWidget->setGeometry(10, 8, 306, 378);
-    m_havaWidget->show();
+    m_weatherWidget = new WeatherWidget(m_weatherTab);
+    m_weatherWidget->setGeometry(10, 8, 306, 378);
+    m_weatherWidget->show();
 
-    m_tabWidget->addTab(m_havaTab, havaDurumuIkonuOlustur(), "");
+    m_tabWidget->addTab(m_weatherTab, createWeatherTabIcon(), "");
     m_tabWidget->setTabToolTip(1, Localization::tr("tab_hava"));
 }
 
-void MainWindow::setupAyarlarTab() {
-    m_ayarlarTab = new QWidget();
-    m_ayarlarTab->setObjectName("ayarlar_tab");
+void MainWindow::setupSettingsTab() {
+    m_settingsTab = new QWidget();
+    m_settingsTab->setObjectName("ayarlar_tab");
 
-    QButtonGroup* subTabGroup = new QButtonGroup(m_ayarlarTab);
+    QButtonGroup* subTabGroup = new QButtonGroup(m_settingsTab);
     subTabGroup->setExclusive(true);
 
-    m_btnGenelAyarlar = new QPushButton("⚙️ Genel Ayarlar", m_ayarlarTab);
-    m_btnGenelAyarlar->setGeometry(13, 6, 148, 27);
-    m_btnGenelAyarlar->setCheckable(true);
-    m_btnGenelAyarlar->setChecked(true);
-    m_btnGenelAyarlar->setCursor(Qt::PointingHandCursor);
-    m_btnGenelAyarlar->setProperty("ayarAltSekme", "true");
+    m_btnGeneralSettings = new QPushButton("⚙️ Genel Ayarlar", m_settingsTab);
+    m_btnGeneralSettings->setGeometry(13, 6, 148, 27);
+    m_btnGeneralSettings->setCheckable(true);
+    m_btnGeneralSettings->setChecked(true);
+    m_btnGeneralSettings->setCursor(Qt::PointingHandCursor);
+    m_btnGeneralSettings->setProperty("ayarAltSekme", "true");
 
-    m_btnBolgeselAyarlar = new QPushButton("🌍 Bölgesel Ayarlar", m_ayarlarTab);
-    m_btnBolgeselAyarlar->setGeometry(166, 6, 148, 27);
-    m_btnBolgeselAyarlar->setCheckable(true);
-    m_btnBolgeselAyarlar->setCursor(Qt::PointingHandCursor);
-    m_btnBolgeselAyarlar->setProperty("ayarAltSekme", "true");
+    m_btnRegionalSettings = new QPushButton("🌍 Bölgesel Ayarlar", m_settingsTab);
+    m_btnRegionalSettings->setGeometry(166, 6, 148, 27);
+    m_btnRegionalSettings->setCheckable(true);
+    m_btnRegionalSettings->setCursor(Qt::PointingHandCursor);
+    m_btnRegionalSettings->setProperty("ayarAltSekme", "true");
 
-    subTabGroup->addButton(m_btnGenelAyarlar, 0);
-    subTabGroup->addButton(m_btnBolgeselAyarlar, 1);
-    connect(m_btnGenelAyarlar, &QPushButton::clicked, this, [this]() { onAyarAltSekmeDegisti(0); });
-    connect(m_btnBolgeselAyarlar, &QPushButton::clicked, this, [this]() { onAyarAltSekmeDegisti(1); });
+    subTabGroup->addButton(m_btnGeneralSettings, 0);
+    subTabGroup->addButton(m_btnRegionalSettings, 1);
+    connect(m_btnGeneralSettings, &QPushButton::clicked, this, [this]() { onSettingsSubTabChanged(0); });
+    connect(m_btnRegionalSettings, &QPushButton::clicked, this, [this]() { onSettingsSubTabChanged(1); });
 
-    QFont ayarFont("Arial", 11);
+    QFont settingsFont("Arial", 11);
 
-    // 1. Genel Ayarlar GroupBox
-    m_genelAyarlarBox = new QGroupBox(m_ayarlarTab);
-    m_genelAyarlarBox->setObjectName("ayarlar_groupBox");
-    m_genelAyarlarBox->setTitle("");
-    m_genelAyarlarBox->setMinimumSize(280, 348);
-    m_genelAyarlarBox->setGeometry(13, 38, 301, 348);
-    m_genelAyarlarBox->setFont(ayarFont);
+    // 1. General Settings GroupBox
+    m_generalSettingsBox = new QGroupBox(m_settingsTab);
+    m_generalSettingsBox->setObjectName("ayarlar_groupBox");
+    m_generalSettingsBox->setTitle("");
+    m_generalSettingsBox->setMinimumSize(280, 348);
+    m_generalSettingsBox->setGeometry(13, 38, 301, 348);
+    m_generalSettingsBox->setFont(settingsFont);
 
-    m_chkOtoCalistir = new QCheckBox("Açılışta programı otomatik çalıştır", m_genelAyarlarBox);
-    m_chkOtoCalistir->setGeometry(10, 12, 285, 22);
-    m_chkOtoCalistir->setFont(ayarFont);
-    m_chkOtoCalistir->setObjectName("otomatik_calistir_checkBox");
+    m_chkAutostart = new QCheckBox("Açılışta programı otomatik çalıştır", m_generalSettingsBox);
+    m_chkAutostart->setGeometry(10, 12, 285, 22);
+    m_chkAutostart->setFont(settingsFont);
+    m_chkAutostart->setObjectName("otomatik_calistir_checkBox");
 
-    m_chkIkonGoster = new QCheckBox("Sistem tepsisinde ikon göster.", m_genelAyarlarBox);
-    m_chkIkonGoster->setGeometry(10, 36, 285, 22);
-    m_chkIkonGoster->setFont(ayarFont);
-    m_chkIkonGoster->setToolTip("Aktif değilse program çarpıya tıklandığında kapanır.");
-    m_chkIkonGoster->setObjectName("ikon_goster_checkBox");
-    connect(m_chkIkonGoster, &QCheckBox::stateChanged, this, &MainWindow::trayIconGoster);
+    m_chkShowTrayIcon = new QCheckBox("Sistem tepsisinde ikon göster.", m_generalSettingsBox);
+    m_chkShowTrayIcon->setGeometry(10, 36, 285, 22);
+    m_chkShowTrayIcon->setFont(settingsFont);
+    m_chkShowTrayIcon->setToolTip("Aktif değilse program çarpıya tıklandığında kapanır.");
+    m_chkShowTrayIcon->setObjectName("ikon_goster_checkBox");
+    connect(m_chkShowTrayIcon, &QCheckBox::stateChanged, this, &MainWindow::updateTrayVisibility);
 
-    m_chkSistemTepsisindeBaslat = new QCheckBox("Programı sistem tepsisinde başlat", m_genelAyarlarBox);
-    m_chkSistemTepsisindeBaslat->setGeometry(10, 60, 285, 22);
-    m_chkSistemTepsisindeBaslat->setFont(ayarFont);
-    m_chkSistemTepsisindeBaslat->setObjectName("sistem_tepsisinde_baslat_checkBox");
+    m_chkStartInTray = new QCheckBox("Programı sistem tepsisinde başlat", m_generalSettingsBox);
+    m_chkStartInTray->setGeometry(10, 60, 285, 22);
+    m_chkStartInTray->setFont(settingsFont);
+    m_chkStartInTray->setObjectName("sistem_tepsisinde_baslat_checkBox");
 
-    m_chkOtoGuncelle = new QCheckBox("Güncellemeleri kontrol et", m_genelAyarlarBox);
-    m_chkOtoGuncelle->setGeometry(10, 84, 285, 22);
-    m_chkOtoGuncelle->setFont(ayarFont);
-    m_chkOtoGuncelle->setObjectName("otomatik_guncellestir_checkBox");
+    m_chkAutoUpdate = new QCheckBox("Güncellemeleri kontrol et", m_generalSettingsBox);
+    m_chkAutoUpdate->setGeometry(10, 84, 285, 22);
+    m_chkAutoUpdate->setFont(settingsFont);
+    m_chkAutoUpdate->setObjectName("otomatik_guncellestir_checkBox");
 
-    m_chkHerZamanUstte = new QCheckBox("Her zaman üstte göster", m_genelAyarlarBox);
-    m_chkHerZamanUstte->setGeometry(10, 108, 285, 22);
-    m_chkHerZamanUstte->setFont(ayarFont);
-    m_chkHerZamanUstte->setObjectName("her_zaman_ustte_checkBox");
-    connect(m_chkHerZamanUstte, &QCheckBox::stateChanged, this, &MainWindow::herZamanUstte);
+    m_chkAlwaysOnTop = new QCheckBox("Her zaman üstte göster", m_generalSettingsBox);
+    m_chkAlwaysOnTop->setGeometry(10, 108, 285, 22);
+    m_chkAlwaysOnTop->setFont(settingsFont);
+    m_chkAlwaysOnTop->setObjectName("her_zaman_ustte_checkBox");
+    connect(m_chkAlwaysOnTop, &QCheckBox::stateChanged, this, &MainWindow::updateAlwaysOnTop);
 
-    m_chkBesmele = new QCheckBox("Besmele ile başla", m_genelAyarlarBox);
-    m_chkBesmele->setGeometry(10, 132, 285, 22);
-    m_chkBesmele->setFont(ayarFont);
-    m_chkBesmele->setObjectName("besmele_ile_basla_checkBox");
+    m_chkBasmala = new QCheckBox("Besmele ile başla", m_generalSettingsBox);
+    m_chkBasmala->setGeometry(10, 132, 285, 22);
+    m_chkBasmala->setFont(settingsFont);
+    m_chkBasmala->setObjectName("besmele_ile_basla_checkBox");
 
-    m_chkMedyaDuraklat = new QCheckBox("Çalan medyayı duraklat", m_genelAyarlarBox);
-    m_chkMedyaDuraklat->setGeometry(10, 156, 285, 22);
-    m_chkMedyaDuraklat->setFont(ayarFont);
-    m_chkMedyaDuraklat->setToolTip(Localization::tr("medya_duraklat"));
-    m_chkMedyaDuraklat->setObjectName("medya_duraklat_checkBox");
+    m_chkPauseMedia = new QCheckBox("Çalan medyayı duraklat", m_generalSettingsBox);
+    m_chkPauseMedia->setGeometry(10, 156, 285, 22);
+    m_chkPauseMedia->setFont(settingsFont);
+    m_chkPauseMedia->setToolTip(Localization::tr("medya_duraklat"));
+    m_chkPauseMedia->setObjectName("medya_duraklat_checkBox");
 
-    m_chkErkenUyari = new QCheckBox("Vakit girmeden önce uyar (dk) :", m_genelAyarlarBox);
-    m_chkErkenUyari->setGeometry(10, 180, 225, 22);
-    m_chkErkenUyari->setFont(ayarFont);
-    m_chkErkenUyari->setObjectName("erken_uyari_checkBox");
-    connect(m_chkErkenUyari, &QCheckBox::stateChanged, this, &MainWindow::erkenUyariKontrolWidget);
+    m_chkEarlyWarning = new QCheckBox("Vakit girmeden önce uyar (dk) :", m_generalSettingsBox);
+    m_chkEarlyWarning->setGeometry(10, 180, 225, 22);
+    m_chkEarlyWarning->setFont(settingsFont);
+    m_chkEarlyWarning->setObjectName("erken_uyari_checkBox");
+    connect(m_chkEarlyWarning, &QCheckBox::stateChanged, this, &MainWindow::updateEarlyWarningControls);
 
-    m_spnErkenUyari = new QSpinBox(m_genelAyarlarBox);
-    m_spnErkenUyari->setGeometry(240, 181, 42, 21);
-    m_spnErkenUyari->setRange(0, 99);
-    m_spnErkenUyari->setValue(45);
-    m_spnErkenUyari->setObjectName("erken_uyari_spinBox");
+    m_spnEarlyWarning = new QSpinBox(m_generalSettingsBox);
+    m_spnEarlyWarning->setGeometry(240, 181, 42, 21);
+    m_spnEarlyWarning->setRange(0, 99);
+    m_spnEarlyWarning->setValue(45);
+    m_spnEarlyWarning->setObjectName("erken_uyari_spinBox");
 
-    m_chkErkenSela = new QCheckBox("Selayı vakit girmeden oku (dk) :", m_genelAyarlarBox);
-    m_chkErkenSela->setGeometry(10, 204, 225, 22);
-    m_chkErkenSela->setFont(ayarFont);
-    m_chkErkenSela->setObjectName("erken_uyari_sela_checkBox");
+    m_chkEarlySela = new QCheckBox("Selayı vakit girmeden oku (dk) :", m_generalSettingsBox);
+    m_chkEarlySela->setGeometry(10, 204, 225, 22);
+    m_chkEarlySela->setFont(settingsFont);
+    m_chkEarlySela->setObjectName("erken_uyari_sela_checkBox");
 
-    m_spnErkenSela = new QSpinBox(m_genelAyarlarBox);
-    m_spnErkenSela->setGeometry(240, 205, 42, 21);
-    m_spnErkenSela->setRange(0, 120);
-    m_spnErkenSela->setValue(55);
-    m_spnErkenSela->setObjectName("erken_uyari_sela_spinBox");
+    m_spnEarlySela = new QSpinBox(m_generalSettingsBox);
+    m_spnEarlySela->setGeometry(240, 205, 42, 21);
+    m_spnEarlySela->setRange(0, 120);
+    m_spnEarlySela->setValue(55);
+    m_spnEarlySela->setObjectName("erken_uyari_sela_spinBox");
 
-    m_chkHicriGun = new QCheckBox("Hicri tarihe gün ilave et :", m_genelAyarlarBox);
-    m_chkHicriGun->setGeometry(10, 228, 225, 22);
-    m_chkHicriGun->setFont(ayarFont);
-    m_chkHicriGun->setToolTip("Hicri tarihteki gecikmeyi önlemek için kullanabilirsiniz. Ayda bir hicri tarihi başka kaynaktan kontrol etmek gerekebilir.");
-    m_chkHicriGun->setObjectName("hicri_gun_ekle_checkBox");
+    m_chkHijriDayOffset = new QCheckBox("Hicri tarihe gün ilave et :", m_generalSettingsBox);
+    m_chkHijriDayOffset->setGeometry(10, 228, 225, 22);
+    m_chkHijriDayOffset->setFont(settingsFont);
+    m_chkHijriDayOffset->setToolTip("Hicri tarihteki gecikmeyi önlemek için kullanabilirsiniz. Ayda bir hicri tarihi başka kaynaktan kontrol etmek gerekebilir.");
+    m_chkHijriDayOffset->setObjectName("hicri_gun_ekle_checkBox");
 
-    m_spnHicriGun = new QSpinBox(m_genelAyarlarBox);
-    m_spnHicriGun->setGeometry(240, 228, 42, 21);
-    m_spnHicriGun->setRange(-1, 1);
-    m_spnHicriGun->setObjectName("hicri_tarih_gun_ekle_spinBox");
+    m_spnHijriDayOffset = new QSpinBox(m_generalSettingsBox);
+    m_spnHijriDayOffset->setGeometry(240, 228, 42, 21);
+    m_spnHijriDayOffset->setRange(-1, 1);
+    m_spnHijriDayOffset->setObjectName("hicri_tarih_gun_ekle_spinBox");
 
-    m_btnGoster = new QPushButton(" Vakitleri aylık olarak göster", m_genelAyarlarBox);
-    m_btnGoster->setGeometry(21, 254, 263, 25);
-    m_btnGoster->setFont(ayarFont);
-    m_btnGoster->setObjectName("vakitleri_goster_pushButton");
-    connect(m_btnGoster, &QPushButton::clicked, this, &MainWindow::vakitleriTopluGoster);
+    m_btnShowMonthly = new QPushButton("Aylık Vakitler", m_generalSettingsBox);
+    m_btnShowMonthly->setGeometry(15, 254, 130, 25);
+    m_btnShowMonthly->setFont(settingsFont);
+    m_btnShowMonthly->setObjectName("vakitleri_goster_pushButton");
+    connect(m_btnShowMonthly, &QPushButton::clicked, this, &MainWindow::showMonthlyPrayerTimes);
 
-    m_btnGuncelle = new QPushButton("Aylık vakitleri şimdi güncelle", m_genelAyarlarBox);
-    m_btnGuncelle->setGeometry(21, 283, 263, 25);
-    m_btnGuncelle->setFont(ayarFont);
-    m_btnGuncelle->setObjectName("vakitleri_guncelle_pushButton");
-    connect(m_btnGuncelle, &QPushButton::clicked, this, [this]() { diyanetAylikVakitleriKaydet(true); });
+    m_btnReligiousDays = new QPushButton("Dini Günler", m_generalSettingsBox);
+    m_btnReligiousDays->setGeometry(152, 254, 130, 25);
+    m_btnReligiousDays->setFont(settingsFont);
+    m_btnReligiousDays->setObjectName("dini_gunler_pushButton");
+    connect(m_btnReligiousDays, &QPushButton::clicked, this, &MainWindow::showReligiousDays);
 
-    m_btnVarsayilan = new QPushButton("Varsayılan", m_genelAyarlarBox);
-    m_btnVarsayilan->setGeometry(15, 313, 126, 27);
-    m_btnVarsayilan->setFont(ayarFont);
-    m_btnVarsayilan->setToolTip("Varsayılan ayarlara dönmek isterseniz buraya tıklayın.");
-    m_btnVarsayilan->setObjectName("ayarlar_varsayilan_pushButton");
-    connect(m_btnVarsayilan, &QPushButton::clicked, this, &MainWindow::varsayilanAyarlar);
+    m_btnUpdateNow = new QPushButton("Aylık vakitleri şimdi güncelle", m_generalSettingsBox);
+    m_btnUpdateNow->setGeometry(15, 283, 267, 25);
+    m_btnUpdateNow->setFont(settingsFont);
+    m_btnUpdateNow->setObjectName("vakitleri_guncelle_pushButton");
+    connect(m_btnUpdateNow, &QPushButton::clicked, this, [this]() { fetchAndSaveMonthlyTimes(true); });
 
-    m_btnKaydet = new QPushButton("Kaydet", m_genelAyarlarBox);
-    m_btnKaydet->setGeometry(155, 313, 126, 27);
-    m_btnKaydet->setFont(ayarFont);
-    m_btnKaydet->setToolTip("Program kapanıp açıldığında yaptığınız değişikliklerin\nhatırlanması için buraya tıklayın.");
-    m_btnKaydet->setObjectName("ayarlar_kaydet_pushButton");
-    connect(m_btnKaydet, &QPushButton::clicked, this, &MainWindow::ayarlariKaydet);
+    m_btnDefaults = new QPushButton("Varsayılan", m_generalSettingsBox);
+    m_btnDefaults->setGeometry(15, 313, 130, 27);
+    m_btnDefaults->setFont(settingsFont);
+    m_btnDefaults->setToolTip("Varsayılan ayarlara dönmek isterseniz buraya tıklayın.");
+    m_btnDefaults->setObjectName("ayarlar_varsayilan_pushButton");
+    connect(m_btnDefaults, &QPushButton::clicked, this, &MainWindow::resetDefaultSettings);
 
-    // 2. Bölgesel Ayarlar GroupBox
-    m_bolgeselAyarlarBox = new QGroupBox(m_ayarlarTab);
-    m_bolgeselAyarlarBox->setObjectName("bolgesel_ayarlar_groupBox");
-    m_bolgeselAyarlarBox->setTitle("");
-    m_bolgeselAyarlarBox->setMinimumSize(280, 348);
-    m_bolgeselAyarlarBox->setGeometry(13, 38, 301, 348);
-    m_bolgeselAyarlarBox->setFont(ayarFont);
-    m_bolgeselAyarlarBox->hide();
+    m_btnSave = new QPushButton("Kaydet", m_generalSettingsBox);
+    m_btnSave->setGeometry(152, 313, 130, 27);
+    m_btnSave->setFont(settingsFont);
+    m_btnSave->setToolTip("Program kapanıp açıldığında yaptığınız değişikliklerin\nhatırlanması için buraya tıklayın.");
+    m_btnSave->setObjectName("ayarlar_kaydet_pushButton");
+    connect(m_btnSave, &QPushButton::clicked, this, &MainWindow::saveSettings);
 
-    m_lblBolgeselUlke = new QLabel("Ülke :", m_bolgeselAyarlarBox);
-    m_lblBolgeselUlke->setGeometry(15, 28, 65, 23);
-    m_lblBolgeselUlke->setFont(ayarFont);
-    m_lblBolgeselUlke->setObjectName("bolgesel_ayarlar_ulke_label");
+    // 2. Regional Settings GroupBox
+    m_regionalSettingsBox = new QGroupBox(m_settingsTab);
+    m_regionalSettingsBox->setObjectName("bolgesel_ayarlar_groupBox");
+    m_regionalSettingsBox->setTitle("");
+    m_regionalSettingsBox->setMinimumSize(280, 348);
+    m_regionalSettingsBox->setGeometry(13, 38, 301, 348);
+    m_regionalSettingsBox->setFont(settingsFont);
+    m_regionalSettingsBox->hide();
 
-    m_cmbUlke = new QComboBox(m_bolgeselAyarlarBox);
-    m_cmbUlke->setGeometry(80, 25, 205, 28);
-    m_cmbUlke->setFont(ayarFont);
-    m_cmbUlke->setObjectName("ulkeler_comboBox");
+    m_lblRegionCountry = new QLabel("Ülke :", m_regionalSettingsBox);
+    m_lblRegionCountry->setGeometry(15, 28, 65, 23);
+    m_lblRegionCountry->setFont(settingsFont);
+    m_lblRegionCountry->setObjectName("bolgesel_ayarlar_ulke_label");
 
-    m_lblBolgeselSehir = new QLabel("Şehir :", m_bolgeselAyarlarBox);
-    m_lblBolgeselSehir->setGeometry(15, 73, 65, 23);
-    m_lblBolgeselSehir->setFont(ayarFont);
-    m_lblBolgeselSehir->setObjectName("bolgesel_ayarlar_sehir_label");
+    m_cmbCountry = new QComboBox(m_regionalSettingsBox);
+    m_cmbCountry->setGeometry(80, 25, 205, 28);
+    m_cmbCountry->setFont(settingsFont);
+    m_cmbCountry->setObjectName("ulkeler_comboBox");
 
-    m_cmbSehir = new QComboBox(m_bolgeselAyarlarBox);
-    m_cmbSehir->setGeometry(80, 70, 205, 28);
-    m_cmbSehir->setFont(ayarFont);
-    m_cmbSehir->setObjectName("sehirler_comboBox");
+    m_lblRegionCity = new QLabel("Şehir :", m_regionalSettingsBox);
+    m_lblRegionCity->setGeometry(15, 73, 65, 23);
+    m_lblRegionCity->setFont(settingsFont);
+    m_lblRegionCity->setObjectName("bolgesel_ayarlar_sehir_label");
 
-    m_lblBolgeselIlce = new QLabel("İlçe :", m_bolgeselAyarlarBox);
-    m_lblBolgeselIlce->setGeometry(15, 118, 65, 23);
-    m_lblBolgeselIlce->setFont(ayarFont);
-    m_lblBolgeselIlce->setObjectName("bolgesel_ayarlar_ilce_label");
+    m_cmbCity = new QComboBox(m_regionalSettingsBox);
+    m_cmbCity->setGeometry(80, 70, 205, 28);
+    m_cmbCity->setFont(settingsFont);
+    m_cmbCity->setObjectName("sehirler_comboBox");
 
-    m_cmbIlce = new QComboBox(m_bolgeselAyarlarBox);
-    m_cmbIlce->setGeometry(80, 115, 205, 28);
-    m_cmbIlce->setFont(ayarFont);
-    m_cmbIlce->setObjectName("ilceler_comboBox");
+    m_lblRegionDistrict = new QLabel("İlçe :", m_regionalSettingsBox);
+    m_lblRegionDistrict->setGeometry(15, 118, 65, 23);
+    m_lblRegionDistrict->setFont(settingsFont);
+    m_lblRegionDistrict->setObjectName("bolgesel_ayarlar_ilce_label");
 
-    m_lblBolgeselDil = new QLabel("Dil :", m_bolgeselAyarlarBox);
-    m_lblBolgeselDil->setGeometry(15, 163, 65, 23);
-    m_lblBolgeselDil->setFont(ayarFont);
-    m_lblBolgeselDil->setObjectName("bolgesel_ayarlar_dil_label");
+    m_cmbDistrict = new QComboBox(m_regionalSettingsBox);
+    m_cmbDistrict->setGeometry(80, 115, 205, 28);
+    m_cmbDistrict->setFont(settingsFont);
+    m_cmbDistrict->setObjectName("ilceler_comboBox");
 
-    m_cmbDil = new QComboBox(m_bolgeselAyarlarBox);
-    m_cmbDil->setGeometry(80, 160, 205, 28);
-    m_cmbDil->setFont(QFont("Arial", 9));
-    m_cmbDil->setObjectName("dil_secimi_comboBox");
-    for (const QString& lCode : Localization::supportedLanguages()) {
-        m_cmbDil->addItem(Localization::languageDisplayName(lCode), lCode);
+    m_lblRegionLanguage = new QLabel("Dil :", m_regionalSettingsBox);
+    m_lblRegionLanguage->setGeometry(15, 163, 65, 23);
+    m_lblRegionLanguage->setFont(settingsFont);
+    m_lblRegionLanguage->setObjectName("bolgesel_ayarlar_dil_label");
+
+    m_cmbLanguage = new QComboBox(m_regionalSettingsBox);
+    m_cmbLanguage->setGeometry(80, 160, 205, 28);
+    m_cmbLanguage->setFont(QFont("Arial", 9));
+    m_cmbLanguage->setObjectName("dil_secimi_comboBox");
+    for (const QString& langCode : Localization::supportedLanguages()) {
+        m_cmbLanguage->addItem(Localization::languageDisplayName(langCode), langCode);
     }
     int langIdx = Localization::supportedLanguages().indexOf(Localization::currentLanguage());
-    if (langIdx >= 0) m_cmbDil->setCurrentIndex(langIdx);
-    connect(m_cmbDil, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onDilDegisti);
+    if (langIdx >= 0) m_cmbLanguage->setCurrentIndex(langIdx);
+    connect(m_cmbLanguage, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onLanguageChanged);
 
-    m_btnBolgeVarsayilan = new QPushButton("Varsayılan", m_bolgeselAyarlarBox);
-    m_btnBolgeVarsayilan->setGeometry(15, 313, 126, 27);
-    m_btnBolgeVarsayilan->setFont(ayarFont);
-    m_btnBolgeVarsayilan->setToolTip("Varsayılan ayarlara dönmek isterseniz buraya tıklayın.");
-    m_btnBolgeVarsayilan->setObjectName("bolgesel_ayarlar_varsayilan_pushButton");
-    connect(m_btnBolgeVarsayilan, &QPushButton::clicked, this, &MainWindow::varsayilanAyarlar);
+    m_btnRegionDefaults = new QPushButton("Varsayılan", m_regionalSettingsBox);
+    m_btnRegionDefaults->setGeometry(15, 313, 130, 27);
+    m_btnRegionDefaults->setFont(settingsFont);
+    m_btnRegionDefaults->setToolTip("Varsayılan ayarlara dönmek isterseniz buraya tıklayın.");
+    m_btnRegionDefaults->setObjectName("bolgesel_ayarlar_varsayilan_pushButton");
+    connect(m_btnRegionDefaults, &QPushButton::clicked, this, &MainWindow::resetDefaultSettings);
 
-    m_btnBolgeKaydet = new QPushButton("Kaydet", m_bolgeselAyarlarBox);
-    m_btnBolgeKaydet->setGeometry(155, 313, 126, 27);
-    m_btnBolgeKaydet->setFont(ayarFont);
-    m_btnBolgeKaydet->setToolTip("Program kapanıp açıldığında yaptığınız değişikliklerin\nhatırlanması için buraya tıklayın.");
-    m_btnBolgeKaydet->setObjectName("bolgesel_ayarlar_kaydet_pushButton");
-    connect(m_btnBolgeKaydet, &QPushButton::clicked, this, &MainWindow::ayarlariKaydet);
+    m_btnRegionSave = new QPushButton("Kaydet", m_regionalSettingsBox);
+    m_btnRegionSave->setGeometry(152, 313, 130, 27);
+    m_btnRegionSave->setFont(settingsFont);
+    m_btnRegionSave->setToolTip("Program kapanıp açıldığında yaptığınız değişikliklerin\nhatırlanması için buraya tıklayın.");
+    m_btnRegionSave->setObjectName("bolgesel_ayarlar_kaydet_pushButton");
+    connect(m_btnRegionSave, &QPushButton::clicked, this, &MainWindow::saveSettings);
 
-    m_tabWidget->addTab(m_ayarlarTab, QIcon(":/resimler/ayarlar.png"), "");
+    m_tabWidget->addTab(m_settingsTab, QIcon(":/resimler/ayarlar.png"), "");
     m_tabWidget->setTabToolTip(2, Localization::tr("tab_ayarlar"));
 }
 
-void MainWindow::setupSesTab() {
-    m_sesTab = new QWidget();
-    m_sesTab->setObjectName("ses_dosyalari_tab");
+void MainWindow::setupSoundTab() {
+    m_soundTab = new QWidget();
+    m_soundTab->setObjectName("ses_dosyalari_tab");
 
-    static const QStringList sesler = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "sela", "uyari"};
-    static const QStringList etiketler = {"Sabah :", "Öğle :", "İkindi :", "Akşam :", "Yatsı :", "Dua :", "Sela :", "Uyarı :"};
-    static const int yKonumlar[8] = {18, 56, 94, 132, 170, 208, 248, 288};
+    static const QStringList soundKeys = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "sela", "uyari"};
+    static const QStringList soundLabels = {"Sabah :", "Öğle :", "İkindi :", "Akşam :", "Yatsı :", "Dua :", "Sela :", "Uyarı :"};
+    static const int yPositions[8] = {18, 56, 94, 132, 170, 208, 248, 288};
 
-    QFont sesFont("Arial", 11);
-    QIcon playIco = style()->standardIcon(QStyle::SP_MediaPlay);
+    QFont soundFont("Arial", 11);
+    QIcon playIcon = style()->standardIcon(QStyle::SP_MediaPlay);
 
     for (int i = 0; i < 8; ++i) {
-        int y = yKonumlar[i];
-        QLabel* lbl = new QLabel(etiketler[i], m_sesTab);
+        int y = yPositions[i];
+        QLabel* lbl = new QLabel(soundLabels[i], m_soundTab);
         lbl->setGeometry(10, y + 2, 70, 17);
-        lbl->setFont(sesFont);
-        lbl->setObjectName(sesler[i] + "_ses_label");
-        m_sesLabels[sesler[i]] = lbl;
+        lbl->setFont(soundFont);
+        lbl->setObjectName(soundKeys[i] + "_ses_label");
+        m_soundLabels[soundKeys[i]] = lbl;
 
-        QLineEdit* le = new QLineEdit(m_sesTab);
-        le->setGeometry(65, y - 1, 135, 25);
-        le->setReadOnly(true);
-        le->setObjectName(sesler[i] + "_lineEdit");
-        m_sesEdits[sesler[i]] = le;
+        QLineEdit* edit = new QLineEdit(m_soundTab);
+        edit->setGeometry(65, y - 1, 135, 25);
+        edit->setReadOnly(true);
+        edit->setObjectName(soundKeys[i] + "_lineEdit");
+        m_soundEdits[soundKeys[i]] = edit;
 
-        QToolButton* btnEkle = new QToolButton(m_sesTab);
-        btnEkle->setText("Ekle");
-        btnEkle->setGeometry(205, y, 40, 23);
-        btnEkle->setObjectName(sesler[i] + "_toolButton");
-        connect(btnEkle, &QToolButton::clicked, this, [this, le]() {
+        QToolButton* btnBrowse = new QToolButton(m_soundTab);
+        btnBrowse->setText("Ekle");
+        btnBrowse->setGeometry(205, y, 40, 23);
+        btnBrowse->setObjectName(soundKeys[i] + "_toolButton");
+        connect(btnBrowse, &QToolButton::clicked, this, [this, edit]() {
             QString path = QFileDialog::getOpenFileName(this, "Aç", "", Localization::tr("ses_filtre"));
-            if (!path.isEmpty()) le->setText(path);
+            if (!path.isEmpty()) edit->setText(path);
         });
-        m_sesEkleBtns[sesler[i]] = btnEkle;
+        m_soundBrowseBtns[soundKeys[i]] = btnBrowse;
 
-        QToolButton* btnPlay = new QToolButton(m_sesTab);
+        QToolButton* btnPlay = new QToolButton(m_soundTab);
         btnPlay->setGeometry(248, y, 35, 23);
-        btnPlay->setIcon(playIco);
+        btnPlay->setIcon(playIcon);
         btnPlay->setCursor(Qt::PointingHandCursor);
         btnPlay->setToolTip(Localization::tr("btn_oynat"));
-        connect(btnPlay, &QToolButton::clicked, this, [this, le, btnPlay]() {
-            onSesOynatDurdur(le, btnPlay);
+        connect(btnPlay, &QToolButton::clicked, this, [this, edit, btnPlay]() {
+            onToggleAudioPreview(edit, btnPlay);
         });
-        m_sesPlayBtns[sesler[i]] = btnPlay;
+        m_soundPlayBtns[soundKeys[i]] = btnPlay;
 
-        QCheckBox* chk = new QCheckBox("", m_sesTab);
+        QCheckBox* chk = new QCheckBox("", m_soundTab);
         chk->setGeometry(292, y + 2, 21, 20);
         chk->setChecked(true);
-        m_sesChecks[sesler[i]] = chk;
+        m_soundChecks[soundKeys[i]] = chk;
         if (i < 5) {
-            chk->setObjectName(sesler[i] + "_ezani_oku_checkBox");
-            connect(chk, &QCheckBox::stateChanged, this, &MainWindow::ezanOkuKontrol);
-        } else if (sesler[i] == "dua") {
+            chk->setObjectName(soundKeys[i] + "_ezani_oku_checkBox");
+            connect(chk, &QCheckBox::stateChanged, this, &MainWindow::updateAdhanCheckboxStates);
+        } else if (soundKeys[i] == "dua") {
             chk->setObjectName("dua_oku_checkBox");
-        } else if (sesler[i] == "sela") {
+        } else if (soundKeys[i] == "sela") {
             chk->setObjectName("sela_oku_checkBox");
         } else {
             chk->setObjectName("uyari_sesi_checkBox");
         }
     }
 
-    m_sesSlider = new QSlider(Qt::Horizontal, m_sesTab);
-    m_sesSlider->setGeometry(189, 320, 121, 22);
-    m_sesSlider->setRange(0, 100);
-    m_sesSlider->setValue(30);
-    m_sesSlider->setTickPosition(QSlider::TicksBelow);
-    m_sesSlider->setObjectName("horizontalSlider");
-    connect(m_sesSlider, &QSlider::valueChanged, this, [this](int val) {
+    m_volumeSlider = new QSlider(Qt::Horizontal, m_soundTab);
+    m_volumeSlider->setGeometry(189, 320, 121, 22);
+    m_volumeSlider->setRange(0, 100);
+    m_volumeSlider->setValue(30);
+    m_volumeSlider->setTickPosition(QSlider::TicksBelow);
+    m_volumeSlider->setObjectName("horizontalSlider");
+    connect(m_volumeSlider, &QSlider::valueChanged, this, [this](int val) {
         setPlayerVolume(val);
     });
 
-    QFont ayarFont("Arial", 10);
-    m_btnSesVarsayilan = new QPushButton("Varsayılan", m_sesTab);
-    m_btnSesVarsayilan->setGeometry(15, 350, 126, 28);
-    m_btnSesVarsayilan->setFont(ayarFont);
-    m_btnSesVarsayilan->setToolTip("Varsayılan ayarlara dönmek isterseniz buraya tıklayın.");
-    m_btnSesVarsayilan->setObjectName("ses_varsayilan_pushButton");
-    connect(m_btnSesVarsayilan, &QPushButton::clicked, this, &MainWindow::sesVarsayilanAyarlar);
+    QFont btnFont("Arial", 10);
+    m_btnSoundDefaults = new QPushButton("Varsayılan", m_soundTab);
+    m_btnSoundDefaults->setGeometry(15, 350, 126, 28);
+    m_btnSoundDefaults->setFont(btnFont);
+    m_btnSoundDefaults->setToolTip("Varsayılan ayarlara dönmek isterseniz buraya tıklayın.");
+    m_btnSoundDefaults->setObjectName("ses_varsayilan_pushButton");
+    connect(m_btnSoundDefaults, &QPushButton::clicked, this, &MainWindow::resetDefaultSoundPaths);
 
-    m_btnSesKaydet = new QPushButton("Kaydet", m_sesTab);
-    m_btnSesKaydet->setGeometry(155, 350, 126, 28);
-    m_btnSesKaydet->setFont(ayarFont);
-    m_btnSesKaydet->setToolTip("Program kapanıp açıldığında yaptığınız değişikliklerin\nhatırlanması için buraya tıklayın.");
-    m_btnSesKaydet->setObjectName("ses_kaydet_pushButton");
-    connect(m_btnSesKaydet, &QPushButton::clicked, this, &MainWindow::ayarlariKaydet);
+    m_btnSoundSave = new QPushButton("Kaydet", m_soundTab);
+    m_btnSoundSave->setGeometry(155, 350, 126, 28);
+    m_btnSoundSave->setFont(btnFont);
+    m_btnSoundSave->setToolTip("Program kapanıp açıldığında yaptığınız değişikliklerin\nhatırlanması için buraya tıklayın.");
+    m_btnSoundSave->setObjectName("ses_kaydet_pushButton");
+    connect(m_btnSoundSave, &QPushButton::clicked, this, &MainWindow::saveSettings);
 
-    m_tabWidget->addTab(m_sesTab, QIcon(":/resimler/ses_dosyalari.png"), "");
+    m_tabWidget->addTab(m_soundTab, QIcon(":/resimler/ses_dosyalari.png"), "");
     m_tabWidget->setTabToolTip(3, Localization::tr("tab_ses"));
 }
 
-void MainWindow::setupLinklerTab() {
-    m_linkTab = new QWidget();
-    m_linkTab->setObjectName("linkler_tab");
+void MainWindow::setupLinksTab() {
+    m_linksTab = new QWidget();
+    m_linksTab->setObjectName("linkler_tab");
 
-    m_linklerBox = new QGroupBox("Yararlı Siteler", m_linkTab);
-    m_linklerBox->setObjectName("linkler_groupBox");
-    m_linklerBox->setGeometry(13, 4, 301, 381);
+    m_linksBox = new QGroupBox("Yararlı Siteler", m_linksTab);
+    m_linksBox->setObjectName("linkler_groupBox");
+    m_linksBox->setGeometry(13, 4, 301, 381);
 
-    struct LinkInfo { QString objName; int y; int w; QString url; QString ad; };
-    QVector<LinkInfo> linkler = {
+    struct LinkInfo { QString objName; int y; int w; QString url; QString label; };
+    QVector<LinkInfo> links = {
         {"site_01_label", 25, 270, "http://www.sorularlaislamiyet.com/", "Sorularla İslamiyet"},
         {"site_04_label", 65, 270, "http://www.kurantv.net", "Kuran.tv"},
         {"site_05_label", 105, 270, "http://kuran.diyanet.gov.tr", "Diyanet Kur'an Eğitimi"},
@@ -724,21 +730,21 @@ void MainWindow::setupLinklerTab() {
         {"site_12_label", 265, 141, "http://www.erisale.com/", "Risale-i Nur Külliyatı"}
     };
 
-    for (const auto& info : linkler) {
-        QLabel* lbl = new QLabel(m_linklerBox);
+    for (const auto& info : links) {
+        QLabel* lbl = new QLabel(m_linksBox);
         lbl->setObjectName(info.objName);
         lbl->setGeometry(15, info.y, info.w, 23);
         lbl->setFont(QFont("Arial", 11));
         if (info.objName == "site_11_label") {
             lbl->setOpenExternalLinks(false);
             connect(lbl, &QLabel::linkActivated, this, [](const QString&) {
-                QString anaUrl = "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=153";
+                QString primaryUrl = "https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=153";
                 bool ok = false;
-                QByteArray body = HttpClient::get(anaUrl, 3000, &ok);
-                QString hedef = (ok && !body.isEmpty())
-                    ? anaUrl
+                QByteArray body = HttpClient::get(primaryUrl, 3000, &ok);
+                QString targetUrl = (ok && !body.isEmpty())
+                    ? primaryUrl
                     : QString("https://vakithesaplama.diyanet.gov.tr/dinigunler.php?yil=%1").arg(QDate::currentDate().year());
-                QDesktopServices::openUrl(QUrl(hedef));
+                QDesktopServices::openUrl(QUrl(targetUrl));
             });
         } else {
             lbl->setOpenExternalLinks(true);
@@ -750,12 +756,12 @@ void MainWindow::setupLinklerTab() {
             "</style></head><body style=\" font-family:'Arial'; font-size:11pt; font-weight:400; font-style:normal;\">\n"
             "<p style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\">"
             "<a href=\"%1\"><span style=\" text-decoration: underline; color:#0000ff;\">%2</span></a></p></body></html>"
-        ).arg(info.url, info.ad);
+        ).arg(info.url, info.label);
         lbl->setText(html);
         m_linkLabels.append(lbl);
     }
 
-    QPushButton* btnAndroid = new QPushButton(m_linklerBox);
+    QPushButton* btnAndroid = new QPushButton(m_linksBox);
     btnAndroid->setObjectName("pushButton_android");
     btnAndroid->setGeometry(170, 265, 21, 21);
     btnAndroid->setIcon(QIcon(":/resimler/android.png"));
@@ -766,7 +772,7 @@ void MainWindow::setupLinklerTab() {
         QDesktopServices::openUrl(QUrl("https://play.google.com/store/apps/details?id=com.nesil.risalei_nur&hl=tr&gl=US"));
     });
 
-    QPushButton* btnIos = new QPushButton(m_linklerBox);
+    QPushButton* btnIos = new QPushButton(m_linksBox);
     btnIos->setObjectName("pushButton_ios");
     btnIos->setGeometry(200, 265, 21, 21);
     btnIos->setIcon(QIcon(":/resimler/ios.png"));
@@ -777,7 +783,7 @@ void MainWindow::setupLinklerTab() {
         QDesktopServices::openUrl(QUrl("https://apps.apple.com/az/app/risale-i-nur-k%C3%BClliyat%C4%B1-s%C3%B6z/id814437480"));
     });
 
-    m_tabWidget->addTab(m_linkTab, QIcon(":/resimler/linkler.png"), "");
+    m_tabWidget->addTab(m_linksTab, QIcon(":/resimler/linkler.png"), "");
     m_tabWidget->setTabToolTip(4, Localization::tr("tab_linkler"));
 }
 
@@ -790,231 +796,231 @@ void MainWindow::setupMenuBar() {
     QFont menuFont("Arial", 10);
     QFont actFont("Arial", 11);
 
-    // 1. Dosya
-    m_menuDosya = mb->addMenu("Dosya");
-    m_menuDosya->setObjectName("menuDosya");
-    m_menuDosya->setFont(menuFont);
+    // 1. File
+    m_menuFile = mb->addMenu("Dosya");
+    m_menuFile->setObjectName("menuDosya");
+    m_menuFile->setFont(menuFont);
 
-    m_actCikis = m_menuDosya->addAction(QIcon(":/resimler/cikis.png"), "Çıkış");
-    m_actCikis->setObjectName("actionCikis");
-    m_actCikis->setFont(actFont);
-    m_actCikis->setIconVisibleInMenu(true);
-    m_actCikis->setShortcut(QKeySequence("Esc"));
-    connect(m_actCikis, &QAction::triggered, this, &MainWindow::programiKapat);
+    m_actQuit = m_menuFile->addAction(QIcon(":/resimler/cikis.png"), "Çıkış");
+    m_actQuit->setObjectName("actionCikis");
+    m_actQuit->setFont(actFont);
+    m_actQuit->setIconVisibleInMenu(true);
+    m_actQuit->setShortcut(QKeySequence("Esc"));
+    connect(m_actQuit, &QAction::triggered, this, &MainWindow::quitApplication);
 
-    // 2. Görünüm
-    m_menuGorunum = mb->addMenu("Görünüm");
-    m_menuGorunum->setObjectName("menuGorunum");
-    m_menuGorunum->setFont(menuFont);
+    // 2. View
+    m_menuView = mb->addMenu("Görünüm");
+    m_menuView->setObjectName("menuGorunum");
+    m_menuView->setFont(menuFont);
 
-    m_arayuzGroup = new QActionGroup(this);
-    m_arayuzGroup->setExclusive(true);
+    m_uiModeGroup = new QActionGroup(this);
+    m_uiModeGroup->setExclusive(true);
 
-    struct ArayuzSecenek { QString key; QString text; };
-    QVector<ArayuzSecenek> modlar = {
+    struct UiModeOption { QString key; QString text; };
+    QVector<UiModeOption> modes = {
         {"saat", "⏱️ Vakit Saati"},
         {"gokyuzu", "🌙 Cam Kartlar"},
         {"kartlar", "📋 Modern Kartlar"},
         {"klasik", "🏛️ Klasik"}
     };
 
-    for (const auto& m : modlar) {
-        QAction* act = m_menuGorunum->addAction(m.text);
+    for (const auto& mode : modes) {
+        QAction* act = m_menuView->addAction(mode.text);
         act->setCheckable(true);
-        if (m.key == "gokyuzu") act->setChecked(true);
-        connect(act, &QAction::triggered, this, [this, k = m.key]() { arayuzModunuUygula(k, true); });
-        m_arayuzGroup->addAction(act);
-        m_arayuzActions[m.key] = act;
+        if (mode.key == "gokyuzu") act->setChecked(true);
+        connect(act, &QAction::triggered, this, [this, k = mode.key]() { applyUiMode(k, true); });
+        m_uiModeGroup->addAction(act);
+        m_uiModeActions[mode.key] = act;
     }
 
-    m_menuGorunum->addSeparator();
+    m_menuView->addSeparator();
 
-    // Renk Teması Alt Menüsü (Temalar.py sırasıyla birebir)
-    m_menuTema = m_menuGorunum->addMenu("Renk Teması");
-    m_temaGroup = new QActionGroup(this);
-    m_temaGroup->setExclusive(true);
+    // Color Theme submenu
+    m_menuTheme = m_menuView->addMenu("Renk Teması");
+    m_themeGroup = new QActionGroup(this);
+    m_themeGroup->setExclusive(true);
 
-    const auto& temalarMap = Temalar::getTemalar();
-    for (const QString& key : Temalar::getTemaAnahtarlari()) {
-        if (!temalarMap.contains(key)) continue;
-        QAction* tAct = m_menuTema->addAction(temalarMap[key].ad);
+    const auto& themeMap = Themes::themes();
+    for (const QString& key : Themes::themeKeys()) {
+        if (!themeMap.contains(key)) continue;
+        QAction* tAct = m_menuTheme->addAction(themeMap[key].name);
         tAct->setCheckable(true);
         if (key == "zumrut") tAct->setChecked(true);
-        connect(tAct, &QAction::triggered, this, [this, key]() { temayiUygula(key, true); });
-        m_temaGroup->addAction(tAct);
-        m_temaActions[key] = tAct;
+        connect(tAct, &QAction::triggered, this, [this, key]() { applyTheme(key, true); });
+        m_themeGroup->addAction(tAct);
+        m_themeActions[key] = tAct;
     }
 
-    // Pencere Stili Alt Menüsü
-    m_menuStil = m_menuGorunum->addMenu("Pencere Stili");
-    m_stilGroup = new QActionGroup(this);
-    m_stilGroup->setExclusive(true);
+    // Window Style submenu
+    m_menuStyle = m_menuView->addMenu("Pencere Stili");
+    m_styleGroup = new QActionGroup(this);
+    m_styleGroup->setExclusive(true);
 
-    QStringList mevcutStiller;
+    QStringList availableStyles;
     for (const QString& k : QStyleFactory::keys()) {
-        mevcutStiller.append(k.toLower());
+        availableStyles.append(k.toLower());
     }
 
-    struct StilSecenek { QString key; QString text; };
-    QVector<StilSecenek> stiller = {
+    struct StyleOption { QString key; QString text; };
+    QVector<StyleOption> styles = {
         {"Fusion", "Fusion (Modern)"},
         {"windowsvista", "Windows Vista"},
         {"Windows", "Klasik Windows"}
     };
-    for (const auto& st : stiller) {
-        if (st.key != "Fusion" && !mevcutStiller.contains(st.key.toLower())) {
+    for (const auto& st : styles) {
+        if (st.key != "Fusion" && !availableStyles.contains(st.key.toLower())) {
             continue;
         }
-        QAction* sAct = m_menuStil->addAction(st.text);
+        QAction* sAct = m_menuStyle->addAction(st.text);
         sAct->setCheckable(true);
         if (st.key == "Fusion") sAct->setChecked(true);
-        connect(sAct, &QAction::triggered, this, [this, k = st.key]() { pencereStiliniUygula(k, true); });
-        m_stilGroup->addAction(sAct);
-        m_stilActions[st.key] = sAct;
+        connect(sAct, &QAction::triggered, this, [this, k = st.key]() { applyWindowStyle(k, true); });
+        m_styleGroup->addAction(sAct);
+        m_styleActions[st.key] = sAct;
     }
 
-    // 3. Yardım
-    m_menuYardim = mb->addMenu("Yardım");
-    m_menuYardim->setObjectName("menuYardim");
-    m_menuYardim->setFont(menuFont);
+    // 3. Help
+    m_menuHelp = mb->addMenu("Yardım");
+    m_menuHelp->setObjectName("menuYardim");
+    m_menuHelp->setFont(menuFont);
 
-    m_actLisans = m_menuYardim->addAction("Lisans");
-    m_actLisans->setObjectName("actionLisans");
-    m_actLisans->setFont(actFont);
-    connect(m_actLisans, &QAction::triggered, this, &MainWindow::lisansAc);
+    m_actLicense = m_menuHelp->addAction("Lisans");
+    m_actLicense->setObjectName("actionLisans");
+    m_actLicense->setFont(actFont);
+    connect(m_actLicense, &QAction::triggered, this, &MainWindow::openLicense);
 
-    m_menuYardim->addSeparator();
+    m_menuHelp->addSeparator();
 
-    m_actHakkinda = m_menuYardim->addAction("Hakkında");
-    m_actHakkinda->setObjectName("actionHakkinda");
-    m_actHakkinda->setFont(actFont);
-    connect(m_actHakkinda, &QAction::triggered, this, &MainWindow::hakkindaDialog);
+    m_actAbout = m_menuHelp->addAction("Hakkında");
+    m_actAbout->setObjectName("actionHakkinda");
+    m_actAbout->setFont(actFont);
+    connect(m_actAbout, &QAction::triggered, this, &MainWindow::showAboutDialog);
 
-    m_actQt = m_menuYardim->addAction("Qt Hakkında");
-    m_actQt->setObjectName("actionQtHakkinda");
-    m_actQt->setFont(actFont);
-    connect(m_actQt, &QAction::triggered, qApp, &QApplication::aboutQt);
+    m_actAboutQt = m_menuHelp->addAction("Qt Hakkında");
+    m_actAboutQt->setObjectName("actionQtHakkinda");
+    m_actAboutQt->setFont(actFont);
+    connect(m_actAboutQt, &QAction::triggered, qApp, &QApplication::aboutQt);
 }
 
 void MainWindow::setupTray() {
-    m_actVakitleriGoster = new QAction(QIcon(":/resimler/cami.ico"), "Vakitleri Göster", this);
-    m_actVakitleriGoster->setFont(QFont("Arial", 11));
-    m_actVakitleriGoster->setIconVisibleInMenu(true);
-    connect(m_actVakitleriGoster, &QAction::triggered, this, &MainWindow::vakitleriGoster);
+    m_actShowPrayerTimes = new QAction(QIcon(":/resimler/cami.ico"), "Vakitleri Göster", this);
+    m_actShowPrayerTimes->setFont(QFont("Arial", 11));
+    m_actShowPrayerTimes->setIconVisibleInMenu(true);
+    connect(m_actShowPrayerTimes, &QAction::triggered, this, &MainWindow::showTrayPrayerTimes);
 
     m_trayIcon = new QSystemTrayIcon(QIcon(":/resimler/cami.ico"), this);
     QMenu* trayMenu = new QMenu(this);
-    trayMenu->addAction(m_actVakitleriGoster);
-    trayMenu->addAction(m_actCikis);
+    trayMenu->addAction(m_actShowPrayerTimes);
+    trayMenu->addAction(m_actQuit);
     m_trayIcon->setContextMenu(trayMenu);
     connect(m_trayIcon, &QSystemTrayIcon::activated, this, &MainWindow::onTrayActivated);
 }
 
-void MainWindow::bolgeselAyarlariHazirla() {
-    m_cmbUlke->blockSignals(true);
-    m_cmbUlke->clear();
-    m_cmbSehir->clear();
-    m_cmbIlce->clear();
+void MainWindow::initRegionalSettings() {
+    m_cmbCountry->blockSignals(true);
+    m_cmbCountry->clear();
+    m_cmbCity->clear();
+    m_cmbDistrict->clear();
 
-    for (const QString& ulke : DiyanetUlkeler::getUlkeler().keys()) {
-        m_cmbUlke->addItem(ulke);
+    for (const QString& country : DiyanetCountries::countries().keys()) {
+        m_cmbCountry->addItem(country);
     }
-    m_cmbUlke->blockSignals(false);
+    m_cmbCountry->blockSignals(false);
 
-    connect(m_cmbUlke, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::sehirKontrolu);
-    connect(m_cmbSehir, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::ilceKontrolu);
+    connect(m_cmbCountry, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onCountryChanged);
+    connect(m_cmbCity, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onCityChanged);
 }
 
-void MainWindow::labelAdiniDegistir(const QString& secilenUlke) {
-    if (secilenUlke == "ABD" || secilenUlke == "KANADA" || secilenUlke == "ALMANYA" || secilenUlke == "AVUSTRALYA") {
-        m_lblBolgeselSehir->setText("Eyalet :");
-        m_lblBolgeselIlce->setText("Şehir :");
-    } else if (secilenUlke == "TÜRKİYE") {
-        m_lblBolgeselSehir->setText("Şehir :");
-        m_lblBolgeselIlce->setText("İlçe :");
+void MainWindow::updateRegionLabels(const QString& selectedCountry) {
+    if (selectedCountry == "ABD" || selectedCountry == "KANADA" || selectedCountry == "ALMANYA" || selectedCountry == "AVUSTRALYA") {
+        m_lblRegionCity->setText("Eyalet :");
+        m_lblRegionDistrict->setText("Şehir :");
+    } else if (selectedCountry == "TÜRKİYE") {
+        m_lblRegionCity->setText("Şehir :");
+        m_lblRegionDistrict->setText("İlçe :");
     } else {
-        m_lblBolgeselSehir->setText("Bölge :");
-        m_lblBolgeselIlce->setText("Şehir :");
+        m_lblRegionCity->setText("Bölge :");
+        m_lblRegionDistrict->setText("Şehir :");
     }
 }
 
-void MainWindow::sehirKontrolu() {
-    QString secilenUlke = m_cmbUlke->currentText();
-    labelAdiniDegistir(secilenUlke);
+void MainWindow::onCountryChanged() {
+    QString selectedCountry = m_cmbCountry->currentText();
+    updateRegionLabels(selectedCountry);
 
-    m_cmbSehir->blockSignals(true);
-    m_cmbSehir->clear();
-    m_sehirlerMap = DiyanetUlkeler::sehirleriAl(secilenUlke, m_settings);
-    for (const QString& s : m_sehirlerMap.keys()) {
-        m_cmbSehir->addItem(s);
+    m_cmbCity->blockSignals(true);
+    m_cmbCity->clear();
+    m_citiesMap = DiyanetCountries::fetchCities(selectedCountry, m_settings);
+    for (const QString& city : m_citiesMap.keys()) {
+        m_cmbCity->addItem(city);
     }
-    m_cmbSehir->blockSignals(false);
+    m_cmbCity->blockSignals(false);
 
-    ilceKontrolu();
+    onCityChanged();
 }
 
-void MainWindow::ilceKontrolu() {
-    m_cmbIlce->clear();
-    m_cmbIlce->setEnabled(true);
+void MainWindow::onCityChanged() {
+    m_cmbDistrict->clear();
+    m_cmbDistrict->setEnabled(true);
 
-    QString secilenUlke = m_cmbUlke->currentText();
-    QString secilenSehir = m_cmbSehir->currentText();
-    if (m_cmbSehir->currentIndex() >= 0 && !m_sehirlerMap.isEmpty()) {
-        auto paket = DiyanetUlkeler::ilceleriAl(m_sehirlerMap, secilenUlke, secilenSehir, m_settings);
-        m_ilcelerMap = paket.ilceler;
-        m_linklerMap = paket.linkler;
-        for (const QString& ilce : m_ilcelerMap.keys()) {
-            m_cmbIlce->addItem(ilce);
+    QString selectedCountry = m_cmbCountry->currentText();
+    QString selectedCity = m_cmbCity->currentText();
+    if (m_cmbCity->currentIndex() >= 0 && !m_citiesMap.isEmpty()) {
+        auto bundle = DiyanetCountries::fetchDistricts(m_citiesMap, selectedCountry, selectedCity, m_settings);
+        m_districtsMap = bundle.districts;
+        m_linksMap = bundle.links;
+        for (const QString& district : m_districtsMap.keys()) {
+            m_cmbDistrict->addItem(district);
         }
     }
 }
 
-void MainWindow::seciliYerEtiketleriniGuncelle() {
-    m_klasikUlkeLabel->setText(m_ulke);
-    if (!m_seciliYer.isEmpty()) {
-        if (!m_sehir.isEmpty() && m_sehir != m_ulke && m_sehir != m_seciliYer) {
-            m_klasikSehirLabel->setText(m_seciliYer);
-            m_klasikSehirLabel->setToolTip(m_sehir + " / " + m_seciliYer);
-            m_modernUlkeLabel->setText(m_ulke + " • " + m_sehir);
-            m_modernSehirLabel->setText(m_seciliYer);
-            m_modernSehirLabel->setToolTip(m_sehir + " / " + m_seciliYer);
+void MainWindow::updateLocationLabels() {
+    m_classicCountryLabel->setText(m_country);
+    if (!m_selectedLocation.isEmpty()) {
+        if (!m_city.isEmpty() && m_city != m_country && m_city != m_selectedLocation) {
+            m_classicCityLabel->setText(m_selectedLocation);
+            m_classicCityLabel->setToolTip(m_city + " / " + m_selectedLocation);
+            m_modernCountryLabel->setText(m_country + " • " + m_city);
+            m_modernCityLabel->setText(m_selectedLocation);
+            m_modernCityLabel->setToolTip(m_city + " / " + m_selectedLocation);
         } else {
-            m_klasikSehirLabel->setText(m_seciliYer);
-            m_klasikSehirLabel->setToolTip(m_seciliYer);
-            m_modernUlkeLabel->setText(m_ulke);
-            m_modernSehirLabel->setText(m_seciliYer);
-            m_modernSehirLabel->setToolTip(m_seciliYer);
+            m_classicCityLabel->setText(m_selectedLocation);
+            m_classicCityLabel->setToolTip(m_selectedLocation);
+            m_modernCountryLabel->setText(m_country);
+            m_modernCityLabel->setText(m_selectedLocation);
+            m_modernCityLabel->setToolTip(m_selectedLocation);
         }
     }
 
-    if (m_havaWidget) {
-        m_havaWidget->konumAyarla(m_ulke, m_sehir, m_seciliYer, m_aktifTema);
+    if (m_weatherWidget) {
+        m_weatherWidget->setLocation(m_country, m_city, m_selectedLocation, m_activeTheme);
     }
 }
 
-void MainWindow::ulkeSehirBilgisiniAl() {
-    m_ulke = m_cmbUlke->currentText();
-    m_sehir = m_cmbSehir->currentText();
-    m_ilce = m_cmbIlce->currentText();
-    m_seciliYer = !m_ilce.isEmpty() ? m_ilce : m_sehir;
-    seciliYerEtiketleriniGuncelle();
+void MainWindow::syncSelectedLocation() {
+    m_country = m_cmbCountry->currentText();
+    m_city = m_cmbCity->currentText();
+    m_district = m_cmbDistrict->currentText();
+    m_selectedLocation = !m_district.isEmpty() ? m_district : m_city;
+    updateLocationLabels();
 }
 
-void MainWindow::vakitleriAl() {
-    ulkeSehirBilgisiniAl();
+void MainWindow::loadPrayerTimes() {
+    syncSelectedLocation();
 
-    if (!m_ulke.isEmpty() && !m_sehir.isEmpty()) {
-        bool yuklendi = m_vakitler->gunlukVakitleriYukle(m_seciliYer);
+    if (!m_country.isEmpty() && !m_city.isEmpty()) {
+        bool loaded = m_prayerTimes->loadDailyTimes(m_selectedLocation);
 
-        if (!yuklendi) {
-            bool guncellendi = diyanetAylikVakitleriKaydet(false);
-            if (!guncellendi) {
-                // İnternet yokken yerel veritabanında bugüne ait vakit varsa (yer uyuşmazlığı olsa bile) yükle
-                if (m_vakitler->gunlukVakitleriYukle(QString(), QDate::currentDate(), false)) {
-                    if (!m_vakitler->kayitliSehir.isEmpty()) {
-                        m_seciliYer = m_vakitler->kayitliSehir;
-                        m_ilce = m_vakitler->kayitliSehir;
-                        seciliYerEtiketleriniGuncelle();
+        if (!loaded || m_prayerTimes->hijriDate.trimmed().isEmpty()) {
+            bool updated = fetchAndSaveMonthlyTimes(false);
+            if (!updated && !loaded) {
+                // Offline fallback: load today's times from local DB even if location name differs
+                if (m_prayerTimes->loadDailyTimes(QString(), QDate::currentDate(), false)) {
+                    if (!m_prayerTimes->savedCity.isEmpty()) {
+                        m_selectedLocation = m_prayerTimes->savedCity;
+                        m_district = m_prayerTimes->savedCity;
+                        updateLocationLabels();
                     }
                     statusBar()->showMessage(Localization::tr("kaynak"));
                 } else {
@@ -1029,269 +1035,279 @@ void MainWindow::vakitleriAl() {
 
         if (!m_labelTimer) {
             m_labelTimer = new QTimer(this);
-            connect(m_labelTimer, &QTimer::timeout, this, &MainWindow::onLabelGuncelle);
+            connect(m_labelTimer, &QTimer::timeout, this, &MainWindow::onUpdatePrayerLabels);
         }
         if (!m_labelTimer->isActive()) {
             m_labelTimer->start(500);
         }
-        onLabelGuncelle();
+        updateHijriDate();
+        onUpdatePrayerLabels();
     }
 }
 
-bool MainWindow::diyanetAylikVakitleriKaydet(bool hataGoster) {
+bool MainWindow::fetchAndSaveMonthlyTimes(bool showError) {
     QApplication::setOverrideCursor(Qt::BusyCursor);
     statusBar()->showMessage("Vakitler güncelleniyor...");
-    ulkeSehirBilgisiniAl();
+    syncSelectedLocation();
 
-    QString link = m_linklerMap.value(m_seciliYer);
-    bool basarili = m_vakitler->diyanetAylikVakitleriKaydet(m_seciliYer, link);
+    QString link = m_linksMap.value(m_selectedLocation);
+    bool success = m_prayerTimes->fetchAndSaveMonthlyTimes(m_selectedLocation, link);
 
     QApplication::restoreOverrideCursor();
-    if (basarili) {
+    if (success) {
         statusBar()->showMessage(Localization::tr("kaynak"));
-        onLabelGuncelle();
+        updateHijriDate();
+        onUpdatePrayerLabels();
     } else {
         statusBar()->clearMessage();
-        if (hataGoster) {
+        if (showError) {
             QMessageBox::warning(this, "Bağlantı Hatası",
                                  "Diyanetin sitesine bağlantı kurulamadığından dolayı \n"
                                  "namaz vakitleri veritabanı güncellenemedi.",
                                  "Tamam");
         }
     }
-    return basarili;
+    return success;
 }
 
-void MainWindow::vakitleriTopluGoster() {
-    if (!QFile::exists(m_veritabaniDosyasi) || QFile(m_veritabaniDosyasi).size() == 0) {
-        diyanetAylikVakitleriKaydet(true);
+void MainWindow::showMonthlyPrayerTimes() {
+    if (!QFile::exists(m_dbFile) || QFile(m_dbFile).size() == 0) {
+        fetchAndSaveMonthlyTimes(true);
     }
-    AylikVakitlerDialog dlg(m_veritabaniDosyasi, this);
-    if (!dlg.veritabaniVarmi || dlg.satirSayisi <= 7) {
-        if (diyanetAylikVakitleriKaydet(!dlg.veritabaniVarmi)) {
-            AylikVakitlerDialog dlg2(m_veritabaniDosyasi, this);
-            if (dlg2.veritabaniVarmi) {
+    MonthlyPrayerTimesDialog dlg(m_dbFile, this);
+    if (!dlg.hasDatabase || dlg.rowCount <= 7) {
+        if (fetchAndSaveMonthlyTimes(!dlg.hasDatabase)) {
+            MonthlyPrayerTimesDialog dlg2(m_dbFile, this);
+            if (dlg2.hasDatabase) {
                 dlg2.exec();
                 return;
             }
         }
     }
-    if (dlg.veritabaniVarmi) {
+    if (dlg.hasDatabase) {
         dlg.exec();
     }
 }
 
-void MainWindow::ayarlariUygula() {
-    m_gorunum = m_settings->value("Ayarlar/gorunum", "Fusion").toString();
-    if (m_gorunum.isEmpty()) m_gorunum = "Fusion";
-    pencereStiliniUygula(m_gorunum, false);
-
-    QString kayitliTema = m_settings->value("Ayarlar/tema", "zumrut").toString();
-    if (!Temalar::getTemalar().contains(kayitliTema)) kayitliTema = "zumrut";
-    temayiUygula(kayitliTema, false);
-
-    QString kayitliMod = m_settings->value("Ayarlar/arayuz_modu", "gokyuzu").toString();
-    if (kayitliMod == "modern") kayitliMod = "kartlar";
-    if (kayitliMod != "saat" && kayitliMod != "gokyuzu" && kayitliMod != "kartlar" && kayitliMod != "klasik") {
-        kayitliMod = "gokyuzu";
+void MainWindow::showReligiousDays() {
+    if (m_prayerTimes) {
+        m_prayerTimes->initDatabase();
     }
-    arayuzModunuUygula(kayitliMod, false);
+    ReligiousDaysDialog dlg(m_dbFile, this);
+    dlg.exec();
+}
 
-    int ulkeIndeks = ayarInt(m_settings->value("Ayarlar/ulke"), 190);
-    int sehirIndeks = ayarInt(m_settings->value("Ayarlar/sehir"), 77);
-    int ilceIndeks = ayarInt(m_settings->value("Ayarlar/ilce"), 17);
-    QString kayitliUlkeAdi = m_settings->value("Ayarlar/ulke_adi").toString().trimmed();
-    QString kayitliSehirAdi = m_settings->value("Ayarlar/sehir_adi").toString().trimmed();
-    QString kayitliIlceAdi = m_settings->value("Ayarlar/ilce_adi").toString().trimmed();
+void MainWindow::loadAndApplySettings() {
+    m_windowStyle = m_settings->value("Ayarlar/gorunum", "Fusion").toString();
+    if (m_windowStyle.isEmpty()) m_windowStyle = "Fusion";
+    applyWindowStyle(m_windowStyle, false);
 
-    if (ulkeIndeks == 186 && sehirIndeks < 0) {
-        int trIdx = m_cmbUlke->findText("TÜRKİYE");
-        if (trIdx >= 0) ulkeIndeks = trIdx;
+    QString savedTheme = m_settings->value("Ayarlar/tema", "zumrut").toString();
+    if (!Themes::themes().contains(savedTheme)) savedTheme = "zumrut";
+    applyTheme(savedTheme, false);
+
+    QString savedMode = m_settings->value("Ayarlar/arayuz_modu", "gokyuzu").toString();
+    if (savedMode == "modern") savedMode = "kartlar";
+    if (savedMode != "saat" && savedMode != "gokyuzu" && savedMode != "kartlar" && savedMode != "klasik") {
+        savedMode = "gokyuzu";
+    }
+    applyUiMode(savedMode, false);
+
+    int countryIdx = parseSettingInt(m_settings->value("Ayarlar/ulke"), 190);
+    int cityIdx = parseSettingInt(m_settings->value("Ayarlar/sehir"), 77);
+    int districtIdx = parseSettingInt(m_settings->value("Ayarlar/ilce"), 17);
+    QString savedCountryName = m_settings->value("Ayarlar/ulke_adi").toString().trimmed();
+    QString savedCityName = m_settings->value("Ayarlar/sehir_adi").toString().trimmed();
+    QString savedDistrictName = m_settings->value("Ayarlar/ilce_adi").toString().trimmed();
+
+    if (countryIdx == 186 && cityIdx < 0) {
+        int trIdx = m_cmbCountry->findText("TÜRKİYE");
+        if (trIdx >= 0) countryIdx = trIdx;
     }
 
     {
-        QSignalBlocker bUlke(m_cmbUlke);
-        QSignalBlocker bSehir(m_cmbSehir);
-        QSignalBlocker bIlce(m_cmbIlce);
+        QSignalBlocker blockCountry(m_cmbCountry);
+        QSignalBlocker blockCity(m_cmbCity);
+        QSignalBlocker blockDistrict(m_cmbDistrict);
 
-        if (!kayitliUlkeAdi.isEmpty()) {
-            int idx = m_cmbUlke->findText(kayitliUlkeAdi);
-            if (idx >= 0) ulkeIndeks = idx;
+        if (!savedCountryName.isEmpty()) {
+            int idx = m_cmbCountry->findText(savedCountryName);
+            if (idx >= 0) countryIdx = idx;
         }
-        if (ulkeIndeks >= 0 && ulkeIndeks < m_cmbUlke->count()) {
-            m_cmbUlke->setCurrentIndex(ulkeIndeks);
-        }
-
-        QString secilenUlke = m_cmbUlke->currentText();
-        labelAdiniDegistir(secilenUlke);
-
-        m_cmbSehir->clear();
-        m_sehirlerMap = DiyanetUlkeler::sehirleriAl(secilenUlke, m_settings, true);
-        for (const QString& s : m_sehirlerMap.keys()) {
-            m_cmbSehir->addItem(s);
+        if (countryIdx >= 0 && countryIdx < m_cmbCountry->count()) {
+            m_cmbCountry->setCurrentIndex(countryIdx);
         }
 
-        if (m_cmbSehir->count() > 0) {
-            if (!kayitliSehirAdi.isEmpty()) {
-                int idx = m_cmbSehir->findText(kayitliSehirAdi);
-                if (idx >= 0) sehirIndeks = idx;
-            }
-            if (sehirIndeks < 0 || sehirIndeks >= m_cmbSehir->count()) {
-                int istIdx = m_cmbSehir->findText("İSTANBUL");
-                sehirIndeks = (istIdx >= 0) ? istIdx : 0;
-            }
-            m_cmbSehir->setCurrentIndex(sehirIndeks);
+        QString selectedCountry = m_cmbCountry->currentText();
+        updateRegionLabels(selectedCountry);
+
+        m_cmbCity->clear();
+        m_citiesMap = DiyanetCountries::fetchCities(selectedCountry, m_settings, true);
+        for (const QString& city : m_citiesMap.keys()) {
+            m_cmbCity->addItem(city);
         }
 
-        m_cmbIlce->clear();
-        m_cmbIlce->setEnabled(true);
-        QString secilenSehir = m_cmbSehir->currentText();
-        if (m_cmbSehir->currentIndex() >= 0 && !m_sehirlerMap.isEmpty()) {
-            auto paket = DiyanetUlkeler::ilceleriAl(m_sehirlerMap, secilenUlke, secilenSehir, m_settings, true);
-            m_ilcelerMap = paket.ilceler;
-            m_linklerMap = paket.linkler;
-            for (const QString& ilce : m_ilcelerMap.keys()) {
-                m_cmbIlce->addItem(ilce);
+        if (m_cmbCity->count() > 0) {
+            if (!savedCityName.isEmpty()) {
+                int idx = m_cmbCity->findText(savedCityName);
+                if (idx >= 0) cityIdx = idx;
+            }
+            if (cityIdx < 0 || cityIdx >= m_cmbCity->count()) {
+                int istIdx = m_cmbCity->findText("İSTANBUL");
+                cityIdx = (istIdx >= 0) ? istIdx : 0;
+            }
+            m_cmbCity->setCurrentIndex(cityIdx);
+        }
+
+        m_cmbDistrict->clear();
+        m_cmbDistrict->setEnabled(true);
+        QString selectedCity = m_cmbCity->currentText();
+        if (m_cmbCity->currentIndex() >= 0 && !m_citiesMap.isEmpty()) {
+            auto bundle = DiyanetCountries::fetchDistricts(m_citiesMap, selectedCountry, selectedCity, m_settings, true);
+            m_districtsMap = bundle.districts;
+            m_linksMap = bundle.links;
+            for (const QString& district : m_districtsMap.keys()) {
+                m_cmbDistrict->addItem(district);
             }
         }
 
-        if (m_cmbIlce->count() > 0) {
-            if (!kayitliIlceAdi.isEmpty()) {
-                int idx = m_cmbIlce->findText(kayitliIlceAdi);
-                if (idx >= 0) ilceIndeks = idx;
+        if (m_cmbDistrict->count() > 0) {
+            if (!savedDistrictName.isEmpty()) {
+                int idx = m_cmbDistrict->findText(savedDistrictName);
+                if (idx >= 0) districtIdx = idx;
             }
-            if (ilceIndeks < 0 || ilceIndeks >= m_cmbIlce->count()) {
-                int istIdx = m_cmbIlce->findText("İSTANBUL");
-                ilceIndeks = (istIdx >= 0) ? istIdx : 0;
+            if (districtIdx < 0 || districtIdx >= m_cmbDistrict->count()) {
+                int istIdx = m_cmbDistrict->findText("İSTANBUL");
+                districtIdx = (istIdx >= 0) ? istIdx : 0;
             }
-            m_cmbIlce->setCurrentIndex(ilceIndeks);
+            m_cmbDistrict->setCurrentIndex(districtIdx);
         }
     }
 
-    m_chkOtoCalistir->setChecked(ayarInt(m_settings->value("Ayarlar/otomatik_calistir"), 2) == 2);
-    otomatikCalistirUygula();
-    m_chkIkonGoster->setChecked(ayarInt(m_settings->value("Ayarlar/ikon_goster"), 2) == 2);
-    m_chkSistemTepsisindeBaslat->setChecked(ayarInt(m_settings->value("Ayarlar/sistem_tepsisinde_baslat"), 0) == 2);
-    m_chkOtoGuncelle->setChecked(ayarInt(m_settings->value("Ayarlar/otomatik_guncelle"), 2) == 2);
-    m_chkHerZamanUstte->setChecked(ayarInt(m_settings->value("Ayarlar/her_zaman_ustte"), 0) == 2);
-    m_chkBesmele->setChecked(ayarInt(m_settings->value("Ayarlar/besmele_ile_basla"), 0) == 2);
-    m_chkMedyaDuraklat->setChecked(ayarInt(m_settings->value("Ayarlar/medya_duraklat"), 0) == 2);
+    m_chkAutostart->setChecked(parseSettingInt(m_settings->value("Ayarlar/otomatik_calistir"), 2) == 2);
+    applyAutostart();
+    m_chkShowTrayIcon->setChecked(parseSettingInt(m_settings->value("Ayarlar/ikon_goster"), 2) == 2);
+    m_chkStartInTray->setChecked(parseSettingInt(m_settings->value("Ayarlar/sistem_tepsisinde_baslat"), 0) == 2);
+    m_chkAutoUpdate->setChecked(parseSettingInt(m_settings->value("Ayarlar/otomatik_guncelle"), 2) == 2);
+    m_chkAlwaysOnTop->setChecked(parseSettingInt(m_settings->value("Ayarlar/her_zaman_ustte"), 0) == 2);
+    m_chkBasmala->setChecked(parseSettingInt(m_settings->value("Ayarlar/besmele_ile_basla"), 0) == 2);
+    m_chkPauseMedia->setChecked(parseSettingInt(m_settings->value("Ayarlar/medya_duraklat"), 0) == 2);
 
-    m_sesChecks["sabah"]->setChecked(ayarInt(m_settings->value("Ayarlar/sabah_ezani_oku"), 2) == 2);
-    m_sesChecks["ogle"]->setChecked(ayarInt(m_settings->value("Ayarlar/ogle_ezani_oku"), 2) == 2);
-    m_sesChecks["ikindi"]->setChecked(ayarInt(m_settings->value("Ayarlar/ikindi_ezani_oku"), 2) == 2);
-    m_sesChecks["aksam"]->setChecked(ayarInt(m_settings->value("Ayarlar/aksam_ezani_oku"), 2) == 2);
-    m_sesChecks["yatsi"]->setChecked(ayarInt(m_settings->value("Ayarlar/yatsi_ezani_oku"), 2) == 2);
-    m_sesChecks["sela"]->setChecked(ayarInt(m_settings->value("Ayarlar/sela_oku"), 2) == 2);
-    m_sesChecks["dua"]->setChecked(ayarInt(m_settings->value("Ayarlar/dua_oku"), 2) == 2);
+    m_soundChecks["sabah"]->setChecked(parseSettingInt(m_settings->value("Ayarlar/sabah_ezani_oku"), 2) == 2);
+    m_soundChecks["ogle"]->setChecked(parseSettingInt(m_settings->value("Ayarlar/ogle_ezani_oku"), 2) == 2);
+    m_soundChecks["ikindi"]->setChecked(parseSettingInt(m_settings->value("Ayarlar/ikindi_ezani_oku"), 2) == 2);
+    m_soundChecks["aksam"]->setChecked(parseSettingInt(m_settings->value("Ayarlar/aksam_ezani_oku"), 2) == 2);
+    m_soundChecks["yatsi"]->setChecked(parseSettingInt(m_settings->value("Ayarlar/yatsi_ezani_oku"), 2) == 2);
+    m_soundChecks["sela"]->setChecked(parseSettingInt(m_settings->value("Ayarlar/sela_oku"), 2) == 2);
+    m_soundChecks["dua"]->setChecked(parseSettingInt(m_settings->value("Ayarlar/dua_oku"), 2) == 2);
 
-    int erkenUyari = ayarInt(m_settings->value("Ayarlar/erken_uyari"), 2);
-    m_chkErkenUyari->setChecked(erkenUyari == 2);
-    m_spnErkenUyari->setValue(ayarInt(m_settings->value("Ayarlar/erken_uyari_suresi"), 45));
+    int earlyWarning = parseSettingInt(m_settings->value("Ayarlar/erken_uyari"), 2);
+    m_chkEarlyWarning->setChecked(earlyWarning == 2);
+    m_spnEarlyWarning->setValue(parseSettingInt(m_settings->value("Ayarlar/erken_uyari_suresi"), 45));
 
-    m_chkErkenSela->setChecked(ayarInt(m_settings->value("Ayarlar/erken_uyari_sela"), 2) == 2);
-    m_spnErkenSela->setValue(ayarInt(m_settings->value("Ayarlar/erken_uyari_suresi_sela"), 55));
+    m_chkEarlySela->setChecked(parseSettingInt(m_settings->value("Ayarlar/erken_uyari_sela"), 2) == 2);
+    m_spnEarlySela->setValue(parseSettingInt(m_settings->value("Ayarlar/erken_uyari_suresi_sela"), 55));
 
-    int uyariSesiCal = ayarInt(m_settings->value("Ayarlar/uyari_sesi_cal"), 2);
-    m_sesChecks["uyari"]->setChecked(uyariSesiCal == 2);
-    erkenUyariKontrolWidget();
-    ezanOkuKontrol();
+    int playWarningSound = parseSettingInt(m_settings->value("Ayarlar/uyari_sesi_cal"), 2);
+    m_soundChecks["uyari"]->setChecked(playWarningSound == 2);
+    updateEarlyWarningControls();
+    updateAdhanCheckboxStates();
 
-    m_chkHicriGun->setChecked(ayarInt(m_settings->value("Ayarlar/hicri_gun_ilave"), 2) == 2);
-    m_spnHicriGun->setValue(ayarInt(m_settings->value("Ayarlar/ilave_gun_sayisi"), 0));
+    m_chkHijriDayOffset->setChecked(parseSettingInt(m_settings->value("Ayarlar/hicri_gun_ilave"), 2) == 2);
+    m_spnHijriDayOffset->setValue(parseSettingInt(m_settings->value("Ayarlar/ilave_gun_sayisi"), 0));
 
-    int sesAyari = ayarInt(m_settings->value("Ses_Ayarlari/ses_ayari"), 30);
-    m_sesSlider->setValue(sesAyari);
+    int volumeSetting = parseSettingInt(m_settings->value("Ses_Ayarlari/ses_ayari"), 30);
+    m_volumeSlider->setValue(volumeSetting);
 
-    static const QStringList sesKeys = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "uyari", "sela"};
-    for (const QString& k : sesKeys) {
-        QString v = m_settings->value("Ses_Ayarlari/" + k).toString();
-        if (!v.isEmpty()) m_sesEdits[k]->setText(v);
+    static const QStringList soundKeys = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "uyari", "sela"};
+    for (const QString& key : soundKeys) {
+        QString val = m_settings->value("Ses_Ayarlari/" + key).toString();
+        if (!val.isEmpty()) m_soundEdits[key]->setText(val);
     }
 
-    vakitleriAl();
+    loadPrayerTimes();
 }
 
-void MainWindow::sesVarsayilanAyarlar() {
-    m_sesEdits["sabah"]->setText(m_sesDosyalariKonum + "sabah_saba.mp3");
-    m_sesEdits["ogle"]->setText(m_sesDosyalariKonum + "ogle_rast.mp3");
-    m_sesEdits["ikindi"]->setText(m_sesDosyalariKonum + "ikindi_hicaz.mp3");
-    m_sesEdits["aksam"]->setText(m_sesDosyalariKonum + "aksam_segah.mp3");
-    m_sesEdits["yatsi"]->setText(m_sesDosyalariKonum + "yatsi_ussak.mp3");
-    m_sesEdits["dua"]->setText(m_sesDosyalariKonum + "ezan_duasi.mp3");
-    m_sesEdits["uyari"]->setText(m_sesDosyalariKonum + "uyari.mp3");
-    m_sesEdits["sela"]->setText(m_sesDosyalariKonum + "sela.mp3");
+void MainWindow::resetDefaultSoundPaths() {
+    m_soundEdits["sabah"]->setText(m_soundsDir + "sabah_saba.mp3");
+    m_soundEdits["ogle"]->setText(m_soundsDir + "ogle_rast.mp3");
+    m_soundEdits["ikindi"]->setText(m_soundsDir + "ikindi_hicaz.mp3");
+    m_soundEdits["aksam"]->setText(m_soundsDir + "aksam_segah.mp3");
+    m_soundEdits["yatsi"]->setText(m_soundsDir + "yatsi_ussak.mp3");
+    m_soundEdits["dua"]->setText(m_soundsDir + "ezan_duasi.mp3");
+    m_soundEdits["uyari"]->setText(m_soundsDir + "uyari.mp3");
+    m_soundEdits["sela"]->setText(m_soundsDir + "sela.mp3");
 }
 
-void MainWindow::varsayilanAyarlar() {
+void MainWindow::resetDefaultSettings() {
     statusBar()->clearMessage();
-    if (QFile::exists(m_ayarDosyasi)) QFile::remove(m_ayarDosyasi);
-    if (QFile::exists(m_veritabaniDosyasi)) QFile::remove(m_veritabaniDosyasi);
+    if (QFile::exists(m_settingsFile)) QFile::remove(m_settingsFile);
+    if (QFile::exists(m_dbFile)) QFile::remove(m_dbFile);
 
-    QString ontanimli = QFile::exists(m_programinKonumu + "/default_settings.ini")
-        ? (m_programinKonumu + "/default_settings.ini")
-        : (m_programinKonumu + "/ontanimli_ayarlar.ini");
-    if (QFile::exists(ontanimli)) {
-        QFile::copy(ontanimli, m_ayarDosyasi);
+    QString defaultIni = QFile::exists(m_appDir + "/default_settings.ini")
+        ? (m_appDir + "/default_settings.ini")
+        : (m_appDir + "/ontanimli_ayarlar.ini");
+    if (QFile::exists(defaultIni)) {
+        QFile::copy(defaultIni, m_settingsFile);
     }
     m_settings->sync();
-    sesVarsayilanAyarlar();
-    m_simdikiTarih = QDate::currentDate().toString(Qt::ISODate);
-    ayarlariUygula();
+    resetDefaultSoundPaths();
+    m_currentIsoDate = QDate::currentDate().toString(Qt::ISODate);
+    loadAndApplySettings();
 }
 
-void MainWindow::ayarlariKaydet() {
+void MainWindow::saveSettings() {
     QApplication::setOverrideCursor(Qt::WaitCursor);
 
-    m_settings->setValue("Ayarlar/gorunum", m_gorunum);
-    m_settings->setValue("Ayarlar/tema", m_aktifTema);
-    m_settings->setValue("Ayarlar/arayuz_modu", m_arayuzModu);
-    m_settings->setValue("Ayarlar/ulke", m_cmbUlke->currentIndex());
-    m_settings->setValue("Ayarlar/sehir", m_cmbSehir->currentIndex());
-    m_settings->setValue("Ayarlar/ilce", m_cmbIlce->currentIndex());
-    m_settings->setValue("Ayarlar/ulke_adi", m_cmbUlke->currentText());
-    m_settings->setValue("Ayarlar/sehir_adi", m_cmbSehir->currentText());
-    m_settings->setValue("Ayarlar/ilce_adi", m_cmbIlce->currentText());
-    m_settings->setValue("Ayarlar/otomatik_calistir", static_cast<int>(m_chkOtoCalistir->checkState()));
-    otomatikCalistirUygula();
-    m_settings->setValue("Ayarlar/ikon_goster", static_cast<int>(m_chkIkonGoster->checkState()));
-    m_settings->setValue("Ayarlar/sistem_tepsisinde_baslat", static_cast<int>(m_chkSistemTepsisindeBaslat->checkState()));
-    m_settings->setValue("Ayarlar/otomatik_guncelle", static_cast<int>(m_chkOtoGuncelle->checkState()));
-    m_settings->setValue("Ayarlar/her_zaman_ustte", static_cast<int>(m_chkHerZamanUstte->checkState()));
-    m_settings->setValue("Ayarlar/besmele_ile_basla", static_cast<int>(m_chkBesmele->checkState()));
-    m_settings->setValue("Ayarlar/medya_duraklat", static_cast<int>(m_chkMedyaDuraklat->checkState()));
-    m_settings->setValue("Ayarlar/sabah_ezani_oku", static_cast<int>(m_sesChecks["sabah"]->checkState()));
-    m_settings->setValue("Ayarlar/ogle_ezani_oku", static_cast<int>(m_sesChecks["ogle"]->checkState()));
-    m_settings->setValue("Ayarlar/ikindi_ezani_oku", static_cast<int>(m_sesChecks["ikindi"]->checkState()));
-    m_settings->setValue("Ayarlar/aksam_ezani_oku", static_cast<int>(m_sesChecks["aksam"]->checkState()));
-    m_settings->setValue("Ayarlar/yatsi_ezani_oku", static_cast<int>(m_sesChecks["yatsi"]->checkState()));
-    m_settings->setValue("Ayarlar/dua_oku", static_cast<int>(m_sesChecks["dua"]->checkState()));
-    m_settings->setValue("Ayarlar/sela_oku", static_cast<int>(m_sesChecks["sela"]->checkState()));
-    m_settings->setValue("Ayarlar/uyari_sesi_cal", static_cast<int>(m_sesChecks["uyari"]->checkState()));
-    m_settings->setValue("Ayarlar/erken_uyari", static_cast<int>(m_chkErkenUyari->checkState()));
-    m_settings->setValue("Ayarlar/erken_uyari_suresi", m_spnErkenUyari->text());
-    m_settings->setValue("Ayarlar/erken_uyari_sela", static_cast<int>(m_chkErkenSela->checkState()));
-    m_settings->setValue("Ayarlar/erken_uyari_suresi_sela", m_spnErkenSela->text());
-    m_settings->setValue("Ayarlar/hicri_gun_ilave", static_cast<int>(m_chkHicriGun->checkState()));
-    m_settings->setValue("Ayarlar/ilave_gun_sayisi", m_spnHicriGun->text());
+    m_settings->setValue("Ayarlar/gorunum", m_windowStyle);
+    m_settings->setValue("Ayarlar/tema", m_activeTheme);
+    m_settings->setValue("Ayarlar/arayuz_modu", m_uiMode);
+    m_settings->setValue("Ayarlar/ulke", m_cmbCountry->currentIndex());
+    m_settings->setValue("Ayarlar/sehir", m_cmbCity->currentIndex());
+    m_settings->setValue("Ayarlar/ilce", m_cmbDistrict->currentIndex());
+    m_settings->setValue("Ayarlar/ulke_adi", m_cmbCountry->currentText());
+    m_settings->setValue("Ayarlar/sehir_adi", m_cmbCity->currentText());
+    m_settings->setValue("Ayarlar/ilce_adi", m_cmbDistrict->currentText());
+    m_settings->setValue("Ayarlar/otomatik_calistir", static_cast<int>(m_chkAutostart->checkState()));
+    applyAutostart();
+    m_settings->setValue("Ayarlar/ikon_goster", static_cast<int>(m_chkShowTrayIcon->checkState()));
+    m_settings->setValue("Ayarlar/sistem_tepsisinde_baslat", static_cast<int>(m_chkStartInTray->checkState()));
+    m_settings->setValue("Ayarlar/otomatik_guncelle", static_cast<int>(m_chkAutoUpdate->checkState()));
+    m_settings->setValue("Ayarlar/her_zaman_ustte", static_cast<int>(m_chkAlwaysOnTop->checkState()));
+    m_settings->setValue("Ayarlar/besmele_ile_basla", static_cast<int>(m_chkBasmala->checkState()));
+    m_settings->setValue("Ayarlar/medya_duraklat", static_cast<int>(m_chkPauseMedia->checkState()));
+    m_settings->setValue("Ayarlar/sabah_ezani_oku", static_cast<int>(m_soundChecks["sabah"]->checkState()));
+    m_settings->setValue("Ayarlar/ogle_ezani_oku", static_cast<int>(m_soundChecks["ogle"]->checkState()));
+    m_settings->setValue("Ayarlar/ikindi_ezani_oku", static_cast<int>(m_soundChecks["ikindi"]->checkState()));
+    m_settings->setValue("Ayarlar/aksam_ezani_oku", static_cast<int>(m_soundChecks["aksam"]->checkState()));
+    m_settings->setValue("Ayarlar/yatsi_ezani_oku", static_cast<int>(m_soundChecks["yatsi"]->checkState()));
+    m_settings->setValue("Ayarlar/dua_oku", static_cast<int>(m_soundChecks["dua"]->checkState()));
+    m_settings->setValue("Ayarlar/sela_oku", static_cast<int>(m_soundChecks["sela"]->checkState()));
+    m_settings->setValue("Ayarlar/uyari_sesi_cal", static_cast<int>(m_soundChecks["uyari"]->checkState()));
+    m_settings->setValue("Ayarlar/erken_uyari", static_cast<int>(m_chkEarlyWarning->checkState()));
+    m_settings->setValue("Ayarlar/erken_uyari_suresi", m_spnEarlyWarning->text());
+    m_settings->setValue("Ayarlar/erken_uyari_sela", static_cast<int>(m_chkEarlySela->checkState()));
+    m_settings->setValue("Ayarlar/erken_uyari_suresi_sela", m_spnEarlySela->text());
+    m_settings->setValue("Ayarlar/hicri_gun_ilave", static_cast<int>(m_chkHijriDayOffset->checkState()));
+    m_settings->setValue("Ayarlar/ilave_gun_sayisi", m_spnHijriDayOffset->text());
 
-    static const QStringList sesKeys = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "uyari", "sela"};
-    for (const QString& k : sesKeys) {
-        m_settings->setValue("Ses_Ayarlari/" + k, m_sesEdits[k]->text());
+    static const QStringList soundKeys = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "uyari", "sela"};
+    for (const QString& key : soundKeys) {
+        m_settings->setValue("Ses_Ayarlari/" + key, m_soundEdits[key]->text());
     }
-    m_settings->setValue("Ses_Ayarlari/ses_ayari", m_sesSlider->value());
+    m_settings->setValue("Ses_Ayarlari/ses_ayari", m_volumeSlider->value());
     m_settings->sync();
 
-    hicriTarihiGuncelle();
+    updateHijriDate();
     QApplication::restoreOverrideCursor();
-    vakitleriAl();
+    loadPrayerTimes();
 }
 
-void MainWindow::otomatikCalistirUygula() {
-    if (!m_chkOtoCalistir) return;
+void MainWindow::applyAutostart() {
+    if (!m_chkAutostart) return;
 #ifdef Q_OS_WIN
     QSettings reg("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", QSettings::NativeFormat);
-    if (m_chkOtoCalistir->isChecked()) {
+    if (m_chkAutostart->isChecked()) {
         QString exePath = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
         reg.setValue("PyVakitci", "\"" + exePath + "\"");
     } else {
@@ -1300,7 +1316,7 @@ void MainWindow::otomatikCalistirUygula() {
 #elif defined(Q_OS_LINUX)
     QString autostartDir = QDir::homePath() + "/.config/autostart";
     QString desktopFile = autostartDir + "/pyvakitci.desktop";
-    if (m_chkOtoCalistir->isChecked()) {
+    if (m_chkAutostart->isChecked()) {
         QDir().mkpath(autostartDir);
         QFile f(desktopFile);
         if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
@@ -1309,7 +1325,7 @@ void MainWindow::otomatikCalistirUygula() {
                 << "Type=Application\n"
                 << "Name=PyVakitci\n"
                 << "Exec=\"" << QCoreApplication::applicationFilePath() << "\"\n"
-                << "Path=" << m_programinKonumu << "\n"
+                << "Path=" << m_appDir << "\n"
                 << "X-GNOME-Autostart-enabled=true\n";
         }
     } else if (QFile::exists(desktopFile)) {
@@ -1318,58 +1334,54 @@ void MainWindow::otomatikCalistirUygula() {
 #endif
 }
 
-void MainWindow::trayIconGoster() {
-    if (m_chkIkonGoster->isChecked() && QSystemTrayIcon::isSystemTrayAvailable()) {
+void MainWindow::updateTrayVisibility() {
+    if (m_chkShowTrayIcon->isChecked() && QSystemTrayIcon::isSystemTrayAvailable()) {
         m_trayIcon->show();
-        m_chkSistemTepsisindeBaslat->setEnabled(true);
-        if (m_chkSistemTepsisindeBaslat->isChecked()) {
+        m_chkStartInTray->setEnabled(true);
+        if (m_chkStartInTray->isChecked()) {
             hide();
         } else {
             show();
         }
     } else {
-        m_chkSistemTepsisindeBaslat->setEnabled(false);
-        m_chkSistemTepsisindeBaslat->setChecked(false);
+        m_chkStartInTray->setEnabled(false);
+        m_chkStartInTray->setChecked(false);
         m_trayIcon->hide();
         show();
     }
 }
 
-void MainWindow::herZamanUstte() {
-    bool gorunurMu = isVisible();
-    Qt::WindowStates durum = windowState();
-    if (m_chkHerZamanUstte->isChecked()) {
+void MainWindow::updateAlwaysOnTop() {
+    bool wasVisible = isVisible();
+    Qt::WindowStates state = windowState();
+    if (m_chkAlwaysOnTop->isChecked()) {
         setWindowFlags(m_windowFlags | Qt::WindowStaysOnTopHint);
     } else {
         setWindowFlags(m_windowFlags & ~Qt::WindowStaysOnTopHint);
     }
-    if (gorunurMu) {
+    if (wasVisible) {
         show();
-        setWindowState(durum);
+        setWindowState(state);
     }
 }
 
-void MainWindow::ezanOkuKontrol() {
-    bool anyChecked = m_sesChecks["sabah"]->isChecked() ||
-                      m_sesChecks["ogle"]->isChecked() ||
-                      m_sesChecks["ikindi"]->isChecked() ||
-                      m_sesChecks["aksam"]->isChecked() ||
-                      m_sesChecks["yatsi"]->isChecked();
+void MainWindow::updateAdhanCheckboxStates() {
+    bool anyChecked = m_soundChecks["sabah"]->isChecked() ||
+                      m_soundChecks["ogle"]->isChecked() ||
+                      m_soundChecks["ikindi"]->isChecked() ||
+                      m_soundChecks["aksam"]->isChecked() ||
+                      m_soundChecks["yatsi"]->isChecked();
     if (anyChecked) {
-        m_sesChecks["dua"]->setEnabled(true);
+        m_soundChecks["dua"]->setEnabled(true);
     } else {
-        m_sesChecks["dua"]->setEnabled(false);
-        m_sesChecks["dua"]->setChecked(false);
+        m_soundChecks["dua"]->setEnabled(false);
+        m_soundChecks["dua"]->setChecked(false);
     }
 }
 
-void MainWindow::erkenUyariKontrolWidget() {
-    if (m_chkErkenUyari->isChecked()) {
-        m_spnErkenUyari->setEnabled(true);
-    } else {
-        m_spnErkenUyari->setEnabled(false);
-    }
-    m_sesChecks["uyari"]->setEnabled(true);
+void MainWindow::updateEarlyWarningControls() {
+    m_spnEarlyWarning->setEnabled(m_chkEarlyWarning->isChecked());
+    m_soundChecks["uyari"]->setEnabled(true);
 }
 
 void MainWindow::onTrayActivated(QSystemTrayIcon::ActivationReason reason) {
@@ -1384,43 +1396,43 @@ void MainWindow::onTrayActivated(QSystemTrayIcon::ActivationReason reason) {
     }
 }
 
-void MainWindow::onSekmeDegisti(int index) {
-    if (m_tabWidget->widget(index) != m_sesTab) {
-        if (m_calanSesBtn) {
-            m_onizlemePlayer->stop();
-            m_calanSesBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-            m_calanSesBtn->setToolTip("Oynat");
-            m_calanSesBtn = nullptr;
+void MainWindow::onTabChanged(int index) {
+    if (m_tabWidget->widget(index) != m_soundTab) {
+        if (m_playingAudioBtn) {
+            m_previewPlayer->stop();
+            m_playingAudioBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+            m_playingAudioBtn->setToolTip("Oynat");
+            m_playingAudioBtn = nullptr;
         }
     }
 }
 
-void MainWindow::onAyarAltSekmeDegisti(int index) {
+void MainWindow::onSettingsSubTabChanged(int index) {
     if (index == 0) {
-        m_btnGenelAyarlar->setChecked(true);
-        m_genelAyarlarBox->show();
-        m_bolgeselAyarlarBox->hide();
+        m_btnGeneralSettings->setChecked(true);
+        m_generalSettingsBox->show();
+        m_regionalSettingsBox->hide();
     } else {
-        m_btnBolgeselAyarlar->setChecked(true);
-        m_genelAyarlarBox->hide();
-        m_bolgeselAyarlarBox->show();
+        m_btnRegionalSettings->setChecked(true);
+        m_generalSettingsBox->hide();
+        m_regionalSettingsBox->show();
     }
 }
 
-void MainWindow::onSesOynatDurdur(QLineEdit* lineEdit, QToolButton* btn) {
-    if (m_calanSesBtn == btn) {
-        m_onizlemePlayer->stop();
+void MainWindow::onToggleAudioPreview(QLineEdit* lineEdit, QToolButton* btn) {
+    if (m_playingAudioBtn == btn) {
+        m_previewPlayer->stop();
         btn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
         btn->setToolTip("Oynat");
-        m_calanSesBtn = nullptr;
+        m_playingAudioBtn = nullptr;
         return;
     }
 
-    if (m_calanSesBtn) {
-        m_calanSesBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-        m_calanSesBtn->setToolTip("Oynat");
-        m_onizlemePlayer->stop();
-        m_calanSesBtn = nullptr;
+    if (m_playingAudioBtn) {
+        m_playingAudioBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+        m_playingAudioBtn->setToolTip("Oynat");
+        m_previewPlayer->stop();
+        m_playingAudioBtn = nullptr;
     }
 
     QString path = lineEdit->text().trimmed();
@@ -1429,103 +1441,121 @@ void MainWindow::onSesOynatDurdur(QLineEdit* lineEdit, QToolButton* btn) {
         return;
     }
 
-    setPlayerSource(m_onizlemePlayer, path);
-    setPlayerVolume(m_sesSlider->value());
-    m_onizlemePlayer->play();
+    setPlayerSource(m_previewPlayer, path);
+    setPlayerVolume(m_volumeSlider->value());
+    m_previewPlayer->play();
 
     btn->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
     btn->setToolTip("Durdur");
-    m_calanSesBtn = btn;
+    m_playingAudioBtn = btn;
 }
 
-void MainWindow::onSesDurumDegisti(QMediaPlayer::MediaStatus status) {
+void MainWindow::onPreviewMediaStatusChanged(QMediaPlayer::MediaStatus status) {
     if (status == QMediaPlayer::EndOfMedia || status == QMediaPlayer::InvalidMedia) {
-        if (m_calanSesBtn) {
-            m_calanSesBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-            m_calanSesBtn->setToolTip("Oynat");
-            m_calanSesBtn = nullptr;
+        if (m_playingAudioBtn) {
+            m_playingAudioBtn->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+            m_playingAudioBtn->setToolTip("Oynat");
+            m_playingAudioBtn = nullptr;
         }
     }
 }
 
-void MainWindow::onAnimasyonTick() {
+void MainWindow::onAnimationTick() {
     if (!isVisible() || isMinimized()) return;
     int idx = m_tabWidget->currentIndex();
     if (idx == 0) {
-        if (m_arayuzModu == "saat") m_vakitSaatiWidget->animasyonAdimi();
-        else if (m_arayuzModu == "gokyuzu") m_gokyuzuWidget->animasyonAdimi();
+        if (m_uiMode == "saat") m_prayerClockWidget->stepAnimation();
+        else if (m_uiMode == "gokyuzu") m_skyWidget->stepAnimation();
     } else if (idx == 1) {
-        m_havaWidget->animasyonAdimi();
+        m_weatherWidget->stepAnimation();
     }
 }
 
-void MainWindow::hicriTarihiGuncelle() {
-    int ilaveGun = m_chkHicriGun->isChecked() ? m_spnHicriGun->value() : 0;
-    QDate hedef = QDate::currentDate().addDays(ilaveGun);
-    double jd = m_calverter.gregorianToJd(hedef.year(), hedef.month(), hedef.day());
-    auto hTarih = m_calverter.jdToIslamic(jd);
+void MainWindow::updateHijriDate() {
+    int dayOffset = m_chkHijriDayOffset->isChecked() ? m_spnHijriDayOffset->value() : 0;
+    const QString dbHijri = m_prayerTimes ? m_prayerTimes->hijriDate.trimmed() : QString();
 
-    static const QMap<QString, QStringList> hicriAylarMap = {
-        {"tr", {"Muharrem", "Safer", "Rebiülevvel", "Rebiülahir", "Cemaziyelevvel", "Cemaziyelahir",
-                "Receb", "Şaban", "Ramazan", "Şevval", "Zilkade", "Zilhicce"}},
-        {"en", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
-                "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"}},
-        {"de", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Dschumada I", "Dschumada II",
-                "Radschab", "Scha'ban", "Ramadan", "Schawwal", "Dhu l-qa'da", "Dhu l-hiddscha"}},
-        {"ru", {"Мухаррам", "Сафар", "Раби аль-авваль", "Раби ас-сани", "Джумада аль-уля", "Джумада ас-сания",
-                "Раджаб", "Шабан", "Рамадан", "Шавваль", "Зу-ль-када", "Зу-ль-хиджа"}},
-        {"zh", {"穆哈兰姆月", "色法尔月", "赖比尔·敖外鲁月", "赖比尔·阿色尼月", "主马达·敖外鲁月", "主马达·阿色尼月",
-                "热哲卜月", "舍尔邦月", "赖买丹月", "闪瓦鲁月", "都尔喀尔德月", "都尔黑哲月"}},
-        {"ja", {"ムハッラム", "サファル", "ラビー・アル＝アウワル", "ラビー・アッ＝サーニー", "ジュマーダー・アル＝ウーラー", "ジュマーダー・アッ＝サーニー",
-                "ラジャブ", "シャアバーン", "ラマダーン", "シャウワール", "ズー・アル＝カアダ", "ズー・アル＝ヒッジャ"}},
-        {"hi", {"मुहर्रम", "सफ़र", "रबीउल अव्वल", "रबीउल आखिर", "जुमादा अल-ऊला", "जुमादा अल-आखिरा",
-                "रजब", "शाबान", "रमज़ान", "शव्वाल", "ज़ुल-क़ादा", "ज़ुल-हिज्जा"}},
-        {"it", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
-                "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"}},
-        {"es", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Yumada I", "Yumada II",
-                "Rayab", "Sha'ban", "Ramadán", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hiyyah"}},
-        {"fr", {"Mouharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Joumada al-oula", "Joumada al-thania",
-                "Rajab", "Chaabane", "Ramadan", "Chawwal", "Dhou al-qi'da", "Dhou al-hijja"}},
-        {"bn", {"মুহররম", "সফর", "রবিউল আউয়াল", "রবিউস সানি", "জমাদিউল আউয়াল", "জমাদিউস সানি",
-                "রজব", "শাবান", "রমজান", "শাওয়াল", "জিলকদ", "জিলহজ"}},
-        {"pt", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
-                "Rajab", "Sha'ban", "Ramadã", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"}},
-        {"nb", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Jumada al-ula", "Jumada al-thani",
-                "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-qi'dah", "Dhu al-hijjah"}},
-        {"sv", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Jumada al-ula", "Jumada al-thani",
-                "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-qi'da", "Dhu al-hijja"}},
-        {"nl", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Djoemada al-oela", "Djoemada al-thani",
-                "Rajab", "Sja'ban", "Ramadan", "Sjawwal", "Dzoe al-qi'dah", "Dzoe al-hidjjah"}},
-        {"az", {"Məhərrəm", "Səfər", "Rəbiüləvvəl", "Rəbiülaxır", "Cəmadiyələvvəl", "Cəmadiyəlaxır",
-                "Rəcəb", "Şəban", "Ramazan", "Şəvval", "Zilqədə", "Zilhiccə"}},
-        {"id", {"Muharram", "Safar", "Rabiulawal", "Rabiulakhir", "Jumadilawal", "Jumadilakhir",
-                "Rajab", "Syaban", "Ramadan", "Syawal", "Zulkaidah", "Zulhijah"}},
-        {"ko", {"무하람", "사파르", "라비 알아왈", "라비 앗사니", "주마다 알울라", "주마다 앗사니야",
-                "라잡", "샤반", "라마단", "샤왈", "줄카다", "줄히자"}}
-    };
-    QStringList hicriAylar = hicriAylarMap.value(Localization::currentLanguage(), hicriAylarMap.value("tr"));
+    if (dayOffset == 0 && !dbHijri.isEmpty()) {
+        m_hijriDate = dbHijri;
+        const QStringList parts = dbHijri.split(QRegularExpression("\\s+"));
+        if (parts.size() >= 3) {
+            bool dayOk = false;
+            int dayNum = parts[0].toInt(&dayOk);
+            m_hijriDay = dayOk ? QString::number(dayNum) : parts[0];
+            m_hijriYear = parts.last();
+            m_hijriMonth = parts.mid(1, parts.size() - 2).join(" ");
+        } else {
+            m_hijriDay.clear();
+            m_hijriMonth.clear();
+            m_hijriYear.clear();
+        }
+    } else {
+        QDate targetDate = QDate::currentDate().addDays(dayOffset);
+        double jd = m_calverter.gregorianToJd(targetDate.year(), targetDate.month(), targetDate.day());
+        auto hijriTuple = m_calverter.jdToIslamic(jd);
 
-    int hGun = std::get<2>(hTarih);
-    int hAyIdx = std::get<1>(hTarih) - 1;
-    int hYil = std::get<0>(hTarih);
-    m_hicriGun = QString::number(hGun);
-    m_hicriAy = (hAyIdx >= 0 && hAyIdx < 12) ? hicriAylar[hAyIdx] : "";
-    m_hicriYil = QString::number(hYil);
-    m_hicriTarih = QString("%1 %2 %3").arg(m_hicriGun, m_hicriAy, m_hicriYil);
+        static const QMap<QString, QStringList> hijriMonthsMap = {
+            {"tr", {"Muharrem", "Safer", "Rebiülevvel", "Rebiülahir", "Cemaziyelevvel", "Cemaziyelahir",
+                    "Receb", "Şaban", "Ramazan", "Şevval", "Zilkade", "Zilhicce"}},
+            {"en", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
+                    "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"}},
+            {"de", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Dschumada I", "Dschumada II",
+                    "Radschab", "Scha'ban", "Ramadan", "Schawwal", "Dhu l-qa'da", "Dhu l-hiddscha"}},
+            {"ru", {"Мухаррам", "Сафар", "Раби аль-авваль", "Раби ас-сани", "Джумада аль-уля", "Джумада ас-сания",
+                    "Раджаб", "Шабан", "Рамадан", "Шавваль", "Зу-ль-када", "Зу-ль-хиджа"}},
+            {"zh", {"穆哈兰姆月", "色法尔月", "赖比尔·敖外鲁月", "赖比尔·阿色尼月", "主马达·敖外鲁月", "主马达·阿色尼月",
+                    "热哲卜月", "舍尔邦月", "赖买丹月", "闪瓦鲁月", "都尔喀尔德月", "都尔黑哲月"}},
+            {"ja", {"ムハッラム", "サファル", "ラビー・アル＝アウワル", "ラビー・アッ＝サーニー", "ジュマーダー・アル＝ウーラー", "ジュマーダー・アッ＝サーニー",
+                    "ラジャブ", "シャアバーン", "ラマダーン", "シャウワール", "ズー・アル＝カアダ", "ズー・アル＝ヒッジャ"}},
+            {"hi", {"मुहर्रम", "सफ़र", "रबीउल अव्वल", "रबीउल आखिर", "जुमादा अल-ऊला", "जुमादा अल-आखिरा",
+                    "रजब", "शाबान", "रमज़ान", "शव्वाल", "ज़ुल-क़ादा", "ज़ुल-हिज्जा"}},
+            {"it", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
+                    "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"}},
+            {"es", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Yumada I", "Yumada II",
+                    "Rayab", "Sha'ban", "Ramadán", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hiyyah"}},
+            {"fr", {"Mouharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Joumada al-oula", "Joumada al-thania",
+                    "Rajab", "Chaabane", "Ramadan", "Chawwal", "Dhou al-qi'da", "Dhou al-hijja"}},
+            {"bn", {"মুহররম", "সফর", "রবিউল আউয়াল", "রবিউস সানি", "জমাদিউল আউয়াল", "জমাদিউস সানি",
+                    "রজব", "শাবান", "রমজান", "শাওয়াল", "জিলকদ", "জিলহজ"}},
+            {"pt", {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
+                    "Rajab", "Sha'ban", "Ramadã", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"}},
+            {"nb", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Jumada al-ula", "Jumada al-thani",
+                    "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-qi'dah", "Dhu al-hijjah"}},
+            {"sv", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Jumada al-ula", "Jumada al-thani",
+                    "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-qi'da", "Dhu al-hijja"}},
+            {"nl", {"Muharram", "Safar", "Rabi' al-awwal", "Rabi' al-thani", "Djoemada al-oela", "Djoemada al-thani",
+                    "Rajab", "Sja'ban", "Ramadan", "Sjawwal", "Dzoe al-qi'dah", "Dzoe al-hidjjah"}},
+            {"az", {"Məhərrəm", "Səfər", "Rəbiüləvvəl", "Rəbiülaxır", "Cəmadiyələvvəl", "Cəmadiyəlaxır",
+                    "Rəcəb", "Şəban", "Ramazan", "Şəvval", "Zilqədə", "Zilhiccə"}},
+            {"id", {"Muharram", "Safar", "Rabiulawal", "Rabiulakhir", "Jumadilawal", "Jumadilakhir",
+                    "Rajab", "Syaban", "Ramadan", "Syawal", "Zulkaidah", "Zulhijah"}},
+            {"ko", {"무하람", "사파르", "라비 알아왈", "라비 앗사니", "주마다 알울라", "주마다 앗사니야",
+                    "라잡", "샤반", "라마단", "샤왈", "줄카다", "줄히자"}}
+        };
+        QStringList hijriMonths = hijriMonthsMap.value(Localization::currentLanguage(), hijriMonthsMap.value("tr"));
 
-    m_klasikHicriLabel->setText(m_hicriTarih);
-    m_modernHicriLabel->setText(m_hicriTarih);
-    diniGunleriHatirlat();
+        int hDay = std::get<2>(hijriTuple);
+        int hMonthIdx = std::get<1>(hijriTuple) - 1;
+        int hYear = std::get<0>(hijriTuple);
+        m_hijriDay = QString::number(hDay);
+        m_hijriMonth = (hMonthIdx >= 0 && hMonthIdx < 12) ? hijriMonths[hMonthIdx] : "";
+        m_hijriYear = QString::number(hYear);
+        m_hijriDate = QString("%1 %2 %3").arg(m_hijriDay, m_hijriMonth, m_hijriYear);
+    }
+
+    m_classicHijriLabel->setText(m_hijriDate);
+    m_modernHijriLabel->setText(m_hijriDate);
+    checkReligiousDays();
 }
 
-void MainWindow::diniGunleriHatirlat() {
-    static const QStringList diniGunler = {
+void MainWindow::checkReligiousDays() {
+    static const QStringList religiousDates = {
         "11 Rebiülevvel", "1 Recep", "6 Recep", "26 Recep", "14 Şaban",
         "1 Ramazan", "27 Ramazan", "30 Ramazan", "1 Şevval", "2 Şevval",
         "3 Şevval", "9 Zilhicce", "10 Zilhicce", "11 Zilhicce",
         "12 Zilhicce", "13 Zilhicce", "1 Muharrem", "10 Muharrem"
     };
-    static const QStringList karsiliklar = {
+    static const QStringList religiousNames = {
         "Mevlid Kandili", "Üç Aylar'ın Başlangıcı", "Regaib Kandili",
         "Miraç Kandili", "Beraat Kandili", "Ramazan'ın Başlangıcı",
         "Kadir Gecesi", "Arefe", "Ramazan Bayramı (1. gün)", "Ramazan Bayramı (2. gün)",
@@ -1534,192 +1564,193 @@ void MainWindow::diniGunleriHatirlat() {
         "Kurban Bayramı (4. gün)", "Hicri Yılbaşı", "Aşure Günü"
     };
 
-    QString hicriGunVeAy = m_hicriGun + " " + m_hicriAy;
-    int idx = diniGunler.indexOf(hicriGunVeAy);
+    QString hijriDayMonth = m_hijriDay + " " + m_hijriMonth;
+    int idx = religiousDates.indexOf(hijriDayMonth);
     if (idx >= 0) {
-        QString diniGun = karsiliklar[idx];
-        m_klasikDiniGunLabel->setText("<font color='#0174DF' size='3'>" + diniGun + "</font>");
-        m_modernDiniGunLabel->setText("✦ " + diniGun);
-        if (!m_diniGunMesajiGosterildi && m_trayIcon) {
-            m_trayIcon->showMessage("Dini Günler ve Geceler", "\n" + hicriGunVeAy + " - " + diniGun, QSystemTrayIcon::Information, 20000);
-            m_diniGunMesajiGosterildi = true;
+        QString religiousDay = religiousNames[idx];
+        m_classicReligiousDayLabel->setText("<font color='#0174DF' size='3'>" + religiousDay + "</font>");
+        m_modernReligiousDayLabel->setText("✦ " + religiousDay);
+        if (!m_religiousDayNotified && m_trayIcon) {
+            m_trayIcon->showMessage("Dini Günler ve Geceler", "\n" + hijriDayMonth + " - " + religiousDay, QSystemTrayIcon::Information, 20000);
+            m_religiousDayNotified = true;
         }
     } else {
-        m_klasikDiniGunLabel->clear();
-        m_modernDiniGunLabel->clear();
+        m_classicReligiousDayLabel->clear();
+        m_modernReligiousDayLabel->clear();
     }
 }
 
-void MainWindow::onSaatGuncelle() {
-    m_saat = QTime::currentTime().toString("hh:mm:ss");
-    m_klasikSaatLabel->setText(m_saat);
-    m_modernSaatLabel->setText(m_saat);
+void MainWindow::onClockTick() {
+    m_currentTimeStr = QTime::currentTime().toString("hh:mm:ss");
+    m_classicClockLabel->setText(m_currentTimeStr);
+    m_modernClockLabel->setText(m_currentTimeStr);
 
     QDate curDate = QDate::currentDate();
     QLocale loc(Localization::currentLanguage());
-    m_miladiTarih = loc.toString(curDate, "d MMMM yyyy");
-    m_klasikMiladiLabel->setText(m_miladiTarih);
-    m_modernMiladiLabel->setText(m_miladiTarih);
+    m_gregorianDate = loc.toString(curDate, "d MMMM yyyy");
+    m_classicGregorianLabel->setText(m_gregorianDate);
+    m_modernGregorianLabel->setText(m_gregorianDate);
 
-    gorselVerileriGuncelle();
+    updateVisualWidgets();
 
-    QString bugunIso = curDate.toString(Qt::ISODate);
-    if (m_simdikiTarih != bugunIso) {
-        m_simdikiTarih = bugunIso;
-        hicriTarihiGuncelle();
-        vakitleriAl();
+    QString todayIso = curDate.toString(Qt::ISODate);
+    if (m_currentIsoDate != todayIso) {
+        m_currentIsoDate = todayIso;
+        loadPrayerTimes();
+        updateHijriDate();
     }
 }
 
-void MainWindow::onLabelGuncelle() {
-    QString saatDakika = QTime::currentTime().toString("hh:mm");
-    m_saat = QTime::currentTime().toString("hh:mm:ss");
+void MainWindow::onUpdatePrayerLabels() {
+    QString currentHHMM = QTime::currentTime().toString("hh:mm");
+    m_currentTimeStr = QTime::currentTime().toString("hh:mm:ss");
 
-    if (m_vakitler->imsak == "--:--") return;
+    if (m_prayerTimes->fajr == "--:--") return;
 
     statusBar()->showMessage(Localization::tr("kaynak"));
 
-    QString imsak = m_vakitler->imsak, gunes = m_vakitler->gunes, ogle = m_vakitler->ogle,
-            ikindi = m_vakitler->ikindi, aksam = m_vakitler->aksam, yatsi = m_vakitler->yatsi;
+    QString fajr = m_prayerTimes->fajr, sunrise = m_prayerTimes->sunrise, dhuhr = m_prayerTimes->dhuhr,
+            asr = m_prayerTimes->asr, maghrib = m_prayerTimes->maghrib, isha = m_prayerTimes->isha;
 
-    QString kImsak = imsak, kGunes = gunes, kOgle = ogle, kIkindi = ikindi, kAksam = aksam, kYatsi = yatsi;
-    QString namazvakti, sonrakivakit, simdikivakit;
+    QString dispFajr = fajr, dispSunrise = sunrise, dispDhuhr = dhuhr,
+            dispAsr = asr, dispMaghrib = maghrib, dispIsha = isha;
+    QString prayerStatus, nextPrayerStr, currentPrayer;
 
-    if (saatDakika >= "00:00" && saatDakika < imsak) {
-        kYatsi = "<font color='#FF0000'>" + yatsi + "</font>";
-        namazvakti = Localization::formatCurrentPrayer("yatsi");
-        sonrakivakit = Localization::formatRemainingTime("imsak");
-        simdikivakit = "yatsı";
-    } else if (saatDakika >= imsak && saatDakika < gunes) {
-        kImsak = "<font color='#FF0000'>" + imsak + "</font>";
-        namazvakti = Localization::formatCurrentPrayer("imsak");
-        sonrakivakit = Localization::formatRemainingTime("gunes");
-        simdikivakit = "sabah";
-        diniGunleriHatirlat();
-        vakitKontrol(Localization::tr("namaz_vakitleri_tray"), m_sesEdits["sabah"]->text(), kImsak, "sabah");
-    } else if (saatDakika >= gunes && saatDakika < ogle) {
-        kGunes = "<font color='#FF0000'>" + gunes + "</font>";
-        namazvakti = Localization::formatCurrentPrayer("gunes");
-        sonrakivakit = Localization::formatRemainingTime("ogle");
-        simdikivakit = "güneş";
-    } else if (saatDakika >= ogle && saatDakika < ikindi) {
-        kOgle = "<font color='#FF0000'>" + ogle + "</font>";
-        namazvakti = Localization::formatCurrentPrayer("ogle");
-        sonrakivakit = Localization::formatRemainingTime("ikindi");
-        simdikivakit = "öğle";
-        diniGunleriHatirlat();
-        vakitKontrol(Localization::tr("namaz_vakitleri_tray"), m_sesEdits["ogle"]->text(), kOgle, "öğle");
-    } else if (saatDakika >= ikindi && saatDakika < aksam) {
-        kIkindi = "<font color='#FF0000'>" + ikindi + "</font>";
-        namazvakti = Localization::formatCurrentPrayer("ikindi");
-        sonrakivakit = Localization::formatRemainingTime("aksam");
-        simdikivakit = "ikindi";
-        diniGunleriHatirlat();
-        vakitKontrol(Localization::tr("namaz_vakitleri_tray"), m_sesEdits["ikindi"]->text(), kIkindi, "ikindi");
-    } else if (saatDakika >= aksam && saatDakika < yatsi) {
-        kAksam = "<font color='#FF0000'>" + aksam + "</font>";
-        namazvakti = Localization::formatCurrentPrayer("aksam");
-        sonrakivakit = Localization::formatRemainingTime("yatsi");
-        simdikivakit = "akşam";
-        diniGunleriHatirlat();
-        vakitKontrol(Localization::tr("namaz_vakitleri_tray"), m_sesEdits["aksam"]->text(), kAksam, "akşam");
+    if (currentHHMM >= "00:00" && currentHHMM < fajr) {
+        dispIsha = "<font color='#FF0000'>" + isha + "</font>";
+        prayerStatus = Localization::formatCurrentPrayer("yatsi");
+        nextPrayerStr = Localization::formatRemainingTime("imsak");
+        currentPrayer = "isha";
+    } else if (currentHHMM >= fajr && currentHHMM < sunrise) {
+        dispFajr = "<font color='#FF0000'>" + fajr + "</font>";
+        prayerStatus = Localization::formatCurrentPrayer("imsak");
+        nextPrayerStr = Localization::formatRemainingTime("gunes");
+        currentPrayer = "fajr";
+        checkReligiousDays();
+        checkPrayerTimeAlert(Localization::tr("namaz_vakitleri_tray"), m_soundEdits["sabah"]->text(), dispFajr, "fajr");
+    } else if (currentHHMM >= sunrise && currentHHMM < dhuhr) {
+        dispSunrise = "<font color='#FF0000'>" + sunrise + "</font>";
+        prayerStatus = Localization::formatCurrentPrayer("gunes");
+        nextPrayerStr = Localization::formatRemainingTime("ogle");
+        currentPrayer = "sunrise";
+    } else if (currentHHMM >= dhuhr && currentHHMM < asr) {
+        dispDhuhr = "<font color='#FF0000'>" + dhuhr + "</font>";
+        prayerStatus = Localization::formatCurrentPrayer("ogle");
+        nextPrayerStr = Localization::formatRemainingTime("ikindi");
+        currentPrayer = "dhuhr";
+        checkReligiousDays();
+        checkPrayerTimeAlert(Localization::tr("namaz_vakitleri_tray"), m_soundEdits["ogle"]->text(), dispDhuhr, "dhuhr");
+    } else if (currentHHMM >= asr && currentHHMM < maghrib) {
+        dispAsr = "<font color='#FF0000'>" + asr + "</font>";
+        prayerStatus = Localization::formatCurrentPrayer("ikindi");
+        nextPrayerStr = Localization::formatRemainingTime("aksam");
+        currentPrayer = "asr";
+        checkReligiousDays();
+        checkPrayerTimeAlert(Localization::tr("namaz_vakitleri_tray"), m_soundEdits["ikindi"]->text(), dispAsr, "asr");
+    } else if (currentHHMM >= maghrib && currentHHMM < isha) {
+        dispMaghrib = "<font color='#FF0000'>" + maghrib + "</font>";
+        prayerStatus = Localization::formatCurrentPrayer("aksam");
+        nextPrayerStr = Localization::formatRemainingTime("yatsi");
+        currentPrayer = "maghrib";
+        checkReligiousDays();
+        checkPrayerTimeAlert(Localization::tr("namaz_vakitleri_tray"), m_soundEdits["aksam"]->text(), dispMaghrib, "maghrib");
     } else {
-        kYatsi = "<font color='#FF0000'>" + yatsi + "</font>";
-        namazvakti = Localization::formatCurrentPrayer("yatsi");
-        sonrakivakit = Localization::formatRemainingTime("imsak");
-        simdikivakit = "yatsı";
-        diniGunleriHatirlat();
-        vakitKontrol(Localization::tr("namaz_vakitleri_tray"), m_sesEdits["yatsi"]->text(), kYatsi, "yatsı");
+        dispIsha = "<font color='#FF0000'>" + isha + "</font>";
+        prayerStatus = Localization::formatCurrentPrayer("yatsi");
+        nextPrayerStr = Localization::formatRemainingTime("imsak");
+        currentPrayer = "isha";
+        checkReligiousDays();
+        checkPrayerTimeAlert(Localization::tr("namaz_vakitleri_tray"), m_soundEdits["yatsi"]->text(), dispIsha, "isha");
     }
 
-    m_klasikVakitLabels["imsak"]->setText(kImsak);
-    m_klasikVakitLabels["gunes"]->setText(kGunes);
-    m_klasikVakitLabels["ogle"]->setText(kOgle);
-    m_klasikVakitLabels["ikindi"]->setText(kIkindi);
-    m_klasikVakitLabels["aksam"]->setText(kAksam);
-    m_klasikVakitLabels["yatsi"]->setText(kYatsi);
-    m_klasikDurumLabel->setText(namazvakti);
-    m_namazVaktiStr = namazvakti;
-    m_klasikSonrakiVakitLabel->setText(sonrakivakit);
-    m_sonrakiVakit = sonrakivakit;
+    m_classicPrayerTimeLabels["imsak"]->setText(dispFajr);
+    m_classicPrayerTimeLabels["gunes"]->setText(dispSunrise);
+    m_classicPrayerTimeLabels["ogle"]->setText(dispDhuhr);
+    m_classicPrayerTimeLabels["ikindi"]->setText(dispAsr);
+    m_classicPrayerTimeLabels["aksam"]->setText(dispMaghrib);
+    m_classicPrayerTimeLabels["yatsi"]->setText(dispIsha);
+    m_classicStatusLabel->setText(prayerStatus);
+    m_currentPrayerStatus = prayerStatus;
+    m_classicNextPrayerLabel->setText(nextPrayerStr);
+    m_nextPrayerLabel = nextPrayerStr;
 
-    m_modernVakitDurumLabel->setText(namazvakti);
-    QString temizSonraki = sonrakivakit;
-    temizSonraki.remove(" :");
-    m_modernKalanBaslikLabel->setText(temizSonraki);
+    m_modernPrayerStatusLabel->setText(prayerStatus);
+    QString cleanNext = nextPrayerStr;
+    cleanNext.remove(" :");
+    m_modernRemainingTitleLabel->setText(cleanNext);
 
-    static const QMap<QString, QString> vakitEsleme = {
-        {"sabah", "imsak"}, {"güneş", "gunes"}, {"öğle", "ogle"},
-        {"ikindi", "ikindi"}, {"akşam", "aksam"}, {"yatsı", "yatsi"}
+    static const QMap<QString, QString> prayerKeyMap = {
+        {"fajr", "imsak"}, {"sunrise", "gunes"}, {"dhuhr", "ogle"},
+        {"asr", "ikindi"}, {"maghrib", "aksam"}, {"isha", "yatsi"}
     };
-    kalanSureKontrol(simdikivakit);
-    modernVakitleriGuncelle(vakitEsleme.value(simdikivakit, "imsak"));
+    updateRemainingTime(currentPrayer);
+    updateModernPrayerRows(prayerKeyMap.value(currentPrayer, "imsak"));
 }
 
-void MainWindow::kalanSureKontrol(const QString& simdikivakit) {
-    QTime simdi = QTime::currentTime();
-    int simdikiSaat = simdi.hour();
-    int simdikiDakika = simdi.minute();
+void MainWindow::updateRemainingTime(const QString& currentPrayer) {
+    QTime now = QTime::currentTime();
+    int nowHour = now.hour();
+    int nowMinute = now.minute();
 
-    QString hedefStr;
-    if (simdikivakit == "sabah") hedefStr = m_vakitler->gunes;
-    else if (simdikivakit == "güneş") hedefStr = m_vakitler->ogle;
-    else if (simdikivakit == "öğle") hedefStr = m_vakitler->ikindi;
-    else if (simdikivakit == "ikindi") hedefStr = m_vakitler->aksam;
-    else if (simdikivakit == "akşam") hedefStr = m_vakitler->yatsi;
-    else hedefStr = m_vakitler->imsak;
+    QString targetStr;
+    if (currentPrayer == "fajr") targetStr = m_prayerTimes->sunrise;
+    else if (currentPrayer == "sunrise") targetStr = m_prayerTimes->dhuhr;
+    else if (currentPrayer == "dhuhr") targetStr = m_prayerTimes->asr;
+    else if (currentPrayer == "asr") targetStr = m_prayerTimes->maghrib;
+    else if (currentPrayer == "maghrib") targetStr = m_prayerTimes->isha;
+    else targetStr = m_prayerTimes->fajr;
 
-    QStringList parts = hedefStr.split(":");
+    QStringList parts = targetStr.split(":");
     if (parts.size() < 2) return;
-    int saat = parts[0].toInt();
-    int dakika = parts[1].toInt();
+    int targetHour = parts[0].toInt();
+    int targetMinute = parts[1].toInt();
 
-    int toplamDakika = 0;
-    if (simdikivakit == "yatsı" && !(saat >= simdikiSaat && simdikiSaat >= 0)) {
-        toplamDakika = (24 * 60) - (simdikiSaat * 60 + simdikiDakika) + (saat * 60 + dakika);
+    int totalMinutes = 0;
+    if (currentPrayer == "isha" && !(targetHour >= nowHour && nowHour >= 0)) {
+        totalMinutes = (24 * 60) - (nowHour * 60 + nowMinute) + (targetHour * 60 + targetMinute);
     } else {
-        toplamDakika = (saat * 60 + dakika) - (simdikiSaat * 60 + simdikiDakika);
+        totalMinutes = (targetHour * 60 + targetMinute) - (nowHour * 60 + nowMinute);
     }
 
-    erkenUyariKontrol(toplamDakika);
-    if (simdikivakit == "güneş" && m_sesChecks["sela"]->isChecked() && m_chkErkenSela->isChecked()) {
-        selaOkuKontrol(toplamDakika);
+    checkEarlyWarning(totalMinutes);
+    if (currentPrayer == "sunrise" && m_soundChecks["sela"]->isChecked() && m_chkEarlySela->isChecked()) {
+        checkFridaySela(totalMinutes);
     }
 
-    QTime hedefZaman(saat, dakika, 0);
-    int secs = simdi.secsTo(hedefZaman);
+    QTime targetTime(targetHour, targetMinute, 0);
+    int secs = now.secsTo(targetTime);
     if (secs < 0) secs += 86400;
     int h = secs / 3600;
     int m = (secs % 3600) / 60;
     int s = secs % 60;
 
-    m_kalanSure = QString("%1:%2:%3").arg(h, 2, 10, QChar('0')).arg(m, 2, 10, QChar('0')).arg(s, 2, 10, QChar('0'));
-    m_klasikKalanSureLabel->setText(m_kalanSure);
-    m_modernKalanSureLabel->setText(m_kalanSure);
+    m_remainingTime = QString("%1:%2:%3").arg(h, 2, 10, QChar('0')).arg(m, 2, 10, QChar('0')).arg(s, 2, 10, QChar('0'));
+    m_classicRemainingTimeLabel->setText(m_remainingTime);
+    m_modernRemainingTimeLabel->setText(m_remainingTime);
 }
 
-void MainWindow::modernVakitleriGuncelle(const QString& aktifAnahtar) {
-    m_aktifVakit = aktifAnahtar;
-    gorselVerileriGuncelle();
+void MainWindow::updateModernPrayerRows(const QString& activeKey) {
+    m_activePrayer = activeKey;
+    updateVisualWidgets();
 
-    auto degerler = m_vakitler->asMap();
-    for (const QString& anahtar : m_modernSatirFrames.keys()) {
-        m_modernSaatLabels[anahtar]->setText(degerler.value(anahtar, "--:--"));
-        bool aktifMi = (anahtar == aktifAnahtar);
-        QString aktifStr = aktifMi ? "true" : "false";
+    auto values = m_prayerTimes->asMap();
+    for (const QString& key : m_modernRowFrames.keys()) {
+        m_modernTimeLabels[key]->setText(values.value(key, "--:--"));
+        bool isActive = (key == activeKey);
+        QString activeStr = isActive ? "true" : "false";
 
-        QFrame* frame = m_modernSatirFrames[anahtar];
-        QLabel* adLbl = m_modernAdLabels[anahtar];
-        QLabel* stLbl = m_modernSaatLabels[anahtar];
-        QLabel* badge = m_modernBadgeLabels[anahtar];
+        QFrame* frame = m_modernRowFrames[key];
+        QLabel* nameLbl = m_modernNameLabels[key];
+        QLabel* timeLbl = m_modernTimeLabels[key];
+        QLabel* badge = m_modernBadgeLabels[key];
 
-        if (frame->property("aktif").toString() != aktifStr) {
-            frame->setProperty("aktif", aktifStr);
-            adLbl->setProperty("aktif", aktifStr);
-            stLbl->setProperty("aktif", aktifStr);
+        if (frame->property("aktif").toString() != activeStr) {
+            frame->setProperty("aktif", activeStr);
+            nameLbl->setProperty("aktif", activeStr);
+            timeLbl->setProperty("aktif", activeStr);
             badge->hide();
 
-            for (QWidget* w : {static_cast<QWidget*>(frame), static_cast<QWidget*>(adLbl), static_cast<QWidget*>(stLbl)}) {
+            for (QWidget* w : {static_cast<QWidget*>(frame), static_cast<QWidget*>(nameLbl), static_cast<QWidget*>(timeLbl)}) {
                 w->style()->unpolish(w);
                 w->style()->polish(w);
                 w->update();
@@ -1728,97 +1759,97 @@ void MainWindow::modernVakitleriGuncelle(const QString& aktifAnahtar) {
     }
 }
 
-void MainWindow::gorselVerileriGuncelle() {
-    VakitVeriPaketi veri;
-    veri.ulke = m_ulke;
-    veri.sehir = m_sehir;
-    veri.seciliYer = m_seciliYer;
-    veri.miladi = m_miladiTarih;
-    veri.hicri = m_hicriTarih;
-    veri.diniGun = m_klasikDiniGunLabel ? m_klasikDiniGunLabel->text() : "";
-    veri.saat = QTime::currentTime().toString("hh:mm:ss");
-    veri.aktifVakit = m_aktifVakit;
-    veri.sonrakiVakit = m_sonrakiVakit;
-    veri.kalanSure = m_kalanSure;
-    veri.vakitler = m_vakitler->asMap();
-    veri.tema = m_aktifTema;
+void MainWindow::updateVisualWidgets() {
+    PrayerDisplayData data;
+    data.country = m_country;
+    data.city = m_city;
+    data.selectedLocation = m_selectedLocation;
+    data.gregorianDate = m_gregorianDate;
+    data.hijriDate = m_hijriDate;
+    data.religiousDay = m_classicReligiousDayLabel ? m_classicReligiousDayLabel->text() : "";
+    data.currentTime = QTime::currentTime().toString("hh:mm:ss");
+    data.activePrayer = m_activePrayer;
+    data.nextPrayer = m_nextPrayerLabel;
+    data.remainingTime = m_remainingTime;
+    data.prayerTimes = m_prayerTimes->asMap();
+    data.theme = m_activeTheme;
 
-    if (m_vakitSaatiWidget) m_vakitSaatiWidget->veriGuncelle(veri);
-    if (m_gokyuzuWidget) m_gokyuzuWidget->veriGuncelle(veri);
-    if (m_havaWidget) m_havaWidget->temaAyarla(m_aktifTema);
+    if (m_prayerClockWidget) m_prayerClockWidget->updateData(data);
+    if (m_skyWidget) m_skyWidget->updateData(data);
+    if (m_weatherWidget) m_weatherWidget->setTheme(m_activeTheme);
 }
 
-void MainWindow::erkenUyariKontrol(int toplamDakika) {
-    if (toplamDakika == m_spnErkenUyari->value() && m_chkErkenUyari->isChecked() && !m_mesajGosterildi) {
+void MainWindow::checkEarlyWarning(int totalMinutes) {
+    if (totalMinutes == m_spnEarlyWarning->value() && m_chkEarlyWarning->isChecked() && !m_notificationShown) {
         m_trayIcon->showMessage(Localization::tr("erken_uyari"),
-                                m_klasikSonrakiVakitLabel->text() + " " + QString::number(toplamDakika) + " " + Localization::tr("dakika"),
+                                m_classicNextPrayerLabel->text() + " " + QString::number(totalMinutes) + " " + Localization::tr("dakika"),
                                 QSystemTrayIcon::NoIcon, 20000);
-        m_mesajGosterildi = true;
-        if (m_sesChecks["uyari"]->isChecked()) {
-            sesDosyasiniAc(m_sesEdits["uyari"]->text());
+        m_notificationShown = true;
+        if (m_soundChecks["uyari"]->isChecked()) {
+            playAudioFile(m_soundEdits["uyari"]->text());
         }
-        if (!m_mesajTimer) {
-            m_mesajTimer = new QTimer(this);
-            m_mesajTimer->setSingleShot(true);
-            connect(m_mesajTimer, &QTimer::timeout, this, [this]() { m_mesajGosterildi = false; });
+        if (!m_messageTimer) {
+            m_messageTimer = new QTimer(this);
+            m_messageTimer->setSingleShot(true);
+            connect(m_messageTimer, &QTimer::timeout, this, [this]() { m_notificationShown = false; });
         }
-        m_mesajTimer->start(120000);
+        m_messageTimer->start(120000);
     }
 }
 
-void MainWindow::selaOkuKontrol(int toplamDakika) {
-    QDate bugun = QDate::currentDate();
-    if (bugun.dayOfWeek() == 5) {
-        if (toplamDakika == m_spnErkenSela->value() && !m_mesajGosterildi) {
+void MainWindow::checkFridaySela(int totalMinutes) {
+    QDate today = QDate::currentDate();
+    if (today.dayOfWeek() == 5) {
+        if (totalMinutes == m_spnEarlySela->value() && !m_notificationShown) {
             m_trayIcon->showMessage("Hâyırlı Cumalar", "\nSela okunuyor.", QSystemTrayIcon::NoIcon, 20000);
-            m_mesajGosterildi = true;
-            if (m_chkMedyaDuraklat && m_chkMedyaDuraklat->isChecked()) {
+            m_notificationShown = true;
+            if (m_chkPauseMedia && m_chkPauseMedia->isChecked()) {
                 MediaController::pauseActiveMedia();
             }
-            sesDosyasiniAc(m_sesEdits["sela"]->text());
-            if (!m_mesajTimer) {
-                m_mesajTimer = new QTimer(this);
-                m_mesajTimer->setSingleShot(true);
-                connect(m_mesajTimer, &QTimer::timeout, this, [this]() { m_mesajGosterildi = false; });
+            playAudioFile(m_soundEdits["sela"]->text());
+            if (!m_messageTimer) {
+                m_messageTimer = new QTimer(this);
+                m_messageTimer->setSingleShot(true);
+                connect(m_messageTimer, &QTimer::timeout, this, [this]() { m_notificationShown = false; });
             }
-            m_mesajTimer->start(120000);
+            m_messageTimer->start(120000);
         }
     }
 }
 
-void MainWindow::vakitKontrol(const QString& baslik, const QString& dosya, const QString& labelSaat, const QString& simdikivakit) {
+void MainWindow::checkPrayerTimeAlert(const QString& title, const QString& filePath, const QString& labelTime, const QString& currentPrayer) {
     QRegularExpression re(">(.*)<");
-    auto match = re.match(labelSaat);
+    auto match = re.match(labelTime);
     if (!match.hasMatch()) return;
-    QString saat = match.captured(1);
+    QString prayerTimeStr = match.captured(1);
 
-    if (saat == m_saat.left(5) && !m_mesajGosterildi) {
-        m_trayIcon->showMessage(baslik, vakitlerMesaj(), QSystemTrayIcon::NoIcon, 20000);
-        m_mesajGosterildi = true;
+    if (prayerTimeStr == m_currentTimeStr.left(5) && !m_notificationShown) {
+        m_trayIcon->showMessage(title, formatPrayerTimesMessage(), QSystemTrayIcon::NoIcon, 20000);
+        m_notificationShown = true;
 
-        static const QMap<QString, QString> eslesme = {
-            {"sabah", "sabah"}, {"öğle", "ogle"}, {"ikindi", "ikindi"}, {"akşam", "aksam"}, {"yatsı", "yatsi"}
+        static const QMap<QString, QString> soundKeyMap = {
+            {"fajr", "sabah"}, {"dhuhr", "ogle"}, {"asr", "ikindi"}, {"maghrib", "aksam"}, {"isha", "yatsi"}
         };
-        QString key = eslesme.value(simdikivakit);
-        if (!key.isEmpty() && m_sesChecks.contains(key) && m_sesChecks[key]->isChecked()) {
-            ezanOku(dosya);
+        QString key = soundKeyMap.value(currentPrayer);
+        if (!key.isEmpty() && m_soundChecks.contains(key) && m_soundChecks[key]->isChecked()) {
+            playAdhan(filePath);
         }
 
-        if (!m_mesajTimer) {
-            m_mesajTimer = new QTimer(this);
-            m_mesajTimer->setSingleShot(true);
-            connect(m_mesajTimer, &QTimer::timeout, this, [this]() { m_mesajGosterildi = false; });
+        if (!m_messageTimer) {
+            m_messageTimer = new QTimer(this);
+            m_messageTimer->setSingleShot(true);
+            connect(m_messageTimer, &QTimer::timeout, this, [this]() { m_notificationShown = false; });
         }
-        m_mesajTimer->start(120000);
+        m_messageTimer->start(120000);
     }
 }
 
-void MainWindow::setPlayerSource(QMediaPlayer* player, const QString& dosya) {
+void MainWindow::setPlayerSource(QMediaPlayer* player, const QString& filePath) {
     if (!player) return;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    player->setSource(QUrl::fromLocalFile(dosya));
+    player->setSource(QUrl::fromLocalFile(filePath));
 #else
-    player->setMedia(QUrl::fromLocalFile(dosya));
+    player->setMedia(QUrl::fromLocalFile(filePath));
 #endif
 }
 
@@ -1826,75 +1857,75 @@ void MainWindow::setPlayerVolume(int volume) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     float vol = static_cast<float>(volume) / 100.0f;
     if (m_audioOutput) m_audioOutput->setVolume(vol);
-    if (m_onizlemeAudioOutput) m_onizlemeAudioOutput->setVolume(vol);
+    if (m_previewAudioOutput) m_previewAudioOutput->setVolume(vol);
 #else
     if (m_player) m_player->setVolume(volume);
-    if (m_onizlemePlayer) m_onizlemePlayer->setVolume(volume);
+    if (m_previewPlayer) m_previewPlayer->setVolume(volume);
 #endif
 }
 
-void MainWindow::sesDosyasiniAc(const QString& dosya) {
-    if (dosya.isEmpty() || !QFile::exists(dosya)) return;
+void MainWindow::playAudioFile(const QString& filePath) {
+    if (filePath.isEmpty() || !QFile::exists(filePath)) return;
     m_player->stop();
-    setPlayerSource(m_player, dosya);
-    setPlayerVolume(m_sesSlider->value());
+    setPlayerSource(m_player, filePath);
+    setPlayerVolume(m_volumeSlider->value());
     m_player->play();
 }
 
-void MainWindow::ezanOku(const QString& dosya) {
-    if (m_chkMedyaDuraklat && m_chkMedyaDuraklat->isChecked()) {
+void MainWindow::playAdhan(const QString& filePath) {
+    if (m_chkPauseMedia && m_chkPauseMedia->isChecked()) {
         MediaController::pauseActiveMedia();
     }
     disconnect(m_player, &QMediaPlayer::mediaStatusChanged, nullptr, nullptr);
-    sesDosyasiniAc(dosya);
+    playAudioFile(filePath);
     connect(m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
         if (status == QMediaPlayer::EndOfMedia) {
             disconnect(m_player, &QMediaPlayer::mediaStatusChanged, nullptr, nullptr);
-            if (m_sesChecks.contains("dua") && m_sesChecks["dua"]->isChecked()) {
-                sesDosyasiniAc(m_sesEdits["dua"]->text());
+            if (m_soundChecks.contains("dua") && m_soundChecks["dua"]->isChecked()) {
+                playAudioFile(m_soundEdits["dua"]->text());
             }
         }
     });
 }
 
-QString MainWindow::vakitlerMesaj() const {
+QString MainWindow::formatPrayerTimesMessage() const {
     return QString("%1: %2\t%3: %4\n%5: %6\t%7: %8\n%9: %10\t%11: %12")
-        .arg(Localization::tr("imsak"), m_vakitler->imsak,
-             Localization::tr("gunes"), m_vakitler->gunes,
-             Localization::tr("ogle"), m_vakitler->ogle,
-             Localization::tr("ikindi"), m_vakitler->ikindi,
-             Localization::tr("aksam"), m_vakitler->aksam,
-             Localization::tr("yatsi"), m_vakitler->yatsi);
+        .arg(Localization::tr("imsak"), m_prayerTimes->fajr,
+             Localization::tr("gunes"), m_prayerTimes->sunrise,
+             Localization::tr("ogle"), m_prayerTimes->dhuhr,
+             Localization::tr("ikindi"), m_prayerTimes->asr,
+             Localization::tr("aksam"), m_prayerTimes->maghrib,
+             Localization::tr("yatsi"), m_prayerTimes->isha);
 }
 
-void MainWindow::vakitleriGoster() {
-    QString yer = !m_cmbIlce->currentText().isEmpty() ? m_cmbIlce->currentText() : m_cmbSehir->currentText();
-    QString durum = m_namazVaktiStr;
-    durum.remove("Şimdi ");
-    QString baslik = Localization::tr("vakitler_icin_fmt").arg(yer, durum);
-    m_trayIcon->showMessage(baslik, vakitlerMesaj(), QSystemTrayIcon::NoIcon, 20000);
+void MainWindow::showTrayPrayerTimes() {
+    QString place = !m_cmbDistrict->currentText().isEmpty() ? m_cmbDistrict->currentText() : m_cmbCity->currentText();
+    QString status = m_currentPrayerStatus;
+    status.remove("Şimdi ");
+    QString title = Localization::tr("vakitler_icin_fmt").arg(place, status);
+    m_trayIcon->showMessage(title, formatPrayerTimesMessage(), QSystemTrayIcon::NoIcon, 20000);
 }
 
-void MainWindow::lisansAc() {
-    QString lisansDosyasi = Localization::getLicensePath(m_programinKonumu);
-    if (!QFile::exists(lisansDosyasi)) {
-        QString ustDizin = QFileInfo(m_programinKonumu).dir().absolutePath();
-        QString altLisans = Localization::getLicensePath(ustDizin);
-        if (QFile::exists(altLisans)) {
-            lisansDosyasi = altLisans;
+void MainWindow::openLicense() {
+    QString licenseFile = Localization::getLicensePath(m_appDir);
+    if (!QFile::exists(licenseFile)) {
+        QString parentDir = QFileInfo(m_appDir).dir().absolutePath();
+        QString altLicense = Localization::getLicensePath(parentDir);
+        if (QFile::exists(altLicense)) {
+            licenseFile = altLicense;
         }
     }
-    if (QFile::exists(lisansDosyasi)) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(lisansDosyasi));
+    if (QFile::exists(licenseFile)) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(licenseFile));
     }
 }
 
-void MainWindow::onDilDegisti(int index) {
+void MainWindow::onLanguageChanged(int index) {
     if (index < 0 || index >= Localization::supportedLanguages().size()) return;
-    QString seciliDil = Localization::supportedLanguages().at(index);
-    if (seciliDil != Localization::currentLanguage()) {
-        Localization::setLanguage(seciliDil);
-        m_settings->setValue("Ayarlar/dil", seciliDil);
+    QString selectedLang = Localization::supportedLanguages().at(index);
+    if (selectedLang != Localization::currentLanguage()) {
+        Localization::setLanguage(selectedLang);
+        m_settings->setValue("Ayarlar/dil", selectedLang);
         m_settings->sync();
         retranslateUi();
     }
@@ -1917,298 +1948,299 @@ void MainWindow::retranslateUi() {
         m_tabWidget->setTabToolTip(4, Localization::tr("tab_linkler"));
     }
 
-    // Menüler
-    if (m_menuDosya) m_menuDosya->setTitle(Localization::tr("menu_dosya"));
-    if (m_menuGorunum) m_menuGorunum->setTitle(Localization::tr("menu_gorunum"));
-    if (m_menuTema) m_menuTema->setTitle(Localization::tr("menu_renk_temasi"));
-    if (m_menuStil) m_menuStil->setTitle(Localization::tr("menu_pencere_stili"));
-    if (m_menuYardim) m_menuYardim->setTitle(Localization::tr("menu_yardim"));
+    // Menus
+    if (m_menuFile) m_menuFile->setTitle(Localization::tr("menu_dosya"));
+    if (m_menuView) m_menuView->setTitle(Localization::tr("menu_gorunum"));
+    if (m_menuTheme) m_menuTheme->setTitle(Localization::tr("menu_renk_temasi"));
+    if (m_menuStyle) m_menuStyle->setTitle(Localization::tr("menu_pencere_stili"));
+    if (m_menuHelp) m_menuHelp->setTitle(Localization::tr("menu_yardim"));
 
-    // Menü Actions
-    if (m_actCikis) m_actCikis->setText(Localization::tr("cikis"));
-    if (m_actLisans) m_actLisans->setText(Localization::tr("lisans"));
-    if (m_actHakkinda) m_actHakkinda->setText(Localization::tr("hakkinda"));
-    if (m_actQt) m_actQt->setText(Localization::tr("menu_qt_hakkinda"));
+    // Menu Actions
+    if (m_actQuit) m_actQuit->setText(Localization::tr("cikis"));
+    if (m_actLicense) m_actLicense->setText(Localization::tr("lisans"));
+    if (m_actAbout) m_actAbout->setText(Localization::tr("hakkinda"));
+    if (m_actAboutQt) m_actAboutQt->setText(Localization::tr("menu_qt_hakkinda"));
 
-    // Arayüz Modları Actions
-    if (m_arayuzActions.contains("saat") && m_arayuzActions["saat"]) m_arayuzActions["saat"]->setText(Localization::tr("mod_saat"));
-    if (m_arayuzActions.contains("gokyuzu") && m_arayuzActions["gokyuzu"]) m_arayuzActions["gokyuzu"]->setText(Localization::tr("mod_gokyuzu"));
-    if (m_arayuzActions.contains("kartlar") && m_arayuzActions["kartlar"]) m_arayuzActions["kartlar"]->setText(Localization::tr("mod_kartlar"));
-    if (m_arayuzActions.contains("klasik") && m_arayuzActions["klasik"]) m_arayuzActions["klasik"]->setText(Localization::tr("mod_klasik"));
+    // UI Mode Actions
+    if (m_uiModeActions.contains("saat") && m_uiModeActions["saat"]) m_uiModeActions["saat"]->setText(Localization::tr("mod_saat"));
+    if (m_uiModeActions.contains("gokyuzu") && m_uiModeActions["gokyuzu"]) m_uiModeActions["gokyuzu"]->setText(Localization::tr("mod_gokyuzu"));
+    if (m_uiModeActions.contains("kartlar") && m_uiModeActions["kartlar"]) m_uiModeActions["kartlar"]->setText(Localization::tr("mod_kartlar"));
+    if (m_uiModeActions.contains("klasik") && m_uiModeActions["klasik"]) m_uiModeActions["klasik"]->setText(Localization::tr("mod_klasik"));
 
-    // Renk Temaları Actions
-    for (auto it = m_temaActions.begin(); it != m_temaActions.end(); ++it) {
+    // Color Theme Actions
+    for (auto it = m_themeActions.begin(); it != m_themeActions.end(); ++it) {
         if (it.value()) {
             it.value()->setText(Localization::tr("tema_" + it.key()));
         }
     }
 
-    // Pencere Stili Actions
-    if (m_stilActions.contains("Fusion") && m_stilActions["Fusion"]) m_stilActions["Fusion"]->setText(Localization::tr("stil_fusion"));
-    if (m_stilActions.contains("windowsvista") && m_stilActions["windowsvista"]) m_stilActions["windowsvista"]->setText(Localization::tr("stil_vista"));
-    if (m_stilActions.contains("Windows") && m_stilActions["Windows"]) m_stilActions["Windows"]->setText(Localization::tr("stil_windows"));
+    // Window Style Actions
+    if (m_styleActions.contains("Fusion") && m_styleActions["Fusion"]) m_styleActions["Fusion"]->setText(Localization::tr("stil_fusion"));
+    if (m_styleActions.contains("windowsvista") && m_styleActions["windowsvista"]) m_styleActions["windowsvista"]->setText(Localization::tr("stil_vista"));
+    if (m_styleActions.contains("Windows") && m_styleActions["Windows"]) m_styleActions["Windows"]->setText(Localization::tr("stil_windows"));
 
-    // Sistem Tepsisi
-    if (m_actVakitleriGoster) m_actVakitleriGoster->setText(Localization::tr("vakitleri_goster"));
+    // System Tray
+    if (m_actShowPrayerTimes) m_actShowPrayerTimes->setText(Localization::tr("vakitleri_goster"));
 
-    // Ayarlar Sekmesi Butonları
-    if (m_btnGenelAyarlar) m_btnGenelAyarlar->setText("⚙ " + Localization::tr("genel_ayarlar"));
-    if (m_btnBolgeselAyarlar) m_btnBolgeselAyarlar->setText("📍 " + Localization::tr("bolgesel_ayarlar"));
+    // Settings Sub-tab Buttons
+    if (m_btnGeneralSettings) m_btnGeneralSettings->setText("⚙ " + Localization::tr("genel_ayarlar"));
+    if (m_btnRegionalSettings) m_btnRegionalSettings->setText("📍 " + Localization::tr("bolgesel_ayarlar"));
 
-    // Genel Ayarlar
-    if (m_chkOtoCalistir) m_chkOtoCalistir->setText(Localization::tr("oto_calistir"));
-    if (m_chkIkonGoster) m_chkIkonGoster->setText(Localization::tr("sistem_tepsisi_ikon"));
-    if (m_chkSistemTepsisindeBaslat) m_chkSistemTepsisindeBaslat->setText(Localization::tr("sistem_tepsisi"));
-    if (m_chkOtoGuncelle) m_chkOtoGuncelle->setText(Localization::tr("oto_guncelle"));
-    if (m_chkHerZamanUstte) m_chkHerZamanUstte->setText(Localization::tr("her_zaman_ustte"));
-    if (m_chkBesmele) m_chkBesmele->setText(Localization::tr("besmele_ile_basla"));
-    if (m_chkMedyaDuraklat) {
-        m_chkMedyaDuraklat->setText(Localization::tr("medya_duraklat"));
-        m_chkMedyaDuraklat->setToolTip(Localization::tr("medya_duraklat"));
+    // General Settings
+    if (m_chkAutostart) m_chkAutostart->setText(Localization::tr("oto_calistir"));
+    if (m_chkShowTrayIcon) m_chkShowTrayIcon->setText(Localization::tr("sistem_tepsisi_ikon"));
+    if (m_chkStartInTray) m_chkStartInTray->setText(Localization::tr("sistem_tepsisi"));
+    if (m_chkAutoUpdate) m_chkAutoUpdate->setText(Localization::tr("oto_guncelle"));
+    if (m_chkAlwaysOnTop) m_chkAlwaysOnTop->setText(Localization::tr("her_zaman_ustte"));
+    if (m_chkBasmala) m_chkBasmala->setText(Localization::tr("besmele_ile_basla"));
+    if (m_chkPauseMedia) {
+        m_chkPauseMedia->setText(Localization::tr("medya_duraklat"));
+        m_chkPauseMedia->setToolTip(Localization::tr("medya_duraklat"));
     }
 
-    if (m_chkErkenUyari) m_chkErkenUyari->setText(Localization::tr("erken_uyari_metin"));
-    if (m_chkErkenSela) m_chkErkenSela->setText(Localization::tr("erken_sela_metin"));
-    if (m_chkHicriGun) m_chkHicriGun->setText(Localization::tr("hicri_gun_metin"));
+    if (m_chkEarlyWarning) m_chkEarlyWarning->setText(Localization::tr("erken_uyari_metin"));
+    if (m_chkEarlySela) m_chkEarlySela->setText(Localization::tr("erken_sela_metin"));
+    if (m_chkHijriDayOffset) m_chkHijriDayOffset->setText(Localization::tr("hicri_gun_metin"));
 
-    if (m_btnGoster) m_btnGoster->setText(Localization::tr("vakitleri_aylik_goster"));
-    if (m_btnGuncelle) m_btnGuncelle->setText(Localization::tr("vakitleri_guncelle"));
-    if (m_btnVarsayilan) m_btnVarsayilan->setText(Localization::tr("btn_varsayilan"));
-    if (m_btnKaydet) m_btnKaydet->setText(Localization::tr("btn_kaydet"));
+    if (m_btnShowMonthly) m_btnShowMonthly->setText(Localization::tr("vakitleri_aylik_goster"));
+    if (m_btnReligiousDays) m_btnReligiousDays->setText(Localization::tr("dini_gunler"));
+    if (m_btnUpdateNow) m_btnUpdateNow->setText(Localization::tr("vakitleri_guncelle"));
+    if (m_btnDefaults) m_btnDefaults->setText(Localization::tr("btn_varsayilan"));
+    if (m_btnSave) m_btnSave->setText(Localization::tr("btn_kaydet"));
 
-    // Bölgesel Ayarlar
-    if (m_lblBolgeselUlke) m_lblBolgeselUlke->setText(Localization::tr("ulke"));
-    if (m_lblBolgeselSehir) m_lblBolgeselSehir->setText(Localization::tr("sehir"));
-    if (m_lblBolgeselIlce) m_lblBolgeselIlce->setText(Localization::tr("ilce"));
-    if (m_lblBolgeselDil) m_lblBolgeselDil->setText(Localization::tr("dil"));
-    if (m_btnBolgeVarsayilan) m_btnBolgeVarsayilan->setText(Localization::tr("btn_varsayilan"));
-    if (m_btnBolgeKaydet) m_btnBolgeKaydet->setText(Localization::tr("btn_kaydet"));
+    // Regional Settings
+    if (m_lblRegionCountry) m_lblRegionCountry->setText(Localization::tr("ulke"));
+    if (m_lblRegionCity) m_lblRegionCity->setText(Localization::tr("sehir"));
+    if (m_lblRegionDistrict) m_lblRegionDistrict->setText(Localization::tr("ilce"));
+    if (m_lblRegionLanguage) m_lblRegionLanguage->setText(Localization::tr("dil"));
+    if (m_btnRegionDefaults) m_btnRegionDefaults->setText(Localization::tr("btn_varsayilan"));
+    if (m_btnRegionSave) m_btnRegionSave->setText(Localization::tr("btn_kaydet"));
 
-    // Ses Ayarları
-    static const QStringList sesKeys = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "sela", "uyari"};
-    for (const QString& sk : sesKeys) {
-        if (m_sesLabels.contains(sk) && m_sesLabels[sk]) {
-            m_sesLabels[sk]->setText(Localization::tr(sk + "_etiket"));
+    // Sound Settings
+    static const QStringList soundKeys = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "sela", "uyari"};
+    for (const QString& key : soundKeys) {
+        if (m_soundLabels.contains(key) && m_soundLabels[key]) {
+            m_soundLabels[key]->setText(Localization::tr(key + "_etiket"));
         }
-        if (m_sesEkleBtns.contains(sk) && m_sesEkleBtns[sk]) {
-            m_sesEkleBtns[sk]->setText(Localization::tr("btn_ekle"));
+        if (m_soundBrowseBtns.contains(key) && m_soundBrowseBtns[key]) {
+            m_soundBrowseBtns[key]->setText(Localization::tr("btn_ekle"));
         }
-        if (m_sesPlayBtns.contains(sk) && m_sesPlayBtns[sk]) {
-            m_sesPlayBtns[sk]->setToolTip(Localization::tr("btn_oynat"));
-        }
-    }
-    if (m_btnSesVarsayilan) m_btnSesVarsayilan->setText(Localization::tr("btn_varsayilan"));
-    if (m_btnSesKaydet) m_btnSesKaydet->setText(Localization::tr("btn_kaydet"));
-
-    // Linkler Sekmesi
-    if (m_linklerBox) m_linklerBox->setTitle(Localization::tr("yararli_siteler"));
-
-    // Vakit İsimleri
-    static const QStringList vakitKeys = {"imsak", "gunes", "ogle", "ikindi", "aksam", "yatsi"};
-    for (const QString& k : vakitKeys) {
-        if (m_modernAdLabels.contains(k) && m_modernAdLabels[k]) {
-            m_modernAdLabels[k]->setText(Localization::tr(k));
-        }
-        if (m_modernBadgeLabels.contains(k) && m_modernBadgeLabels[k]) {
-            m_modernBadgeLabels[k]->setText(Localization::tr("vakit_aktif"));
-        }
-        if (m_klasikVakitAdLabels.contains(k) && m_klasikVakitAdLabels[k]) {
-            m_klasikVakitAdLabels[k]->setText(Localization::tr(k));
+        if (m_soundPlayBtns.contains(key) && m_soundPlayBtns[key]) {
+            m_soundPlayBtns[key]->setToolTip(Localization::tr("btn_oynat"));
         }
     }
+    if (m_btnSoundDefaults) m_btnSoundDefaults->setText(Localization::tr("btn_varsayilan"));
+    if (m_btnSoundSave) m_btnSoundSave->setText(Localization::tr("btn_kaydet"));
 
-    // Statusbar
+    // Links Tab
+    if (m_linksBox) m_linksBox->setTitle(Localization::tr("yararli_siteler"));
+
+    // Prayer Names
+    static const QStringList prayerKeys = {"imsak", "gunes", "ogle", "ikindi", "aksam", "yatsi"};
+    for (const QString& key : prayerKeys) {
+        if (m_modernNameLabels.contains(key) && m_modernNameLabels[key]) {
+            m_modernNameLabels[key]->setText(Localization::tr(key));
+        }
+        if (m_modernBadgeLabels.contains(key) && m_modernBadgeLabels[key]) {
+            m_modernBadgeLabels[key]->setText(Localization::tr("vakit_aktif"));
+        }
+        if (m_classicPrayerNameLabels.contains(key) && m_classicPrayerNameLabels[key]) {
+            m_classicPrayerNameLabels[key]->setText(Localization::tr(key));
+        }
+    }
+
+    // Status bar
     if (statusBar()) statusBar()->showMessage(Localization::tr("kaynak"));
 
-    // Hava durumu widget'ını tetikle
-    if (m_havaWidget) {
-        m_havaWidget->retranslateUi();
+    // Retranslate weather widget
+    if (m_weatherWidget) {
+        m_weatherWidget->retranslateUi();
     }
 
-    hicriTarihiGuncelle();
-    onSaatGuncelle();
-    onLabelGuncelle();
+    updateHijriDate();
+    onClockTick();
+    onUpdatePrayerLabels();
 }
 
-void MainWindow::hakkindaDialog() {
-    HakkindaDialog dlg(this);
+void MainWindow::showAboutDialog() {
+    AboutDialog dlg(this);
     dlg.exec();
 }
 
-void MainWindow::arayuzModunuUygula(const QString& mod, bool kaydet) {
-    QString m = mod;
+void MainWindow::applyUiMode(const QString& mode, bool save) {
+    QString m = mode;
     if (m == "modern") m = "kartlar";
     if (m != "saat" && m != "gokyuzu" && m != "kartlar" && m != "klasik") m = "gokyuzu";
-    m_arayuzModu = m;
+    m_uiMode = m;
 
-    m_bilgilerGroupBox->hide();
-    m_namazVakitleriGroupBox->hide();
+    m_infoGroupBox->hide();
+    m_prayerTimesGroupBox->hide();
     m_modernPanel->hide();
-    m_vakitSaatiWidget->hide();
-    m_gokyuzuWidget->hide();
+    m_prayerClockWidget->hide();
+    m_skyWidget->hide();
 
     if (m == "saat") {
-        m_vakitSaatiWidget->show();
+        m_prayerClockWidget->show();
     } else if (m == "gokyuzu") {
-        m_gokyuzuWidget->show();
+        m_skyWidget->show();
     } else if (m == "kartlar") {
         m_modernPanel->show();
     } else {
-        m_bilgilerGroupBox->show();
-        m_namazVakitleriGroupBox->show();
+        m_infoGroupBox->show();
+        m_prayerTimesGroupBox->show();
     }
 
-    if (m_arayuzActions.contains(m)) {
-        m_arayuzActions[m]->setChecked(true);
+    if (m_uiModeActions.contains(m)) {
+        m_uiModeActions[m]->setChecked(true);
     }
 
-    gorselVerileriGuncelle();
-    if (kaydet && m_settings) {
-        m_settings->setValue("Ayarlar/arayuz_modu", m_arayuzModu);
+    updateVisualWidgets();
+    if (save && m_settings) {
+        m_settings->setValue("Ayarlar/arayuz_modu", m_uiMode);
     }
 }
 
-void MainWindow::temayiUygula(const QString& temaKey, bool kaydet) {
-    QString key = Temalar::getTemalar().contains(temaKey) ? temaKey : "zumrut";
-    m_aktifTema = key;
-    QString qss = Temalar::getTemaQss(key);
+void MainWindow::applyTheme(const QString& themeKey, bool save) {
+    QString key = Themes::themes().contains(themeKey) ? themeKey : "zumrut";
+    m_activeTheme = key;
+    QString qss = Themes::themeQss(key);
     qApp->setStyleSheet(qss);
 
-    if (key == "varsayilan") linkRenkleriniAyarla("#0000ff");
-    else linkRenkleriniAyarla("#ffffff");
+    if (key == "varsayilan") updateLinkColors("#0000ff");
+    else updateLinkColors("#ffffff");
 
-    if (m_temaActions.contains(key)) {
-        m_temaActions[key]->setChecked(true);
+    if (m_themeActions.contains(key)) {
+        m_themeActions[key]->setChecked(true);
     }
 
-    if (kaydet && m_settings) {
-        m_settings->setValue("Ayarlar/tema", m_aktifTema);
+    if (save && m_settings) {
+        m_settings->setValue("Ayarlar/tema", m_activeTheme);
     }
 
-    gorselVerileriGuncelle();
+    updateVisualWidgets();
 }
 
-void MainWindow::pencereStiliniUygula(const QString& stilAdi, bool kaydet) {
-    QString hedefStil = stilAdi;
-    QStyle* st = QStyleFactory::create(hedefStil);
+void MainWindow::applyWindowStyle(const QString& styleName, bool save) {
+    QString targetStyle = styleName;
+    QStyle* st = QStyleFactory::create(targetStyle);
     if (!st) {
-        hedefStil = "Fusion";
-        st = QStyleFactory::create(hedefStil);
+        targetStyle = "Fusion";
+        st = QStyleFactory::create(targetStyle);
     }
-    m_gorunum = hedefStil;
+    m_windowStyle = targetStyle;
     if (st) {
         qApp->setStyle(st);
     }
-    if (m_stilActions.contains(m_gorunum)) {
-        m_stilActions[m_gorunum]->setChecked(true);
+    if (m_styleActions.contains(m_windowStyle)) {
+        m_styleActions[m_windowStyle]->setChecked(true);
     }
-    if (Temalar::getTemalar().contains(m_aktifTema)) {
-        qApp->setStyleSheet(Temalar::getTemaQss(m_aktifTema));
+    if (Themes::themes().contains(m_activeTheme)) {
+        qApp->setStyleSheet(Themes::themeQss(m_activeTheme));
     }
-    if (kaydet && m_settings) {
-        m_settings->setValue("Ayarlar/gorunum", m_gorunum);
+    if (save && m_settings) {
+        m_settings->setValue("Ayarlar/gorunum", m_windowStyle);
     }
 }
 
-void MainWindow::linkRenkleriniAyarla(const QString& renk) {
+void MainWindow::updateLinkColors(const QString& color) {
     for (QLabel* lbl : m_linkLabels) {
         QString txt = lbl->text();
-        txt.replace(QRegularExpression("color:\\s*#[0-9a-fA-F]+"), "color:" + renk);
+        txt.replace(QRegularExpression("color:\\s*#[0-9a-fA-F]+"), "color:" + color);
         lbl->setText(txt);
     }
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
-    if (m_chkIkonGoster->isChecked() && m_trayIcon->isVisible() && QSystemTrayIcon::isSystemTrayAvailable()) {
+    if (m_chkShowTrayIcon->isChecked() && m_trayIcon->isVisible() && QSystemTrayIcon::isSystemTrayAvailable()) {
         hide();
         event->ignore();
     } else {
-        programiKapat();
+        quitApplication();
     }
 }
 
 void MainWindow::keyPressEvent(QKeyEvent* event) {
     if (event->key() == Qt::Key_Escape) {
-        programiKapat();
+        quitApplication();
         return;
     }
     QMainWindow::keyPressEvent(event);
 }
 
-void MainWindow::programiKapat() {
+void MainWindow::quitApplication() {
     if (m_trayIcon) {
         m_trayIcon->hide();
     }
     qApp->quit();
 }
 
-void MainWindow::testEkranGoruntuleriAl(const QString& outDir) {
+void MainWindow::captureTestScreenshots(const QString& outDir) {
     QDir().mkpath(outDir);
     QTimer::singleShot(2500, this, [this, outDir]() {
-        // 1. Vakit Saati (Varsayılan - İstanbul / İstanbul)
+        // 1. Prayer Clock (Default - Istanbul)
         m_tabWidget->setCurrentIndex(0);
-        arayuzModunuUygula("saat", false);
-        temayiUygula("varsayilan", false);
+        applyUiMode("saat", false);
+        applyTheme("varsayilan", false);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_1_saat_varsayilan.png");
 
-        // 2. Bölgesel Ayarlar Sekmesi (İstanbul / İstanbul)
+        // 2. Regional Settings Tab
         m_tabWidget->setCurrentIndex(2);
-        onAyarAltSekmeDegisti(1);
+        onSettingsSubTabChanged(1);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_8_ayarlar_bolgesel.png");
 
-        // 3. Ses Ayarları Sekmesi (Uyarı Sesi tiki kontrolü)
+        // 3. Sound Settings Tab
         m_tabWidget->setCurrentIndex(3);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_9_ses_ayarlari.png");
 
-        // --- İNGİLİZCE TESTLERİ ---
-        onDilDegisti(1);
+        // English UI tests
+        onLanguageChanged(1);
         qApp->processEvents();
 
-        // English Saat
+        // English Prayer Clock
         m_tabWidget->setCurrentIndex(0);
-        arayuzModunuUygula("saat", false);
-        temayiUygula("varsayilan", false);
+        applyUiMode("saat", false);
+        applyTheme("varsayilan", false);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_en_saat_varsayilan.png");
 
-        // English Sade
-        arayuzModunuUygula("klasik", false);
+        // English Classic
+        applyUiMode("klasik", false);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_en_sade_varsayilan.png");
 
-        // English Modern Koyu
-        arayuzModunuUygula("kartlar", false);
-        temayiUygula("koyu", false);
+        // English Modern Dark
+        applyUiMode("kartlar", false);
+        applyTheme("koyu", false);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_en_modern_koyu.png");
 
-        // English Hava Durumu
-        temayiUygula("varsayilan", false);
+        // English Weather
+        applyTheme("varsayilan", false);
         m_tabWidget->setCurrentIndex(1);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_en_hava_varsayilan.png");
 
-        // English Ses Ayarları
+        // English Sound Settings
         m_tabWidget->setCurrentIndex(3);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_en_ses_varsayilan.png");
 
-        // --- RUSÇA TESTİ ---
-        onDilDegisti(5);
-        arayuzModunuUygula("kartlar", false);
-        temayiUygula("koyu", false);
+        // Russian UI test
+        onLanguageChanged(5);
+        applyUiMode("kartlar", false);
+        applyTheme("koyu", false);
         qApp->processEvents();
         this->grab().save(outDir + "/cpp_ru_modern_koyu.png");
 
-        // Türkçe'ye dön ve kapat
-        onDilDegisti(0);
-        onAyarAltSekmeDegisti(0);
-        arayuzModunuUygula("saat", false);
-        temayiUygula("varsayilan", false);
+        // Restore defaults and quit
+        onLanguageChanged(0);
+        onSettingsSubTabChanged(0);
+        applyUiMode("saat", false);
+        applyTheme("varsayilan", false);
         m_tabWidget->setCurrentIndex(0);
-        programiKapat();
+        quitApplication();
     });
 }

@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+
+# Author: Rahman Yazgan (rahmanyazgan@gmail.com)
+# License: GPL v.3
+
 import datetime
 import json
 import math
@@ -9,41 +13,41 @@ import urllib.request
 from PyQt5 import QtCore, QtGui, QtWidgets
 from modules.Localization import tr, day_name, weather_description
 
-WMO_DURUMLAR = {
-    0: ("Açık", "gunesli"),
-    1: ("Az Bulutlu", "az_bulutlu"),
-    2: ("Parçalı Bulutlu", "parcali_bulutlu"),
-    3: ("Çok Bulutlu", "bulutlu"),
-    45: ("Sisli", "sisli"),
-    48: ("Kırağılı Sis", "sisli"),
-    51: ("Hafif Çisenti", "yagmurlu"),
-    53: ("Çisenti", "yagmurlu"),
-    55: ("Yoğun Çisenti", "yagmurlu"),
-    56: ("Dondurucu Çisenti", "yagmurlu"),
-    57: ("Yoğun Dondurucu Çisenti", "yagmurlu"),
-    61: ("Hafif Yağmurlu", "yagmurlu"),
-    63: ("Yağmurlu", "yagmurlu"),
-    65: ("Şiddetli Yağmurlu", "saganak"),
-    66: ("Dondurucu Yağmur", "saganak"),
-    67: ("Şiddetli Dondurucu Yağmur", "saganak"),
-    71: ("Hafif Kar Yağışlı", "karli"),
-    73: ("Kar Yağışlı", "karli"),
-    75: ("Yoğun Kar Yağışlı", "karli"),
-    77: ("Kar Taneleri", "karli"),
-    80: ("Hafif Sağanak", "saganak"),
-    81: ("Sağanak Yağışlı", "saganak"),
-    82: ("Şiddetli Sağanak", "saganak"),
-    85: ("Hafif Kar Sağanağı", "karli"),
-    86: ("Yoğun Kar Sağanağı", "karli"),
-    95: ("Gök Gürültülü Fırtına", "firtina"),
-    96: ("Dolu ve Fırtına", "firtina"),
-    99: ("Şiddetli Dolu Fırtınası", "firtina"),
+WMO_CONDITIONS = {
+    0: ("Açık", "sunny"),
+    1: ("Az Bulutlu", "mostly_clear"),
+    2: ("Parçalı Bulutlu", "partly_cloudy"),
+    3: ("Çok Bulutlu", "cloudy"),
+    45: ("Sisli", "foggy"),
+    48: ("Kırağılı Sis", "foggy"),
+    51: ("Hafif Çisenti", "rainy"),
+    53: ("Çisenti", "rainy"),
+    55: ("Yoğun Çisenti", "rainy"),
+    56: ("Dondurucu Çisenti", "rainy"),
+    57: ("Yoğun Dondurucu Çisenti", "rainy"),
+    61: ("Hafif Yağmurlu", "rainy"),
+    63: ("Yağmurlu", "rainy"),
+    65: ("Şiddetli Yağmurlu", "showers"),
+    66: ("Dondurucu Yağmur", "showers"),
+    67: ("Şiddetli Dondurucu Yağmur", "showers"),
+    71: ("Hafif Kar Yağışlı", "snowy"),
+    73: ("Kar Yağışlı", "snowy"),
+    75: ("Yoğun Kar Yağışlı", "snowy"),
+    77: ("Kar Taneleri", "snowy"),
+    80: ("Hafif Sağanak", "showers"),
+    81: ("Sağanak Yağışlı", "showers"),
+    82: ("Şiddetli Sağanak", "showers"),
+    85: ("Hafif Kar Sağanağı", "snowy"),
+    86: ("Yoğun Kar Sağanağı", "snowy"),
+    95: ("Gök Gürültülü Fırtına", "storm"),
+    96: ("Dolu ve Fırtına", "storm"),
+    99: ("Şiddetli Dolu Fırtınası", "storm"),
 }
 
-GUN_ADLARI = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+WEEKDAY_NAMES = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 
-# Türkiye'nin 81 ili için hızlı yedek koordinat tablosu
-TR_IL_KOORDINATLARI = {
+# Fallback coordinate table for Turkey's 81 provinces
+TR_PROVINCE_COORDS = {
     "ADANA": (37.0000, 35.3213), "ADIYAMAN": (37.7648, 38.2786), "AFYONKARAHİSAR": (38.7507, 30.5567),
     "AĞRI": (39.7191, 43.0503), "AMASYA": (40.6499, 35.8353), "ANKARA": (39.9208, 32.8541),
     "ANTALYA": (36.8841, 30.7056), "ARTVİN": (41.1828, 41.8183), "AYDIN": (37.8560, 27.8416),
@@ -72,7 +76,6 @@ TR_IL_KOORDINATLARI = {
     "IĞDIR": (39.9167, 44.0333), "YALOVA": (40.6500, 29.2667), "KARABÜK": (41.2061, 32.6204),
     "KİLİS": (36.7184, 37.1212), "OSMANİYE": (37.0742, 36.2478), "DÜZCE": (40.8438, 31.1565),
 }
-
 
 WEATHER_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS weather (
@@ -104,42 +107,42 @@ CREATE TABLE IF NOT EXISTS weather_forecast (
 """
 
 
-def _metin_normalize(metin):
-    return str(metin or "").strip().replace("İ", "i").replace("I", "ı").lower()
+def _normalize_text(text):
+    return str(text or "").strip().replace("İ", "i").replace("I", "ı").lower()
 
 
-def _konum_anahtari(sehir, ilce):
-    return f"{_metin_normalize(sehir)}|{_metin_normalize(ilce)}"
+def _location_key(city, district):
+    return f"{_normalize_text(city)}|{_normalize_text(district)}"
 
 
-def hava_veritabani_yolu(cache_dir=None):
-    dizin = cache_dir or os.path.join(QtCore.QDir.homePath(), ".PyVakitci-1.8")
-    yeni_db = os.path.join(dizin, "pyvakitci.db")
-    eski_db = os.path.join(dizin, "diyanet.db")
-    if not os.path.exists(yeni_db) and os.path.exists(eski_db):
+def get_weather_db_path(cache_dir=None):
+    base_dir = cache_dir or os.path.join(QtCore.QDir.homePath(), ".PyVakitci-1.8")
+    new_db = os.path.join(base_dir, "pyvakitci.db")
+    legacy_db = os.path.join(base_dir, "diyanet.db")
+    if not os.path.exists(new_db) and os.path.exists(legacy_db):
         try:
-            os.replace(eski_db, yeni_db)
+            os.replace(legacy_db, new_db)
         except OSError:
             pass
-    return yeni_db
+    return new_db
 
 
-def hava_onbellege_kaydet(sonuc, ulke, sehir, ilce, cache_dir=None):
-    yol = hava_veritabani_yolu(cache_dir)
+def save_weather_cache(result, country, city, district, cache_dir=None):
+    db_path = get_weather_db_path(cache_dir)
     conn = None
     try:
-        os.makedirs(os.path.dirname(yol), exist_ok=True)
-        conn = sqlite3.connect(yol)
+        os.makedirs(os.path.dirname(db_path), exist_ok=True)
+        conn = sqlite3.connect(db_path)
         conn.execute("PRAGMA foreign_keys = ON")
         with conn:
             conn.execute("DROP TABLE IF EXISTS hava_durumu")
             conn.execute(WEATHER_TABLE_SQL)
             conn.execute(WEATHER_FORECAST_TABLE_SQL)
 
-            location_key = _konum_anahtari(sehir, ilce)
-            tarih_parca = sonuc.get("guncellemeTarihi") or datetime.date.today().isoformat()
-            saat_parca = sonuc.get("guncellemeSaati") or datetime.datetime.now().strftime("%H:%M")
-            fetched_date = f"{tarih_parca} {saat_parca}".strip()
+            loc_key = _location_key(city, district)
+            date_part = result.get("updated_date") or datetime.date.today().isoformat()
+            time_part = result.get("updated_time") or datetime.datetime.now().strftime("%H:%M")
+            fetched_date = f"{date_part} {time_part}".strip()
 
             conn.execute(
                 """
@@ -148,31 +151,31 @@ def hava_onbellege_kaydet(sonuc, ulke, sehir, ilce, cache_dir=None):
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    location_key,
-                    str(sehir or ""),
-                    str(ilce or ""),
+                    loc_key,
+                    str(city or ""),
+                    str(district or ""),
                     fetched_date,
-                    float(sonuc.get("sicaklik", 0)),
-                    float(sonuc.get("hissedilen", 0)),
-                    int(sonuc.get("nem", 0)),
-                    float(sonuc.get("ruzgar", 0)),
-                    int(sonuc.get("wcode", 0)),
+                    float(result.get("temp", 0)),
+                    float(result.get("feels_like", 0)),
+                    int(result.get("humidity", 0)),
+                    float(result.get("wind", 0)),
+                    int(result.get("wcode", 0)),
                 ),
             )
-            conn.execute("DELETE FROM weather_forecast WHERE location_key = ?", (location_key,))
-            tahmin_satirlari = [
+            conn.execute("DELETE FROM weather_forecast WHERE location_key = ?", (loc_key,))
+            forecast_rows = [
                 (
-                    location_key,
-                    str(g.get("tarih", "")),
-                    str(g.get("gun", "")),
-                    int(g.get("wcode", 0)),
-                    float(g.get("min", 0)),
-                    float(g.get("max", 0)),
-                    float(g.get("ruzgar", 0)),
-                    int(g.get("yagis", 0)),
+                    loc_key,
+                    str(day.get("date", "")),
+                    str(day.get("day", "")),
+                    int(day.get("wcode", 0)),
+                    float(day.get("min", 0)),
+                    float(day.get("max", 0)),
+                    float(day.get("wind", 0)),
+                    int(day.get("precip", 0)),
                 )
-                for g in (sonuc.get("gunluk") or [])
-                if g.get("tarih")
+                for day in (result.get("daily") or [])
+                if day.get("date")
             ]
             conn.executemany(
                 """
@@ -180,7 +183,7 @@ def hava_onbellege_kaydet(sonuc, ulke, sehir, ilce, cache_dir=None):
                 (location_key, date, day_name, weather_code, min_temp, max_temp, wind_speed, precipitation_prob)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                tahmin_satirlari,
+                forecast_rows,
             )
     except Exception:
         pass
@@ -189,174 +192,174 @@ def hava_onbellege_kaydet(sonuc, ulke, sehir, ilce, cache_dir=None):
             conn.close()
 
 
-def hava_onbellekten_yukle(ulke, sehir, ilce, cache_dir=None, bugun=None):
-    yol = hava_veritabani_yolu(cache_dir)
-    if not os.path.exists(yol):
+def load_weather_cache(country, city, district, cache_dir=None, today=None):
+    db_path = get_weather_db_path(cache_dir)
+    if not os.path.exists(db_path):
         return None
 
-    bugun_dt = bugun or datetime.date.today()
-    bugun_iso = bugun_dt.isoformat()
+    today_dt = today or datetime.date.today()
+    today_iso = today_dt.isoformat()
 
     conn = None
-    satir = None
-    tahmin_satirlari = []
+    row = None
+    forecast_rows = []
     try:
-        conn = sqlite3.connect(yol)
+        conn = sqlite3.connect(db_path)
         cur = conn.cursor()
         cur.execute("DROP TABLE IF EXISTS hava_durumu")
-        anahtar = _konum_anahtari(sehir, ilce)
+        loc_key = _location_key(city, district)
         cur.execute(
             "SELECT location_key, city, district, fetched_date, temperature, apparent_temperature, humidity, wind_speed, weather_code "
             "FROM weather WHERE location_key = ?",
-            (anahtar,),
+            (loc_key,),
         )
-        satir = cur.fetchone()
+        row = cur.fetchone()
 
-        if satir is None:
+        if row is None:
             cur.execute(
                 "SELECT location_key, city, district, fetched_date, temperature, apparent_temperature, humidity, wind_speed, weather_code "
                 "FROM weather ORDER BY fetched_date DESC"
             )
-            tum_satirlar = cur.fetchall()
-            ilce_norm = _metin_normalize(ilce)
-            sehir_norm = _metin_normalize(sehir)
-            for s in tum_satirlar:
-                if ilce_norm and _metin_normalize(s[2]) == ilce_norm:
-                    satir = s
+            all_rows = cur.fetchall()
+            district_norm = _normalize_text(district)
+            city_norm = _normalize_text(city)
+            for candidate in all_rows:
+                if district_norm and _normalize_text(candidate[2]) == district_norm:
+                    row = candidate
                     break
-                if sehir_norm and _metin_normalize(s[1]) == sehir_norm:
-                    satir = s
+                if city_norm and _normalize_text(candidate[1]) == city_norm:
+                    row = candidate
                     break
-            if satir is None and not (sehir_norm or ilce_norm) and tum_satirlar:
-                satir = tum_satirlar[0]
+            if row is None and not (city_norm or district_norm) and all_rows:
+                row = all_rows[0]
 
-        if satir:
+        if row:
             cur.execute(
                 "SELECT date, day_name, weather_code, min_temp, max_temp, wind_speed, precipitation_prob "
-                "FROM weather_forecast WHERE location_key = ? AND date >= ? ORDER BY date ASC",
-                (satir[0], bugun_iso),
+                "FROM weather_forecast WHERE location_key = ? ORDER BY date ASC",
+                (row[0],),
             )
-            tahmin_satirlari = cur.fetchall()
+            forecast_rows = cur.fetchall()
         conn.commit()
-    except sqlite3.OperationalError:
-        return None
     except Exception:
         return None
     finally:
         if conn:
             conn.close()
 
-    if not satir or not tahmin_satirlari:
+    if not row or not forecast_rows:
         return None
 
-    _, _, _, fetched_date, temperature, apparent_temperature, humidity, wind_speed, weather_code = satir
+    _, _, _, fetched_date, temperature, apparent_temperature, humidity, wind_speed, weather_code = row
 
-    guncel_gunluk = []
-    for tarih_str, day_nm, dc_raw, tmin, tmax, w_spd, precip in tahmin_satirlari:
+    daily_list = []
+    for date_str, day_nm, dc_raw, tmin, tmax, w_spd, precip in forecast_rows:
         try:
-            dt = datetime.date.fromisoformat(str(tarih_str))
+            dt = datetime.date.fromisoformat(str(date_str))
             wday = dt.isoweekday()
-            gun_ad = "Bugün" if tarih_str == bugun_iso else GUN_ADLARI[dt.weekday()]
+            day_label = "Bugün" if date_str == today_iso else WEEKDAY_NAMES[dt.weekday()]
         except Exception:
             wday = 1
-            gun_ad = str(day_nm or tarih_str)
+            day_label = str(day_nm or date_str)
         dc = int(dc_raw or 0)
-        dAd, dTip = WMO_DURUMLAR.get(dc, ("Açık", "gunesli"))
-        guncel_gunluk.append({
-            "tarih": str(tarih_str),
-            "gun": gun_ad,
+        cond_name, icon_type = WMO_CONDITIONS.get(dc, ("Açık", "sunny"))
+        daily_list.append({
+            "date": str(date_str),
+            "day": day_label,
             "weekday": wday,
             "wcode": dc,
-            "durum": dAd,
-            "tip": dTip,
+            "condition": cond_name,
+            "icon_type": icon_type,
             "max": round(float(tmax or 0)),
             "min": round(float(tmin or 0)),
-            "yagis": int(precip or 0),
-            "ruzgar": round(float(w_spd or 0)),
+            "precip": int(precip or 0),
+            "wind": round(float(w_spd or 0)),
         })
 
-    cekilme_str = str(fetched_date or "").strip()
-    guncelleme_tarihi = cekilme_str[:10]
-    guncelleme_saati = cekilme_str[11:16] if len(cekilme_str) >= 16 else ""
+    fetched_str = str(fetched_date or "").strip()
+    updated_date = fetched_str[:10]
+    updated_time = fetched_str[11:16] if len(fetched_str) >= 16 else ""
 
     wcode = int(weather_code or 0)
-    durum_ad, ikon_tip = WMO_DURUMLAR.get(wcode, ("Açık", "gunesli"))
-    sonuc = {
-        "sicaklik": round(float(temperature or 0)),
-        "hissedilen": round(float(apparent_temperature or 0)),
-        "nem": int(humidity or 0),
-        "ruzgar": round(float(wind_speed or 0)),
-        "gunduzMu": 6 <= datetime.datetime.now().hour < 19,
+    cond_name, icon_type = WMO_CONDITIONS.get(wcode, ("Açık", "sunny"))
+    result = {
+        "temp": round(float(temperature or 0)),
+        "feels_like": round(float(apparent_temperature or 0)),
+        "humidity": int(humidity or 0),
+        "wind": round(float(wind_speed or 0)),
+        "is_day": 6 <= datetime.datetime.now().hour < 19,
         "wcode": wcode,
-        "durum": durum_ad,
-        "tip": ikon_tip,
-        "gunluk": guncel_gunluk,
-        "guncellemeTarihi": guncelleme_tarihi,
-        "guncellemeSaati": guncelleme_saati,
-        "cevrimdisi": True,
+        "condition": cond_name,
+        "icon_type": icon_type,
+        "daily": daily_list,
+        "updated_date": updated_date,
+        "updated_time": updated_time,
+        "offline": True,
     }
 
-    if guncelleme_tarihi != bugun_iso:
-        bugun_kaydi = guncel_gunluk[0]
-        ort_sicaklik = round((bugun_kaydi["max"] + bugun_kaydi["min"]) / 2)
-        sonuc["sicaklik"] = ort_sicaklik
-        sonuc["hissedilen"] = ort_sicaklik
-        sonuc["wcode"] = bugun_kaydi["wcode"]
-        sonuc["durum"] = bugun_kaydi["durum"]
-        sonuc["tip"] = bugun_kaydi["tip"]
-        sonuc["ruzgar"] = bugun_kaydi.get("ruzgar", sonuc["ruzgar"])
+    if updated_date != today_iso:
+        today_entry = next((d for d in daily_list if d["date"] >= today_iso), daily_list[-1])
+        avg_temp = round((today_entry["max"] + today_entry["min"]) / 2)
+        result["temp"] = avg_temp
+        result["feels_like"] = avg_temp
+        result["wcode"] = today_entry["wcode"]
+        result["condition"] = today_entry["condition"]
+        result["icon_type"] = today_entry["icon_type"]
+        result["wind"] = today_entry.get("wind", result["wind"])
 
-    return sonuc
+    return result
 
 
-class HavaDurumuThread(QtCore.QThread):
-    veriHazir = QtCore.pyqtSignal(dict)
-    hataOlustu = QtCore.pyqtSignal(str)
+class WeatherFetchThread(QtCore.QThread):
+    """Fetches current weather and 14-day forecast from Open-Meteo API."""
 
-    def __init__(self, ulke, sehir, ilce, parent=None):
-        super(HavaDurumuThread, self).__init__(parent)
-        self.ulke = (ulke or "").strip()
-        self.sehir = (sehir or "").strip()
-        self.ilce = (ilce or "").strip()
+    data_ready = QtCore.pyqtSignal(dict)
+    error_occurred = QtCore.pyqtSignal(str)
 
-    def _koordinatBul(self):
-        aranacaklar = []
-        if self.ilce and self.ilce != self.sehir:
-            aranacaklar.append(self.ilce)
-        if self.sehir:
-            aranacaklar.append(self.sehir)
+    def __init__(self, country, city, district, parent=None):
+        super().__init__(parent)
+        self.country = (country or "").strip()
+        self.city = (city or "").strip()
+        self.district = (district or "").strip()
 
-        for sorgu in aranacaklar:
+    def _find_coordinates(self):
+        queries = []
+        if self.district and self.district != self.city:
+            queries.append(self.district)
+        if self.city:
+            queries.append(self.city)
+
+        for query in queries:
             try:
-                q = urllib.parse.quote(sorgu)
+                q = urllib.parse.quote(query)
                 url = f"https://geocoding-api.open-meteo.com/v1/search?name={q}&count=5&language=tr&format=json"
                 req = urllib.request.Request(url, headers={"User-Agent": "PyVakitci/1.8"})
                 with urllib.request.urlopen(req, timeout=6) as resp:
-                    veri = json.loads(resp.read().decode("utf-8"))
-                results = veri.get("results") or []
+                    payload = json.loads(resp.read().decode("utf-8"))
+                results = payload.get("results") or []
                 if results:
-                    if self.ulke in ("TÜRKİYE", "TURKIYE"):
-                        for r in results:
-                            if r.get("country_code") == "TR":
-                                return float(r["latitude"]), float(r["longitude"])
+                    if self.country in ("TÜRKİYE", "TURKIYE"):
+                        for item in results:
+                            if item.get("country_code") == "TR":
+                                return float(item["latitude"]), float(item["longitude"])
                     return float(results[0]["latitude"]), float(results[0]["longitude"])
             except Exception:
                 pass
 
-        # Yedek Türkiye il koordinatları
-        sehirUst = self.sehir.upper()
-        if sehirUst in TR_IL_KOORDINATLARI:
-            return TR_IL_KOORDINATLARI[sehirUst]
-        ilceUst = self.ilce.upper()
-        if ilceUst in TR_IL_KOORDINATLARI:
-            return TR_IL_KOORDINATLARI[ilceUst]
+        # Fallback to Turkish province coordinates
+        city_upper = self.city.upper()
+        if city_upper in TR_PROVINCE_COORDS:
+            return TR_PROVINCE_COORDS[city_upper]
+        district_upper = self.district.upper()
+        if district_upper in TR_PROVINCE_COORDS:
+            return TR_PROVINCE_COORDS[district_upper]
 
-        # Varsayılan İstanbul
+        # Default to Istanbul
         return 41.0082, 28.9784
 
     def run(self):
         try:
-            lat, lon = self._koordinatBul()
+            lat, lon = self._find_coordinates()
             url = (
                 f"https://api.open-meteo.com/v1/forecast?"
                 f"latitude={lat:.4f}&longitude={lon:.4f}"
@@ -372,9 +375,9 @@ class HavaDurumuThread(QtCore.QThread):
             daily = raw.get("daily", {})
 
             wcode = int(cur.get("weather_code", 0))
-            durumAd, ikonTip = WMO_DURUMLAR.get(wcode, ("Açık", "gunesli"))
+            cond_name, icon_type = WMO_CONDITIONS.get(wcode, ("Açık", "sunny"))
 
-            gunlukListe = []
+            daily_list = []
             times = daily.get("time", [])
             codes = daily.get("weather_code", [])
             maxs = daily.get("temperature_2m_max", [])
@@ -382,164 +385,208 @@ class HavaDurumuThread(QtCore.QThread):
             probs = daily.get("precipitation_probability_max", [])
             winds = daily.get("wind_speed_10m_max", [])
 
-            for i in range(len(times)):
-                tarihStr = times[i]
+            for i, date_str in enumerate(times):
                 wday = 1
                 try:
-                    dt = datetime.date.fromisoformat(tarihStr)
+                    dt = datetime.date.fromisoformat(date_str)
                     wday = dt.isoweekday()
-                    gunAd = "Bugün" if i == 0 else GUN_ADLARI[dt.weekday()]
+                    day_label = "Bugün" if i == 0 else WEEKDAY_NAMES[dt.weekday()]
                 except Exception:
-                    gunAd = tarihStr
+                    day_label = date_str
                 dc = int(codes[i]) if i < len(codes) and codes[i] is not None else 0
-                dAd, dTip = WMO_DURUMLAR.get(dc, ("Açık", "gunesli"))
+                d_cond, d_icon = WMO_CONDITIONS.get(dc, ("Açık", "sunny"))
                 tmax = round(maxs[i]) if i < len(maxs) and maxs[i] is not None else 0
                 tmin = round(mins[i]) if i < len(mins) and mins[i] is not None else 0
                 prob = int(probs[i]) if i < len(probs) and probs[i] is not None else 0
                 wmax = round(winds[i]) if i < len(winds) and winds[i] is not None else 0
-                gunlukListe.append({
-                    "tarih": tarihStr,
-                    "gun": gunAd,
+                daily_list.append({
+                    "date": date_str,
+                    "day": day_label,
                     "weekday": wday,
                     "wcode": dc,
-                    "durum": dAd,
-                    "tip": dTip,
+                    "condition": d_cond,
+                    "icon_type": d_icon,
                     "max": tmax,
                     "min": tmin,
-                    "yagis": prob,
-                    "ruzgar": wmax,
+                    "precip": prob,
+                    "wind": wmax,
                 })
 
-            sonuc = {
-                "sicaklik": round(cur.get("temperature_2m", 0)),
-                "hissedilen": round(cur.get("apparent_temperature", 0)),
-                "nem": int(cur.get("relative_humidity_2m", 0)),
-                "ruzgar": round(cur.get("wind_speed_10m", 0)),
-                "gunduzMu": bool(cur.get("is_day", 1)),
+            result = {
+                "temp": round(cur.get("temperature_2m", 0)),
+                "feels_like": round(cur.get("apparent_temperature", 0)),
+                "humidity": int(cur.get("relative_humidity_2m", 0)),
+                "wind": round(cur.get("wind_speed_10m", 0)),
+                "is_day": bool(cur.get("is_day", 1)),
                 "wcode": wcode,
-                "durum": durumAd,
-                "tip": ikonTip,
-                "gunluk": gunlukListe,
-                "guncellemeTarihi": datetime.date.today().isoformat(),
-                "guncellemeSaati": datetime.datetime.now().strftime("%H:%M"),
-                "cevrimdisi": False,
+                "condition": cond_name,
+                "icon_type": icon_type,
+                "daily": daily_list,
+                "updated_date": datetime.date.today().isoformat(),
+                "updated_time": datetime.datetime.now().strftime("%H:%M"),
+                "offline": False,
             }
-            self.veriHazir.emit(sonuc)
-        except Exception as e:
-            self.hataOlustu.emit(str(e))
+            self.data_ready.emit(result)
+        except Exception as exc:
+            self.error_occurred.emit(str(exc))
 
 
-class HavaDurumuWidget(QtWidgets.QWidget):
-    """
-    Seçilen il/ilçe için canlı, animasyonlu Hava Durumu ve 5 Günlük Tahmin ekranı.
-    """
-    def __init__(self, parent=None, cacheDir=None):
-        super(HavaDurumuWidget, self).__init__(parent)
+class WeatherWidget(QtWidgets.QWidget):
+    """Animated current weather and scrollable multi-day forecast widget."""
+
+    def __init__(self, parent=None, cache_dir=None):
+        super().__init__(parent)
         self.setGeometry(QtCore.QRect(10, 8, 306, 378))
         self.setObjectName("hava_durumu_widget")
-        self.animFaz = 0.0
-        self.tema = "varsayilan"
-        self.cacheDir = cacheDir
+        self.anim_phase = 0.0
+        self.theme = "varsayilan"
+        self.cache_dir = cache_dir
 
-        self.ulke = "TÜRKİYE"
-        self.sehir = "İSTANBUL"
-        self.ilce = "ESENYURT"
-        self.yukleniyor = True
-        self.hataMesaji = ""
-        self.veri = None
-        self.aktifThread = None
-        self._sonSorguAnahtari = None
+        self.country = "TÜRKİYE"
+        self.city = "İSTANBUL"
+        self.district = "ESENYURT"
+        self.loading = True
+        self.error_message = ""
+        self.data = None
+        self.active_thread = None
+        self._last_query_key = None
+        self.scroll_offset = 0.0
+        self._last_today_iso = datetime.date.today().isoformat()
 
-        # Yenile butonu
-        self.yenileBtn = QtWidgets.QPushButton("↻", self)
-        self.yenileBtn.setGeometry(QtCore.QRect(228, 12, 64, 24))
-        self.yenileBtn.setCursor(QtCore.Qt.PointingHandCursor)
-        self.yenileBtn.clicked.connect(lambda: self.havaDurumunuGuncelle(zorla=True))
-        self.retranslateUi()
+        # Refresh button
+        self.refresh_btn = QtWidgets.QPushButton("↻", self)
+        self.refresh_btn.setGeometry(QtCore.QRect(228, 12, 64, 24))
+        self.refresh_btn.setCursor(QtCore.Qt.PointingHandCursor)
+        self.refresh_btn.clicked.connect(lambda: self.update_weather(force=True))
+        self.retranslate_ui()
 
-    def retranslateUi(self):
-        if hasattr(self, "yenileBtn") and self.yenileBtn:
-            self.yenileBtn.setText("↻ " + tr("yenile"))
-            self.yenileBtn.setToolTip(tr("hava_yenile_tooltip"))
+    def retranslate_ui(self):
+        if hasattr(self, "refresh_btn") and self.refresh_btn:
+            self.refresh_btn.setText("↻ " + tr("yenile"))
+            self.refresh_btn.setToolTip(tr("hava_yenile_tooltip"))
         self.update()
 
-    def temaAyarla(self, tema):
-        self.tema = tema or "varsayilan"
+    def set_theme(self, theme):
+        self.theme = theme or "varsayilan"
         self.update()
 
-    def konumAyarla(self, ulke, sehir, ilce, tema="varsayilan", zorla=False):
-        self.ulke = ulke or "TÜRKİYE"
-        self.sehir = sehir or "İSTANBUL"
-        self.ilce = ilce or self.sehir
-        self.tema = tema or "varsayilan"
+    def _remaining_days_count(self):
+        if not self.data:
+            return 0
+        today_iso = datetime.date.today().isoformat()
+        return sum(1 for d in self.data.get("daily", []) if d.get("date", "") >= today_iso)
 
-        anahtar = f"{self.ulke}|{self.sehir}|{self.ilce}"
-        if anahtar != self._sonSorguAnahtari or self.veri is None:
-            onbellek = hava_onbellekten_yukle(self.ulke, self.sehir, self.ilce, self.cacheDir)
-            if onbellek:
-                self.veri = onbellek
-                self.yukleniyor = False
-                self.hataMesaji = ""
+    def _max_scroll(self):
+        daily = self.data.get("daily", []) if self.data else []
+        total_h = len(daily) * 27.0 - 2.0 if daily else 0.0
+        return max(0.0, total_h - 150.0)
 
-        if zorla or anahtar != self._sonSorguAnahtari or self.veri is None or self.veri.get("cevrimdisi"):
-            if self.sehir:
-                self._sonSorguAnahtari = anahtar
-                self.havaDurumunuGuncelle(zorla=True)
-        self.update()
-
-    def havaDurumunuGuncelle(self, zorla=False):
-        if self.aktifThread is not None and self.aktifThread.isRunning():
+    def _scroll_to_today(self):
+        today_iso = datetime.date.today().isoformat()
+        self._last_today_iso = today_iso
+        if not self.data:
+            self.scroll_offset = 0.0
             return
-        self.yukleniyor = True
-        self.hataMesaji = ""
-        self.update()
+        daily = self.data.get("daily", [])
+        idx = 0
+        for i, d in enumerate(daily):
+            if d.get("date", "") >= today_iso:
+                idx = i
+                break
+        self.scroll_offset = max(0.0, min(idx * 27.0, self._max_scroll()))
 
-        self.aktifThread = HavaDurumuThread(self.ulke, self.sehir, self.ilce, self)
-        self.aktifThread.veriHazir.connect(self._veriGeldi)
-        self.aktifThread.hataOlustu.connect(self._hataGeldi)
-        self.aktifThread.start()
-
-    def _veriGeldi(self, veri):
-        hava_onbellege_kaydet(veri, self.ulke, self.sehir, self.ilce, self.cacheDir)
-        self.veri = veri
-        self.yukleniyor = False
-        self.hataMesaji = ""
-        self.update()
-
-    def _hataGeldi(self, hata):
-        self.yukleniyor = False
-        if self.veri is None:
-            onbellek = hava_onbellekten_yukle(self.ulke, self.sehir, self.ilce, self.cacheDir)
-            if onbellek:
-                self.veri = onbellek
-                self.hataMesaji = ""
-            else:
-                self.hataMesaji = tr("hava_hata")
+    def wheelEvent(self, event):
+        max_s = self._max_scroll()
+        if max_s > 0:
+            delta = event.angleDelta().y()
+            step = -27.0 if delta < 0 else 27.0
+            self.scroll_offset = max(0.0, min(self.scroll_offset - step, max_s))
+            self.update()
+            event.accept()
         else:
-            self.veri["cevrimdisi"] = True
-            self.hataMesaji = ""
+            super().wheelEvent(event)
+
+    def set_location(self, country, city, district, theme="varsayilan", force=False):
+        self.country = country or "TÜRKİYE"
+        self.city = city or "İSTANBUL"
+        self.district = district or self.city
+        self.theme = theme or "varsayilan"
+
+        key = f"{self.country}|{self.city}|{self.district}"
+        if key != self._last_query_key or self.data is None:
+            cached = load_weather_cache(self.country, self.city, self.district, self.cache_dir)
+            if cached:
+                self.data = cached
+                self.loading = False
+                self.error_message = ""
+                self._scroll_to_today()
+
+        if force or key != self._last_query_key or self.data is None or self._remaining_days_count() <= 4:
+            if self.city:
+                self._last_query_key = key
+                self.update_weather(force=True)
         self.update()
 
-    def animasyonAdimi(self):
-        self.animFaz += 0.06
-        if self.animFaz > 6.28318:
-            self.animFaz -= 6.28318
+    def update_weather(self, force=False):
+        if self.active_thread is not None and self.active_thread.isRunning():
+            return
+        self.loading = True
+        self.error_message = ""
         self.update()
 
-    def _havaIkonuCiz(self, p, cx, cy, olcek, tip, gunduzMu=True):
+        self.active_thread = WeatherFetchThread(self.country, self.city, self.district, self)
+        self.active_thread.data_ready.connect(self._on_data_ready)
+        self.active_thread.error_occurred.connect(self._on_error)
+        self.active_thread.start()
+
+    def _on_data_ready(self, data):
+        save_weather_cache(data, self.country, self.city, self.district, self.cache_dir)
+        self.data = data
+        self.loading = False
+        self.error_message = ""
+        self._scroll_to_today()
+        self.update()
+
+    def _on_error(self, _error):
+        self.loading = False
+        if self.data is None:
+            cached = load_weather_cache(self.country, self.city, self.district, self.cache_dir)
+            if cached:
+                self.data = cached
+                self.error_message = ""
+                self._scroll_to_today()
+            else:
+                self.error_message = tr("hava_hata")
+        else:
+            self.data["offline"] = True
+            self.error_message = ""
+        self.update()
+
+    def step_animation(self):
+        self.anim_phase += 0.06
+        if self.anim_phase > 6.28318:
+            self.anim_phase -= 6.28318
+        today_iso = datetime.date.today().isoformat()
+        if today_iso != self._last_today_iso:
+            self._scroll_to_today()
+            if self._remaining_days_count() <= 4 and self.city:
+                self.update_weather(force=True)
+        self.update()
+
+    def _draw_weather_icon(self, p, cx, cy, scale, icon_type, is_day=True):
         p.save()
         p.translate(cx, cy)
-        p.scale(olcek, olcek)
+        p.scale(scale, scale)
 
-        pulse = (math.sin(self.animFaz) + 1.0) * 0.5
-        drift = math.sin(self.animFaz) * 2.5
+        pulse = (math.sin(self.anim_phase) + 1.0) * 0.5
+        drift = math.sin(self.anim_phase) * 2.5
 
-        if tip == "gunesli":
-            if gunduzMu:
-                # Dönen güneş ışınları
+        if icon_type == "sunny":
+            if is_day:
+                # Rotating sun rays
                 p.setPen(QtGui.QPen(QtGui.QColor(251, 191, 36, 200), 2.2, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap))
                 for i in range(8):
-                    ang = self.animFaz * 0.5 + i * (math.pi / 4.0)
+                    ang = self.anim_phase * 0.5 + i * (math.pi / 4.0)
                     r1, r2 = 14.0, 19.0 + pulse * 1.5
                     p.drawLine(
                         QtCore.QPointF(r1 * math.cos(ang), r1 * math.sin(ang)),
@@ -551,7 +598,7 @@ class HavaDurumuWidget(QtWidgets.QWidget):
                 p.setBrush(QtGui.QColor(250, 204, 21))
                 p.drawEllipse(QtCore.QPointF(0, 0), 11.0, 11.0)
             else:
-                # Gece Hilal
+                # Night crescent moon
                 moon = QtGui.QPainterPath()
                 moon.addEllipse(QtCore.QPointF(0, 0), 12.0, 12.0)
                 cut = QtGui.QPainterPath()
@@ -560,37 +607,33 @@ class HavaDurumuWidget(QtWidgets.QWidget):
                 p.setBrush(QtGui.QColor(254, 240, 138))
                 p.drawPath(moon.subtracted(cut))
 
-        elif tip in ("az_bulutlu", "parcali_bulutlu"):
-            # Arkada güneş
+        elif icon_type in ("mostly_clear", "partly_cloudy"):
             p.setPen(QtCore.Qt.NoPen)
             p.setBrush(QtGui.QColor(250, 204, 21))
             p.drawEllipse(QtCore.QPointF(-6.0, -6.0), 9.5, 9.5)
-            # Önde kayan bulut
-            self._bulutCiz(p, drift * 0.6, 4.0, QtGui.QColor(241, 245, 249))
+            self._draw_cloud(p, drift * 0.6, 4.0, QtGui.QColor(241, 245, 249))
 
-        elif tip in ("bulutlu", "sisli"):
-            self._bulutCiz(p, -3.0, -2.0, QtGui.QColor(148, 163, 184, 200))
-            self._bulutCiz(p, drift * 0.6, 4.0, QtGui.QColor(226, 232, 240))
+        elif icon_type in ("cloudy", "foggy"):
+            self._draw_cloud(p, -3.0, -2.0, QtGui.QColor(148, 163, 184, 200))
+            self._draw_cloud(p, drift * 0.6, 4.0, QtGui.QColor(226, 232, 240))
 
-        elif tip in ("yagmurlu", "saganak"):
-            self._bulutCiz(p, drift * 0.5, -2.0, QtGui.QColor(148, 163, 184))
-            # Yağmur damlaları
+        elif icon_type in ("rainy", "showers"):
+            self._draw_cloud(p, drift * 0.5, -2.0, QtGui.QColor(148, 163, 184))
             p.setPen(QtGui.QPen(QtGui.QColor(56, 189, 248), 2.0, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap))
-            for i, xOff in enumerate([-8.0, 0.0, 8.0]):
-                yOff = ((self.animFaz * 6.0 + i * 3.0) % 10.0)
-                p.drawLine(QtCore.QPointF(xOff, 8.0 + yOff), QtCore.QPointF(xOff - 2.0, 13.0 + yOff))
+            for i, x_off in enumerate([-8.0, 0.0, 8.0]):
+                y_off = (self.anim_phase * 6.0 + i * 3.0) % 10.0
+                p.drawLine(QtCore.QPointF(x_off, 8.0 + y_off), QtCore.QPointF(x_off - 2.0, 13.0 + y_off))
 
-        elif tip == "karli":
-            self._bulutCiz(p, drift * 0.5, -2.0, QtGui.QColor(203, 213, 225))
+        elif icon_type == "snowy":
+            self._draw_cloud(p, drift * 0.5, -2.0, QtGui.QColor(203, 213, 225))
             p.setPen(QtCore.Qt.NoPen)
             p.setBrush(QtGui.QColor(255, 255, 255))
-            for i, xOff in enumerate([-8.0, 0.0, 8.0]):
-                yOff = ((self.animFaz * 4.0 + i * 3.0) % 10.0)
-                p.drawEllipse(QtCore.QPointF(xOff, 9.0 + yOff), 2.0, 2.0)
+            for i, x_off in enumerate([-8.0, 0.0, 8.0]):
+                y_off = (self.anim_phase * 4.0 + i * 3.0) % 10.0
+                p.drawEllipse(QtCore.QPointF(x_off, 9.0 + y_off), 2.0, 2.0)
 
-        elif tip == "firtina":
-            self._bulutCiz(p, drift * 0.5, -3.0, QtGui.QColor(100, 116, 139))
-            # Şimşek
+        elif icon_type == "storm":
+            self._draw_cloud(p, drift * 0.5, -3.0, QtGui.QColor(100, 116, 139))
             bolt = QtGui.QPolygonF([
                 QtCore.QPointF(1.0, 4.0),
                 QtCore.QPointF(-4.0, 12.0),
@@ -605,9 +648,9 @@ class HavaDurumuWidget(QtWidgets.QWidget):
 
         p.restore()
 
-    def _bulutCiz(self, p, x, y, renk):
+    def _draw_cloud(self, p, x, y, color):
         p.setPen(QtCore.Qt.NoPen)
-        p.setBrush(renk)
+        p.setBrush(color)
         path = QtGui.QPainterPath()
         path.setFillRule(QtCore.Qt.WindingFill)
         path.addRoundedRect(QtCore.QRectF(x - 13, y - 2, 26, 11), 5, 5)
@@ -620,187 +663,191 @@ class HavaDurumuWidget(QtWidgets.QWidget):
         p.setRenderHint(QtGui.QPainter.Antialiasing)
         p.setRenderHint(QtGui.QPainter.TextAntialiasing)
 
-        isLight = (self.tema == "varsayilan")
+        is_light = self.theme == "varsayilan"
 
-        # 1. Ana Kart Arka Planı
-        bgRect = QtCore.QRectF(2, 2, 302, 372)
-        if isLight:
+        # 1. Main card background
+        bg_rect = QtCore.QRectF(2, 2, 302, 372)
+        if is_light:
             p.setPen(QtGui.QPen(QtGui.QColor(219, 227, 238), 1.2))
             p.setBrush(QtGui.QColor(255, 255, 255))
-        elif self.tema == "zumrut":
+        elif self.theme == "zumrut":
             p.setPen(QtGui.QPen(QtGui.QColor(6, 78, 59), 1.2))
             p.setBrush(QtGui.QColor(6, 32, 24))
-        elif self.tema == "gece_mavisi":
+        elif self.theme == "gece_mavisi":
             p.setPen(QtGui.QPen(QtGui.QColor(30, 58, 138), 1.2))
             p.setBrush(QtGui.QColor(10, 22, 40))
-        elif self.tema == "kehribar":
+        elif self.theme == "kehribar":
             p.setPen(QtGui.QPen(QtGui.QColor(120, 53, 15), 1.2))
             p.setBrush(QtGui.QColor(36, 22, 14))
         else:
             p.setPen(QtGui.QPen(QtGui.QColor(39, 39, 42), 1.2))
             p.setBrush(QtGui.QColor(18, 18, 20))
-        p.drawRoundedRect(bgRect, 10, 10)
+        p.drawRoundedRect(bg_rect, 10, 10)
 
-        # 2. Üst Konum Başlığı
-        ustYaziRenk = QtGui.QColor(100, 116, 139) if isLight else QtGui.QColor(148, 163, 184)
-        baslikRenk = QtGui.QColor(15, 23, 42) if isLight else QtGui.QColor(248, 250, 252)
+        # 2. Location header
+        muted_color = QtGui.QColor(100, 116, 139) if is_light else QtGui.QColor(148, 163, 184)
+        title_color = QtGui.QColor(15, 23, 42) if is_light else QtGui.QColor(248, 250, 252)
 
-        p.setPen(ustYaziRenk)
+        p.setPen(muted_color)
         p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold))
-        konumUst = f"{self.ulke} • {self.sehir}" if (self.sehir and self.sehir != self.ilce) else self.ulke
-        p.drawText(QtCore.QRectF(14, 10, 205, 15), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, konumUst)
+        loc_header = f"{self.country} • {self.city}" if (self.city and self.city != self.district) else self.country
+        p.drawText(QtCore.QRectF(14, 10, 205, 15), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, loc_header)
 
-        p.setPen(baslikRenk)
+        p.setPen(title_color)
         p.setFont(QtGui.QFont("Segoe UI", 12, QtGui.QFont.Bold))
-        p.drawText(QtCore.QRectF(14, 25, 205, 22), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, self.ilce)
+        p.drawText(QtCore.QRectF(14, 25, 205, 22), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, self.district)
 
-        if self.yukleniyor and self.veri is None:
-            p.setPen(ustYaziRenk)
+        if self.loading and self.data is None:
+            p.setPen(muted_color)
             p.setFont(QtGui.QFont("Segoe UI", 10, QtGui.QFont.Bold))
             p.drawText(QtCore.QRectF(20, 150, 266, 40), QtCore.Qt.AlignCenter, tr("hava_yukleniyor"))
             return
 
-        if self.hataMesaji and self.veri is None:
+        if self.error_message and self.data is None:
             p.setPen(QtGui.QColor(239, 68, 68))
             p.setFont(QtGui.QFont("Segoe UI", 9, QtGui.QFont.Bold))
             p.drawText(QtCore.QRectF(20, 150, 266, 40), QtCore.Qt.AlignCenter, tr("hava_hata"))
             return
 
-        if not self.veri:
+        if not self.data:
             return
 
-        # 3. Hero Anlık Hava Durumu Kartı
-        heroRect = QtCore.QRectF(12, 52, 282, 102)
-        heroGrad = QtGui.QLinearGradient(12, 52, 294, 154)
-        if isLight:
-            heroGrad.setColorAt(0.0, QtGui.QColor(2, 132, 199))
-            heroGrad.setColorAt(1.0, QtGui.QColor(37, 99, 235))
+        # 3. Current weather hero card
+        hero_rect = QtCore.QRectF(12, 52, 282, 102)
+        hero_grad = QtGui.QLinearGradient(12, 52, 294, 154)
+        if is_light:
+            hero_grad.setColorAt(0.0, QtGui.QColor(2, 132, 199))
+            hero_grad.setColorAt(1.0, QtGui.QColor(37, 99, 235))
             p.setPen(QtGui.QPen(QtGui.QColor(147, 197, 253), 1))
         else:
-            heroGrad.setColorAt(0.0, QtGui.QColor(15, 23, 42, 240))
-            heroGrad.setColorAt(1.0, QtGui.QColor(30, 58, 138, 220))
+            hero_grad.setColorAt(0.0, QtGui.QColor(15, 23, 42, 240))
+            hero_grad.setColorAt(1.0, QtGui.QColor(30, 58, 138, 220))
             p.setPen(QtGui.QPen(QtGui.QColor(56, 189, 248, 120), 1.2))
-        p.setBrush(heroGrad)
-        p.drawRoundedRect(heroRect, 10, 10)
+        p.setBrush(hero_grad)
+        p.drawRoundedRect(hero_rect, 10, 10)
 
-        # Sıcaklık
         p.setPen(QtGui.QColor(255, 255, 255))
         p.setFont(QtGui.QFont("Segoe UI", 26, QtGui.QFont.Bold))
-        p.drawText(QtCore.QRectF(24, 58, 140, 44), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, f"{self.veri['sicaklik']}°C")
+        p.drawText(QtCore.QRectF(24, 58, 140, 44), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, f"{self.data['temp']}°C")
 
-        # Durum Açıklaması
-        durumAciklama = weather_description(self.veri["wcode"]) if "wcode" in self.veri else self.veri["durum"]
+        cond_desc = weather_description(self.data["wcode"]) if "wcode" in self.data else self.data["condition"]
         p.setPen(QtGui.QColor(224, 242, 254))
         p.setFont(QtGui.QFont("Segoe UI", 10, QtGui.QFont.Bold))
-        p.drawText(QtCore.QRectF(24, 104, 175, 20), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, durumAciklama)
+        p.drawText(QtCore.QRectF(24, 104, 175, 20), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, cond_desc)
 
-        # Bugün En Yüksek / En Düşük
-        if self.veri.get("gunluk"):
-            bgn = self.veri["gunluk"][0]
+        today_dt = datetime.date.today()
+        today_iso = today_dt.isoformat()
+        if self.data.get("daily"):
+            daily_list = self.data["daily"]
+            today_entry = next((d for d in daily_list if d.get("date", "") >= today_iso), daily_list[0])
             p.setPen(QtGui.QColor(186, 230, 253))
             p.setFont(QtGui.QFont("Segoe UI", 8))
             p.drawText(
                 QtCore.QRectF(24, 126, 185, 18),
                 QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter,
-                f"{tr('en_yuksek')}: {bgn['max']}°   •   {tr('en_dusuk')}: {bgn['min']}°",
+                f"{tr('en_yuksek')}: {today_entry['max']}°   •   {tr('en_dusuk')}: {today_entry['min']}°",
             )
 
-        # Sağda Animasyonlu Hava İkonu
-        self._havaIkonuCiz(p, 242.0, 98.0, 1.45, self.veri["tip"], self.veri.get("gunduzMu", True))
+        self._draw_weather_icon(p, 242.0, 98.0, 1.45, self.data["icon_type"], self.data.get("is_day", True))
 
-        # 4. Üçlü Detay Kutuları (Hissedilen, Nem, Rüzgâr)
-        detaylar = [
-            (tr("hava_hissedilen"), f"{self.veri['hissedilen']}°C"),
-            (tr("hava_nem"), f"%{self.veri['nem']}"),
-            (tr("hava_ruzgar"), f"{self.veri['ruzgar']} {tr('hava_ruzgar_birim')}"),
+        # 4. Detail boxes (feels like, humidity, wind)
+        details = [
+            (tr("hava_hissedilen"), f"{self.data['feels_like']}°C"),
+            (tr("hava_nem"), f"%{self.data['humidity']}"),
+            (tr("hava_ruzgar"), f"{self.data['wind']} {tr('hava_ruzgar_birim')}"),
         ]
-        for idx, (etiket, deger) in enumerate(detaylar):
+        for idx, (label, value) in enumerate(details):
             dx = 12.0 + idx * 96.0
             dy = 162.0
-            dRect = QtCore.QRectF(dx, dy, 90.0, 46.0)
-            if isLight:
+            if is_light:
                 p.setPen(QtGui.QPen(QtGui.QColor(226, 232, 240), 1))
                 p.setBrush(QtGui.QColor(248, 250, 252))
             else:
                 p.setPen(QtGui.QPen(QtGui.QColor(51, 65, 85, 130), 1))
                 p.setBrush(QtGui.QColor(30, 41, 59, 140))
-            p.drawRoundedRect(dRect, 7, 7)
+            p.drawRoundedRect(QtCore.QRectF(dx, dy, 90.0, 46.0), 7, 7)
 
-            p.setPen(ustYaziRenk)
+            p.setPen(muted_color)
             p.setFont(QtGui.QFont("Segoe UI", 7))
-            p.drawText(QtCore.QRectF(dx + 4, dy + 5, 82, 14), QtCore.Qt.AlignCenter, etiket)
+            p.drawText(QtCore.QRectF(dx + 4, dy + 5, 82, 14), QtCore.Qt.AlignCenter, label)
 
-            p.setPen(baslikRenk)
+            p.setPen(title_color)
             p.setFont(QtGui.QFont("Segoe UI", 10, QtGui.QFont.Bold))
-            p.drawText(QtCore.QRectF(dx + 4, dy + 20, 82, 20), QtCore.Qt.AlignCenter, deger)
+            p.drawText(QtCore.QRectF(dx + 4, dy + 20, 82, 20), QtCore.Qt.AlignCenter, value)
 
-        # 5. 5 Günlük Hava Tahmini Satırları
-        p.setPen(ustYaziRenk)
-        p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold))
-        p.drawText(QtCore.QRectF(14, 214, 180, 16), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, tr("hava_tahmin"))
-        bugunIso = datetime.date.today().isoformat()
-        guncellemeTarihi = self.veri.get("guncellemeTarihi", "")
-        guncellemeSaati = self.veri.get("guncellemeSaati", "")
-        if self.veri.get("cevrimdisi") and guncellemeTarihi and guncellemeTarihi != bugunIso:
-            try:
-                gdt = datetime.date.fromisoformat(guncellemeTarihi)
-                saatMetin = f"{gdt.strftime('%d.%m')} {guncellemeSaati}".strip()
-            except Exception:
-                saatMetin = guncellemeSaati
-        else:
-            saatMetin = tr("hava_saat").replace("%1", guncellemeSaati) if "%1" in tr("hava_saat") else f"Saat: {guncellemeSaati}"
-        p.drawText(
-            QtCore.QRectF(180, 214, 112, 16),
-            QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter,
-            saatMetin,
-        )
+        # 5. Scrollable daily forecast rows
+        daily = self.data.get("daily", [])
+        base_y = 216.0
+        list_h = 150.0
+        row_h = 25.0
+        row_step = 27.0
+        max_s = self._max_scroll()
+        if self.scroll_offset > max_s:
+            self.scroll_offset = max_s
 
-        gunluk = self.veri.get("gunluk", [])
-        basY = 233.0
-        satirH = 25.0
-        aralikY = 27.0
+        p.save()
+        p.setClipRect(QtCore.QRectF(10.0, base_y, 288.0, list_h))
 
-        for idx, g in enumerate(gunluk[:5]):
-            sy = basY + idx * aralikY
-            sRect = QtCore.QRectF(12.0, sy, 282.0, satirH)
-            if isLight:
+        for idx, entry in enumerate(daily):
+            sy = base_y + idx * row_step - self.scroll_offset
+            if sy + row_h < base_y or sy > base_y + list_h:
+                continue
+
+            item_date = entry.get("date", "")
+            is_today = (item_date == today_iso) if item_date else (idx == 0)
+
+            if is_light:
                 p.setPen(QtGui.QPen(QtGui.QColor(226, 232, 240), 1))
-                p.setBrush(QtGui.QColor(248, 250, 252) if idx > 0 else QtGui.QColor(239, 246, 255))
+                p.setBrush(QtGui.QColor(239, 246, 255) if is_today else QtGui.QColor(248, 250, 252))
             else:
                 p.setPen(QtGui.QPen(QtGui.QColor(51, 65, 85, 110), 1))
-                p.setBrush(QtGui.QColor(30, 41, 59, 120) if idx > 0 else QtGui.QColor(30, 58, 138, 140))
-            p.drawRoundedRect(sRect, 6, 6)
+                p.setBrush(QtGui.QColor(30, 58, 138, 140) if is_today else QtGui.QColor(30, 41, 59, 120))
+            p.drawRoundedRect(QtCore.QRectF(12.0, sy, 280.0, row_h), 6, 6)
 
-            # Gün adı
-            tarihItem = g.get("tarih")
-            bugunMu = (tarihItem == bugunIso) if tarihItem else (idx == 0)
-            gunAd = tr("bugun") if bugunMu else day_name(g.get("weekday", 1))
-            p.setPen(baslikRenk)
-            p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold if idx == 0 else QtGui.QFont.Normal))
-            p.drawText(QtCore.QRectF(20, sy, 75, satirH), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, gunAd)
-
-            # Küçük İkon
-            self._havaIkonuCiz(p, 108.0, sy + satirH / 2.0, 0.52, g["tip"], True)
-
-            # Durum veya Yağış İhtimali
-            durumGun = weather_description(g["wcode"]) if "wcode" in g else g["durum"]
-            if g.get("yagis", 0) >= 20:
-                durumMetni = f"{durumGun} (%{g['yagis']})"
+            if is_today:
+                day_text = tr("bugun")
             else:
-                durumMetni = durumGun
-            p.setPen(ustYaziRenk)
-            p.setFont(QtGui.QFont("Segoe UI", 7))
-            p.drawText(QtCore.QRectF(124, sy, 105, satirH), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, durumMetni)
+                day_text = day_name(entry.get("weekday", 1))
+                if item_date:
+                    try:
+                        dt_item = datetime.date.fromisoformat(item_date)
+                        diff = (dt_item - today_dt).days
+                        if diff < 0 or diff >= 7:
+                            day_text = f"{dt_item.strftime('%d.%m')} {day_text[:3]}"
+                    except Exception:
+                        pass
+            p.setPen(title_color)
+            p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold if is_today else QtGui.QFont.Normal))
+            p.drawText(QtCore.QRectF(20, sy, 75, row_h), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, day_text)
 
-            # Max / Min Sıcaklık
-            p.setPen(baslikRenk)
+            self._draw_weather_icon(p, 108.0, sy + row_h / 2.0, 0.52, entry["icon_type"], True)
+
+            day_cond = weather_description(entry["wcode"]) if "wcode" in entry else entry["condition"]
+            cond_text = f"{day_cond} (%{entry['precip']})" if entry.get("precip", 0) >= 20 else day_cond
+            p.setPen(muted_color)
+            p.setFont(QtGui.QFont("Segoe UI", 7))
+            p.drawText(QtCore.QRectF(124, sy, 103, row_h), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, cond_text)
+
+            p.setPen(title_color)
             p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold))
             p.drawText(
-                QtCore.QRectF(225, sy, 62, satirH),
+                QtCore.QRectF(223, sy, 62, row_h),
                 QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter,
-                f"{g['max']}° / {g['min']}°",
+                f"{entry['max']}° / {entry['min']}°",
             )
 
-# Backward compatibility alias
-WeatherWidget = HavaDurumuWidget
+        p.restore()
 
+        # Thin scrollbar thumb
+        if max_s > 0.0:
+            total_h = max_s + list_h
+            thumb_h = max(20.0, list_h * (list_h / total_h))
+            thumb_y = base_y + (self.scroll_offset / max_s) * (list_h - thumb_h)
+            p.setPen(QtCore.Qt.NoPen)
+            p.setBrush(QtGui.QColor(148, 163, 184, 120) if is_light else QtGui.QColor(148, 163, 184, 90))
+            p.drawRoundedRect(QtCore.QRectF(295.0, thumb_y, 3.0, thumb_h), 1.5, 1.5)
+
+
+# Backward compatibility aliases
+HavaDurumuWidget = WeatherWidget
+HavaDurumuThread = WeatherFetchThread

@@ -1,6 +1,8 @@
 package com.rahmanyazgan.pyvakitci.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,6 +29,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +50,8 @@ import com.rahmanyazgan.pyvakitci.data.model.Country
 import com.rahmanyazgan.pyvakitci.data.model.District
 import com.rahmanyazgan.pyvakitci.data.model.SelectedLocation
 import com.rahmanyazgan.pyvakitci.ui.theme.AppColors
+import com.rahmanyazgan.pyvakitci.ui.theme.getAppColors
+import androidx.compose.ui.draw.clip
 import com.rahmanyazgan.pyvakitci.util.L10n
 import com.rahmanyazgan.pyvakitci.service.PrayerNotificationHelper
 import com.rahmanyazgan.pyvakitci.widget.PrayerWidgetProvider
@@ -114,11 +121,12 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Bölgesel Ayarlar Kartı
+        // Location settings card
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = colors.surface),
-            elevation = CardDefaults.cardElevation(2.dp),
+            border = BorderStroke(1.dp, colors.cardBorder),
+            elevation = CardDefaults.cardElevation(0.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -144,8 +152,8 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Ülke Seçimi
-                Text(text = L10n.t("s_country"), fontSize = 12.sp, color = colors.text.copy(alpha = 0.6f))
+                // Country selector
+                Text(text = L10n.t("s_country"), fontSize = 12.sp, color = colors.subtleText)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -192,8 +200,8 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Şehir Seçimi
-                Text(text = L10n.t("s_city"), fontSize = 12.sp, color = colors.text.copy(alpha = 0.6f))
+                // City selector
+                Text(text = L10n.t("s_city"), fontSize = 12.sp, color = colors.subtleText)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -235,8 +243,8 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // İlçe Seçimi
-                Text(text = L10n.t("s_district"), fontSize = 12.sp, color = colors.text.copy(alpha = 0.6f))
+                // District selector
+                Text(text = L10n.t("s_district"), fontSize = 12.sp, color = colors.subtleText)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -306,11 +314,12 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // Arayüz Modu Seçimi
+        // Interface mode selector (4 modes)
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = colors.surface),
-            elevation = CardDefaults.cardElevation(2.dp),
+            border = BorderStroke(1.dp, colors.cardBorder),
+            elevation = CardDefaults.cardElevation(0.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -326,30 +335,49 @@ fun SettingsScreen(
                 val modes = listOf(
                     "saat" to L10n.t("mode_saat"),
                     "gokyuzu" to L10n.t("mode_gokyuzu"),
-                    "kartlar" to L10n.t("mode_kartlar")
+                    "kartlar" to L10n.t("mode_kartlar"),
+                    "klasik" to L10n.t("mode_klasik")
                 )
 
                 modes.forEach { (modeKey, label) ->
+                    val isSelected = currentMode == modeKey
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(vertical = 3.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isSelected) colors.activeCardBg else colors.surface)
+                            .border(
+                                width = if (isSelected) 1.dp else 0.dp,
+                                color = if (isSelected) colors.activeCardBorder else colors.surface,
+                                shape = RoundedCornerShape(10.dp)
+                            )
                             .clickable {
                                 currentMode = modeKey
                                 prefs.interfaceMode = modeKey
                                 onInterfaceModeChanged(modeKey)
                             }
-                            .padding(vertical = 4.dp),
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
-                            selected = currentMode == modeKey,
+                            selected = isSelected,
                             onClick = {
                                 currentMode = modeKey
                                 prefs.interfaceMode = modeKey
                                 onInterfaceModeChanged(modeKey)
-                            }
+                            },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = colors.primary,
+                                unselectedColor = colors.subtleText
+                            )
                         )
-                        Text(text = label, fontSize = 14.sp, color = colors.text)
+                        Text(
+                            text = label,
+                            fontSize = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) colors.primary else colors.text
+                        )
                     }
                 }
             }
@@ -357,11 +385,12 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // Tema Seçimi (5 Tema)
+        // Color theme selector (5 themes)
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = colors.surface),
-            elevation = CardDefaults.cardElevation(2.dp),
+            border = BorderStroke(1.dp, colors.cardBorder),
+            elevation = CardDefaults.cardElevation(0.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -383,26 +412,61 @@ fun SettingsScreen(
                 )
 
                 themes.forEach { (themeKey, label) ->
+                    val isSelected = currentTheme == themeKey
+                    val preview = getAppColors(themeKey)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(vertical = 3.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isSelected) colors.activeCardBg else colors.surface)
+                            .border(
+                                width = if (isSelected) 1.dp else 0.dp,
+                                color = if (isSelected) colors.activeCardBorder else colors.surface,
+                                shape = RoundedCornerShape(10.dp)
+                            )
                             .clickable {
                                 currentTheme = themeKey
                                 prefs.theme = themeKey
                                 onThemeChanged(themeKey)
                             }
-                            .padding(vertical = 4.dp),
+                            .padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
-                            selected = currentTheme == themeKey,
+                            selected = isSelected,
                             onClick = {
                                 currentTheme = themeKey
                                 prefs.theme = themeKey
                                 onThemeChanged(themeKey)
-                            }
+                            },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = colors.primary,
+                                unselectedColor = colors.subtleText
+                            )
                         )
-                        Text(text = label, fontSize = 14.sp, color = colors.text)
+                        Text(
+                            text = label,
+                            fontSize = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) colors.primary else colors.text,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(preview.background)
+                                    .border(1.dp, preview.cardBorder, CircleShape)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(preview.primary)
+                            )
+                        }
                     }
                 }
             }
@@ -410,11 +474,12 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // Dil Seçimi (18 dil)
+        // Language selector (18 languages)
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = colors.surface),
-            elevation = CardDefaults.cardElevation(2.dp),
+            border = BorderStroke(1.dp, colors.cardBorder),
+            elevation = CardDefaults.cardElevation(0.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -459,7 +524,7 @@ fun SettingsScreen(
                                     languageExpanded = false
                                     prefs.setLanguage(code)
                                     L10n.setLanguage(context, code)
-                                    // Bildirim kanalı adı ve widget metinleri yeni dile güncellensin
+                                    // Refresh notification channel name and widgets for the new language
                                     PrayerNotificationHelper(context)
                                     PrayerWidgetProvider.updateAllWidgets(context)
                                 }
@@ -470,7 +535,7 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Lisans: Türkçe -> GPLv3_TR.html, diğer tüm diller -> GPLv3_EN.html
+                // License: Turkish -> GPLv3_TR.html, all other languages -> GPLv3_EN.html
                 Button(
                     onClick = { showLicense = true },
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primary),
@@ -486,19 +551,19 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Hakkında
+        // Footer / About
         Text(
             text = L10n.t("s_footer"),
             fontSize = 11.sp,
-            color = colors.text.copy(alpha = 0.5f),
+            color = colors.subtleText,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
     }
 }
 
 /**
- * Uygulama içi lisans görüntüleyici.
- * Seçili dil Türkçe ise assets/GPLv3_TR.html, diğer tüm dillerde assets/GPLv3_EN.html gösterilir.
+ * In-app license viewer.
+ * Loads assets/GPLv3_TR.html for Turkish and assets/GPLv3_EN.html for all other languages.
  */
 @Composable
 private fun LicenseDialog(colors: AppColors, onDismiss: () -> Unit) {

@@ -4,11 +4,11 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
-const QString DiyanetUlkeler::BASE_URL = "https://namazvakitleri.diyanet.gov.tr";
-const QString DiyanetUlkeler::REQUEST_URL = DiyanetUlkeler::BASE_URL + "/tr-TR/home/GetRegList?";
+const QString DiyanetCountries::BASE_URL = "https://namazvakitleri.diyanet.gov.tr";
+const QString DiyanetCountries::REQUEST_URL = DiyanetCountries::BASE_URL + "/tr-TR/home/GetRegList?";
 
-const QMap<QString, int>& DiyanetUlkeler::getUlkeler() {
-    static const QMap<QString, int> ulkeler = {
+const QMap<QString, int>& DiyanetCountries::countries() {
+    static const QMap<QString, int> countryMap = {
         {"ABD", 33}, {"AFGANISTAN", 166}, {"ALMANYA", 13}, {"ANDORRA", 17}, {"ANGOLA", 140},
         {"ANGUILLA", 125}, {"ANTIGUA VE BARBUDA", 90}, {"ARJANTIN", 199}, {"ARNAVUTLUK", 25},
         {"ARUBA", 153}, {"ASCENSION", 213}, {"ATLANTİK OKYANUSU", 1216}, {"AVUSTRALYA", 59},
@@ -62,11 +62,11 @@ const QMap<QString, int>& DiyanetUlkeler::getUlkeler() {
         {"YENI KALEDONYA", 115}, {"YENI ZELANDA", 193}, {"YESIL BURUN", 144},
         {"YUNANISTAN", 22}, {"ZAMBIYA", 158}, {"ZIMBABVE", 216}
     };
-    return ulkeler;
+    return countryMap;
 }
 
-const QMap<QString, int>& DiyanetUlkeler::getTurkiyeSehirler() {
-    static const QMap<QString, int> sehirler = {
+const QMap<QString, int>& DiyanetCountries::turkeyCities() {
+    static const QMap<QString, int> cityMap = {
         {"ADANA", 500}, {"ADIYAMAN", 501}, {"AFYONKARAHİSAR", 502}, {"AĞRI", 503}, {"AKSARAY", 504},
         {"AMASYA", 505}, {"ANKARA", 506}, {"ANTALYA", 507}, {"ARDAHAN", 508}, {"ARTVİN", 509},
         {"AYDIN", 510}, {"BALIKESİR", 511}, {"BARTIN", 512}, {"BATMAN", 513}, {"BAYBURT", 514},
@@ -85,15 +85,15 @@ const QMap<QString, int>& DiyanetUlkeler::getTurkiyeSehirler() {
         {"TUNCELİ", 575}, {"UŞAK", 576}, {"VAN", 577}, {"YALOVA", 578}, {"YOZGAT", 579},
         {"ZONGULDAK", 580}
     };
-    return sehirler;
+    return cityMap;
 }
 
-static QMap<QString, int> cachetenSehirYukle(const QString& ulke, QSettings* settings) {
-    QMap<QString, int> sonuc;
-    if (!settings) return sonuc;
-    QString cacheKey = QString("Diyanet/sehirler_%1").arg(ulke);
+static QMap<QString, int> loadCachedCities(const QString& country, QSettings* settings) {
+    QMap<QString, int> result;
+    if (!settings) return result;
+    QString cacheKey = QString("Diyanet/sehirler_%1").arg(country);
     QString cached = settings->value(cacheKey).toString();
-    if (cached.isEmpty() && ulke == "TÜRKİYE") {
+    if (cached.isEmpty() && country == "TÜRKİYE") {
         cached = settings->value("Diyanet/sehirler_json").toString();
     }
     if (!cached.isEmpty()) {
@@ -101,63 +101,63 @@ static QMap<QString, int> cachetenSehirYukle(const QString& ulke, QSettings* set
         if (doc.isObject()) {
             QJsonObject obj = doc.object();
             for (auto it = obj.begin(); it != obj.end(); ++it) {
-                sonuc.insert(it.key(), it.value().toInt());
+                result.insert(it.key(), it.value().toInt());
             }
         }
     }
-    return sonuc;
+    return result;
 }
 
-static IlceBilgiPaketi cachetenIlceYukle(const QString& ulke, const QString& sehir, int sehirId, QSettings* settings) {
-    IlceBilgiPaketi paket;
-    if (!settings) return paket;
+static DistrictInfoBundle loadCachedDistricts(const QString& country, const QString& city, int cityId, QSettings* settings) {
+    DistrictInfoBundle bundle;
+    if (!settings) return bundle;
 
-    QString cacheIlceKey = QString("Diyanet/ilceler_%1_%2").arg(ulke, sehir);
-    QString cacheLinkKey = QString("Diyanet/linkler_%1_%2").arg(ulke, sehir);
-    QString cachedIlce = settings->value(cacheIlceKey).toString();
-    QString cachedLink = settings->value(cacheLinkKey).toString();
-    if (cachedIlce.isEmpty() && ulke == "TÜRKİYE") {
-        cachedIlce = settings->value("Diyanet/ilceler_json").toString();
-        cachedLink = settings->value("Diyanet/linkler_json").toString();
+    QString cacheDistrictKey = QString("Diyanet/ilceler_%1_%2").arg(country, city);
+    QString cacheLinkKey = QString("Diyanet/linkler_%1_%2").arg(country, city);
+    QString cachedDistricts = settings->value(cacheDistrictKey).toString();
+    QString cachedLinks = settings->value(cacheLinkKey).toString();
+    if (cachedDistricts.isEmpty() && country == "TÜRKİYE") {
+        cachedDistricts = settings->value("Diyanet/ilceler_json").toString();
+        cachedLinks = settings->value("Diyanet/linkler_json").toString();
     }
-    if (!cachedIlce.isEmpty()) {
-        QJsonObject obj = QJsonDocument::fromJson(cachedIlce.toUtf8()).object();
+    if (!cachedDistricts.isEmpty()) {
+        QJsonObject obj = QJsonDocument::fromJson(cachedDistricts.toUtf8()).object();
         for (auto it = obj.begin(); it != obj.end(); ++it) {
-            paket.ilceler.insert(it.key(), it.value().toInt());
+            bundle.districts.insert(it.key(), it.value().toInt());
         }
     }
-    if (!cachedLink.isEmpty()) {
-        QJsonObject obj = QJsonDocument::fromJson(cachedLink.toUtf8()).object();
+    if (!cachedLinks.isEmpty()) {
+        QJsonObject obj = QJsonDocument::fromJson(cachedLinks.toUtf8()).object();
         for (auto it = obj.begin(); it != obj.end(); ++it) {
-            paket.linkler.insert(it.key(), it.value().toString());
+            bundle.links.insert(it.key(), it.value().toString());
         }
     }
 
-    // Eski çevrimdışı fallback hatası tarafından bozulmuş tek kayıtlı sahte önbelleği yoksay
-    if (paket.ilceler.size() == 1 && sehirId > 0 && paket.ilceler.value(sehir, -1) == sehirId &&
-        paket.linkler.value(sehir).contains(QString("/%1/").arg(sehirId))) {
-        paket.ilceler.clear();
-        paket.linkler.clear();
+    // Ignore single-entry dummy cache corrupted by legacy offline fallback bug
+    if (bundle.districts.size() == 1 && cityId > 0 && bundle.districts.value(city, -1) == cityId &&
+        bundle.links.value(city).contains(QString("/%1/").arg(cityId))) {
+        bundle.districts.clear();
+        bundle.links.clear();
     }
-    return paket;
+    return bundle;
 }
 
-QMap<QString, int> DiyanetUlkeler::sehirleriAl(const QString& ulke, QSettings* settings, bool cacheOncelikli) {
-    if (ulke == "TÜRKİYE") {
-        return getTurkiyeSehirler();
+QMap<QString, int> DiyanetCountries::fetchCities(const QString& country, QSettings* settings, bool preferCache) {
+    if (country == "TÜRKİYE") {
+        return turkeyCities();
     }
 
-    if (cacheOncelikli && settings) {
-        QMap<QString, int> cached = cachetenSehirYukle(ulke, settings);
+    if (preferCache && settings) {
+        QMap<QString, int> cached = loadCachedCities(country, settings);
         if (!cached.isEmpty()) {
             return cached;
         }
     }
 
-    QMap<QString, int> sonuc;
-    int ulkeId = getUlkeler().value(ulke, -1);
-    if (ulkeId > 0) {
-        QString url = QString("%1ChangeType=country&CountryId=%2").arg(REQUEST_URL).arg(ulkeId);
+    QMap<QString, int> result;
+    int countryId = countries().value(country, -1);
+    if (countryId > 0) {
+        QString url = QString("%1ChangeType=country&CountryId=%2").arg(REQUEST_URL).arg(countryId);
         bool ok = false;
         QByteArray raw = HttpClient::get(url, 6000, &ok);
         if (ok && !raw.isEmpty()) {
@@ -170,16 +170,16 @@ QMap<QString, int> DiyanetUlkeler::sehirleriAl(const QString& ulke, QSettings* s
                 }
                 for (const QJsonValue& val : arr) {
                     QJsonObject obj = val.toObject();
-                    QString ad = obj.value("SehirAdi").toString().trimmed();
-                    if (ad.isEmpty()) {
-                        ad = obj.value("IlceAdi").toString().trimmed();
+                    QString name = obj.value("SehirAdi").toString().trimmed();
+                    if (name.isEmpty()) {
+                        name = obj.value("IlceAdi").toString().trimmed();
                     }
                     int id = obj.value("SehirID").toString().toInt();
                     if (id == 0) id = obj.value("SehirID").toInt();
                     if (id == 0) id = obj.value("IlceID").toString().toInt();
                     if (id == 0) id = obj.value("IlceID").toInt();
-                    if (!ad.isEmpty() && id > 0) {
-                        sonuc.insert(ad, id);
+                    if (!name.isEmpty() && id > 0) {
+                        result.insert(name, id);
                     }
                 }
             }
@@ -187,35 +187,35 @@ QMap<QString, int> DiyanetUlkeler::sehirleriAl(const QString& ulke, QSettings* s
     }
 
     if (settings) {
-        if (!sonuc.isEmpty()) {
-            QString cacheKey = QString("Diyanet/sehirler_%1").arg(ulke);
+        if (!result.isEmpty()) {
+            QString cacheKey = QString("Diyanet/sehirler_%1").arg(country);
             QJsonObject cacheObj;
-            for (auto it = sonuc.begin(); it != sonuc.end(); ++it) {
+            for (auto it = result.begin(); it != result.end(); ++it) {
                 cacheObj.insert(it.key(), it.value());
             }
             settings->setValue(cacheKey, QString::fromUtf8(QJsonDocument(cacheObj).toJson(QJsonDocument::Compact)));
         } else {
-            sonuc = cachetenSehirYukle(ulke, settings);
+            result = loadCachedCities(country, settings);
         }
     }
 
-    return sonuc;
+    return result;
 }
 
-IlceBilgiPaketi DiyanetUlkeler::ilceleriAl(const QMap<QString, int>& sehirler, const QString& ulke, const QString& sehir, QSettings* settings, bool cacheOncelikli) {
-    IlceBilgiPaketi paket;
-    int ulkeId = getUlkeler().value(ulke, -1);
-    int sehirId = sehirler.value(sehir, -1);
+DistrictInfoBundle DiyanetCountries::fetchDistricts(const QMap<QString, int>& cities, const QString& country, const QString& city, QSettings* settings, bool preferCache) {
+    DistrictInfoBundle bundle;
+    int countryId = countries().value(country, -1);
+    int cityId = cities.value(city, -1);
 
-    if (cacheOncelikli && settings) {
-        paket = cachetenIlceYukle(ulke, sehir, sehirId, settings);
-        if (!paket.ilceler.isEmpty()) {
-            return paket;
+    if (preferCache && settings) {
+        bundle = loadCachedDistricts(country, city, cityId, settings);
+        if (!bundle.districts.isEmpty()) {
+            return bundle;
         }
     }
 
-    if (ulkeId > 0 && sehirId > 0) {
-        QString url = QString("%1ChangeType=state&CountryId=%2&StateId=%3").arg(REQUEST_URL).arg(ulkeId).arg(sehirId);
+    if (countryId > 0 && cityId > 0) {
+        QString url = QString("%1ChangeType=state&CountryId=%2&StateId=%3").arg(REQUEST_URL).arg(countryId).arg(cityId);
         bool ok = false;
         QByteArray raw = HttpClient::get(url, 6000, &ok);
         if (ok && !raw.isEmpty()) {
@@ -228,18 +228,18 @@ IlceBilgiPaketi DiyanetUlkeler::ilceleriAl(const QMap<QString, int>& sehirler, c
                 }
                 for (const QJsonValue& val : arr) {
                     QJsonObject obj = val.toObject();
-                    QString ad = obj.value("IlceAdi").toString().trimmed();
-                    if (ad.isEmpty()) {
-                        ad = obj.value("SehirAdi").toString().trimmed();
+                    QString name = obj.value("IlceAdi").toString().trimmed();
+                    if (name.isEmpty()) {
+                        name = obj.value("SehirAdi").toString().trimmed();
                     }
                     int id = obj.value("IlceID").toString().toInt();
                     if (id == 0) id = obj.value("IlceID").toInt();
                     if (id == 0) id = obj.value("SehirID").toString().toInt();
                     if (id == 0) id = obj.value("SehirID").toInt();
-                    QString ilceUrl = obj.value("IlceUrl").toString();
-                    if (!ad.isEmpty() && id > 0) {
-                        paket.ilceler.insert(ad, id);
-                        paket.linkler.insert(ad, ilceUrl);
+                    QString districtUrl = obj.value("IlceUrl").toString();
+                    if (!name.isEmpty() && id > 0) {
+                        bundle.districts.insert(name, id);
+                        bundle.links.insert(name, districtUrl);
                     }
                 }
             }
@@ -247,28 +247,28 @@ IlceBilgiPaketi DiyanetUlkeler::ilceleriAl(const QMap<QString, int>& sehirler, c
     }
 
     if (settings) {
-        if (!paket.ilceler.isEmpty()) {
-            QString cacheIlceKey = QString("Diyanet/ilceler_%1_%2").arg(ulke, sehir);
-            QString cacheLinkKey = QString("Diyanet/linkler_%1_%2").arg(ulke, sehir);
-            QJsonObject ilceObj, linkObj;
-            for (auto it = paket.ilceler.begin(); it != paket.ilceler.end(); ++it) {
-                ilceObj.insert(it.key(), it.value());
+        if (!bundle.districts.isEmpty()) {
+            QString cacheDistrictKey = QString("Diyanet/ilceler_%1_%2").arg(country, city);
+            QString cacheLinkKey = QString("Diyanet/linkler_%1_%2").arg(country, city);
+            QJsonObject districtObj, linkObj;
+            for (auto it = bundle.districts.begin(); it != bundle.districts.end(); ++it) {
+                districtObj.insert(it.key(), it.value());
             }
-            for (auto it = paket.linkler.begin(); it != paket.linkler.end(); ++it) {
+            for (auto it = bundle.links.begin(); it != bundle.links.end(); ++it) {
                 linkObj.insert(it.key(), it.value());
             }
-            settings->setValue(cacheIlceKey, QString::fromUtf8(QJsonDocument(ilceObj).toJson(QJsonDocument::Compact)));
+            settings->setValue(cacheDistrictKey, QString::fromUtf8(QJsonDocument(districtObj).toJson(QJsonDocument::Compact)));
             settings->setValue(cacheLinkKey, QString::fromUtf8(QJsonDocument(linkObj).toJson(QJsonDocument::Compact)));
         } else {
-            paket = cachetenIlceYukle(ulke, sehir, sehirId, settings);
+            bundle = loadCachedDistricts(country, city, cityId, settings);
         }
     }
 
-    // Hem çevrimiçi API hem önbellek boşsa, önbelleği ezmeden geçici fallback döndür
-    if (paket.ilceler.isEmpty() && sehirId > 0 && !sehir.isEmpty()) {
-        paket.ilceler.insert(sehir, sehirId);
-        paket.linkler.insert(sehir, QString("/tr-TR/%1/%2-icin-namaz-vakti").arg(sehirId).arg(sehir.toLower()));
+    // Return a temporary fallback without overwriting cache if both API and cache are empty
+    if (bundle.districts.isEmpty() && cityId > 0 && !city.isEmpty()) {
+        bundle.districts.insert(city, cityId);
+        bundle.links.insert(city, QString("/tr-TR/%1/%2-icin-namaz-vakti").arg(cityId).arg(city.toLower()));
     }
 
-    return paket;
+    return bundle;
 }

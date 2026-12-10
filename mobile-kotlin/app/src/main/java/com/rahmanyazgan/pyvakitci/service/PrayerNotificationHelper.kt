@@ -17,7 +17,6 @@ class PrayerNotificationHelper(private val context: Context) {
 
     companion object {
         const val CHANNEL_ID_PRAYER = "channel_prayer_times"
-        const val CHANNEL_NAME_PRAYER = "Ezan ve Vakit Bildirimleri"
         const val NOTIFICATION_ID_PRAYER = 1001
         const val NOTIFICATION_ID_WARNING = 1002
     }
@@ -62,7 +61,7 @@ class PrayerNotificationHelper(private val context: Context) {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_PRAYER)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(L10n.f("n_prayer_title", L10n.prayerFromTr(prayerName)))
+            .setContentTitle(L10n.f("n_prayer_title", L10n.prayerName(prayerName)))
             .setContentText(L10n.f("n_prayer_text", locationText, time))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -94,7 +93,7 @@ class PrayerNotificationHelper(private val context: Context) {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_PRAYER)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(L10n.t("n_warn_title"))
-            .setContentText(L10n.f("n_warn_text", L10n.prayerFromTr(prayerName), minutesLeft))
+            .setContentText(L10n.f("n_warn_text", L10n.prayerName(prayerName), minutesLeft))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)

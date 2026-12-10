@@ -1,4 +1,4 @@
-﻿package com.rahmanyazgan.pyvakitci.data.model
+package com.rahmanyazgan.pyvakitci.data.model
 
 data class CurrentWeather(
     val temperature: Double,
@@ -7,7 +7,8 @@ data class CurrentWeather(
     val weatherCode: Int,
     val humidity: Int,
     val windSpeed: Double,
-    val iconRes: String = "gunesli"
+    val isDay: Boolean = true,
+    val iconRes: String = "sunny"
 )
 
 data class DailyForecast(
@@ -16,12 +17,15 @@ data class DailyForecast(
     val minTemp: Double,
     val maxTemp: Double,
     val weatherCode: Int,
-    val description: String
+    val description: String,
+    val precipitationProbability: Int = 0,
+    val windSpeedMax: Double = 0.0
 )
 
 data class WeatherData(
     val current: CurrentWeather,
     val daily: List<DailyForecast>,
-    val fetchedDate: String = ""
+    val fetchedDate: String = "",
+    val fetchedTime: String = ""
 )
 

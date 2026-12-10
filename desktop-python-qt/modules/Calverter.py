@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 
-##  Miladi-Hicri Tarih Donusumu Modulu
+##  Gregorian-Hijri-Jalali Date Conversion Module
 ##
 ##   Copyright (C) 2008-2010 Mehdi Bayazee (Bayazee@Gmail.com)
 ##

@@ -13,14 +13,14 @@ public class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         center.delegate = self
         center.requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
             if granted {
-                print("[PyVakitci] Bildirim izni onaylandi.")
+                print("[PyVakitci] Notification authorization granted.")
             } else if let error = error {
-                print("[PyVakitci] Bildirim izni hatasi: \(error)")
+                print("[PyVakitci] Notification authorization error: \(error)")
             }
         }
     }
 
-    // On plandayken (uygulama acikken) bildirimlerin ekranda gorunmesi
+    // Show notifications while the app is in the foreground
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
@@ -50,7 +50,7 @@ public class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         let now = Date()
         let todayStr = TimeUtil.getTodayString(date: now)
 
-        // Bugun ve sonraki gunleri filtrele (iOS 64 bildirim limitine takilmamak icin en fazla 6 gun: 6 gun x 10 bildirim = 60)
+        // Filter today and upcoming days (max 6 days to stay under iOS's 64 pending notification limit: 6 x 10 = 60)
         let upcomingDays = timesList.filter { $0.date >= todayStr }.prefix(6)
 
         var scheduledCount = 0
@@ -86,13 +86,13 @@ public class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
                 guard let prayerDate = calendar.date(from: prayerComponents) else { continue }
 
-                // 1. VAKIT ONCESI UYARI BILDIRIMI (Eger vakit henuz gecmediyse)
+                // 1. Pre-prayer warning notification (if still in the future)
                 if warningEnabled && warningMinutes > 0 {
                     let warnDate = prayerDate.addingTimeInterval(-Double(warningMinutes * 60))
                     if warnDate > now {
                         let warnComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: warnDate)
                         let warnContent = UNMutableNotificationContent()
-                        let localizedPrayer = LocalizationManager.shared.prayerFromTr(name)
+                        let localizedPrayer = LocalizationManager.shared.localizedPrayerName(from: name)
                         warnContent.title = LocalizationManager.shared.tr("n_warn_title")
                         warnContent.body = LocalizationManager.shared.f("n_warn_text", localizedPrayer, warningMinutes)
                         warnContent.sound = UNNotificationSound(named: UNNotificationSoundName("uyari.mp3"))
@@ -108,21 +108,21 @@ public class NotificationService: NSObject, UNUserNotificationCenterDelegate {
                     }
                 }
 
-                // 2. VAKIT ANI BILDIRIMI (Eger vakit henuz gecmediyse)
+                // 2. Prayer time notification (if still in the future)
                 if prayerDate > now {
                     let soundMode = LocalStorageService.shared.getPrayerSoundMode(prayerName: name)
                     let content = UNMutableNotificationContent()
-                    let localizedPrayer = LocalizationManager.shared.prayerFromTr(name)
+                    let localizedPrayer = LocalizationManager.shared.localizedPrayerName(from: name)
                     content.title = LocalizationManager.shared.f("n_prayer_title", localizedPrayer)
                     content.body = LocalizationManager.shared.f("n_prayer_text", locationText, timeStr)
 
                     switch soundMode {
-                    case .ezan:
+                    case .adhan:
                         let soundName = AudioPlayerService.getSoundFileForPrayer(prayerName: name) + ".mp3"
                         content.sound = UNNotificationSound(named: UNNotificationSoundName(soundName))
-                    case .bip:
+                    case .beep:
                         content.sound = UNNotificationSound(named: UNNotificationSoundName("uyari.mp3"))
-                    case .sessiz:
+                    case .silent:
                         content.sound = nil
                     }
 
@@ -138,7 +138,7 @@ public class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             }
         }
 
-        print("[PyVakitci] Toplam \(scheduledCount) adet bildirim basariyla zamanlandi.")
+        print("[PyVakitci] Scheduled \(scheduledCount) notifications successfully.")
     }
 
     public func rescheduleCurrentLocation() {

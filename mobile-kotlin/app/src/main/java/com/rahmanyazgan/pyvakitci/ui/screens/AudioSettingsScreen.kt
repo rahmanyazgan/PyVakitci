@@ -59,11 +59,11 @@ import com.rahmanyazgan.pyvakitci.ui.theme.AppColors
 import com.rahmanyazgan.pyvakitci.util.L10n
 import java.io.File
 
-/** Ses kartı alt açıklaması: "Sabah Ezanı" / "Fajr Adhan" / "Ezan Duası" ... */
-private fun localizedAdhanDesc(trName: String): String = when (trName) {
+/** Audio card subtitle (e.g. "Fajr Adhan", "Adhan Supplication", "Friday Sala"). */
+private fun localizedAdhanDesc(prayerKey: String): String = when (prayerKey) {
     "Dua" -> L10n.t("snd_ezan_duasi")
     "Sela" -> L10n.t("snd_sela")
-    else -> L10n.f("a_adhan_of", L10n.prayerFromTr(trName))
+    else -> L10n.f("a_adhan_of", L10n.prayerName(prayerKey))
 }
 
 @Composable
@@ -90,7 +90,7 @@ fun AudioSettingsScreen(
         val target = activePickerTarget
         if (uri != null && target != null) {
             try {
-                var displayName = "ozel_ses_${target}.mp3"
+                var displayName = "custom_sound_${target}.mp3"
                 context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                     val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (nameIndex != -1 && cursor.moveToFirst()) {
@@ -145,18 +145,10 @@ fun AudioSettingsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Prayers List
-        val prayers = listOf(
-            Triple("Sabah", "sabah_saba", "Sabah Ezanı"),
-            Triple("Öğle", "ogle_rast", "Öğle Ezanı"),
-            Triple("İkindi", "ikindi_hicaz", "İkindi Ezanı"),
-            Triple("Akşam", "aksam_segah", "Akşam Ezanı"),
-            Triple("Yatsı", "yatsi_ussak", "Yatsı Ezanı"),
-            Triple("Dua", "ezan_duasi", "Ezan Duası"),
-            Triple("Sela", "sela", "Cuma Selası")
-        )
+        // Prayer sound cards
+        val prayers = listOf("Sabah", "Öğle", "İkindi", "Akşam", "Yatsı", "Dua", "Sela")
 
-        prayers.forEach { (name, _, defaultDesc) ->
+        prayers.forEach { name ->
             val prayerKey = prefs.normalizePrayerKey(name)
             var enabled by remember { mutableStateOf(prefs.isPrayerSoundEnabled(prayerKey)) }
             val currentDisplayName = remember(soundRefreshTrigger, L10n.lang) {
@@ -190,7 +182,7 @@ fun AudioSettingsScreen(
                             }
                     ) {
                         Text(
-                            text = L10n.prayerFromTr(name),
+                            text = L10n.prayerName(name),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.text
@@ -203,7 +195,7 @@ fun AudioSettingsScreen(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Dosya Seçme Butonu
+                        // Audio file picker button
                         IconButton(
                             onClick = {
                                 activePickerTarget = prayerKey
@@ -219,7 +211,7 @@ fun AudioSettingsScreen(
                             )
                         }
 
-                        // Özel ses seçilmişse varsayılana dönme butonu
+                        // Reset to default sound when custom audio is set
                         if (isCustom) {
                             IconButton(
                                 onClick = {
@@ -237,7 +229,7 @@ fun AudioSettingsScreen(
                             }
                         }
 
-                        // Oynat / Durdur
+                        // Play / Stop preview
                         IconButton(
                             onClick = { playOrStopKey(prayerKey) },
                             modifier = Modifier.size(34.dp)
@@ -417,7 +409,7 @@ fun AudioSettingsScreen(
         }
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Pil Optimizasyonu (Kesintisiz Ezan İzni) Kartı
+        // Battery optimization exemption card for uninterrupted background alarms
         val powerManager = remember { context.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager }
         var isIgnoringBattery by remember {
             mutableStateOf(

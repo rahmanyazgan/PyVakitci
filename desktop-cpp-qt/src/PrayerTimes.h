@@ -1,5 +1,5 @@
-#ifndef VAKITLER_H
-#define VAKITLER_H
+#ifndef PRAYERTIMES_H
+#define PRAYERTIMES_H
 
 #include <QObject>
 #include <QString>
@@ -7,38 +7,40 @@
 #include <QDate>
 #include <QSqlDatabase>
 
-class Vakitler : public QObject {
+class PrayerTimes : public QObject {
     Q_OBJECT
 public:
-    explicit Vakitler(const QString& dbYolu, QObject* parent = nullptr);
-    ~Vakitler();
+    explicit PrayerTimes(const QString& dbPath, QObject* parent = nullptr);
+    ~PrayerTimes();
 
-    bool veritabaniHazirla();
-    bool gunlukVakitleriYukle(const QString& seciliYer, const QDate& tarih = QDate::currentDate(), bool yerZorunlu = true);
-    bool diyanetAylikVakitleriKaydet(const QString& seciliYer, const QString& link);
+    bool initDatabase();
+    static bool ensureReligiousDaysSeeded(QSqlDatabase& db);
+    bool loadDailyTimes(const QString& selectedLocation, const QDate& date = QDate::currentDate(), bool requireLocationMatch = true);
+    bool fetchAndSaveMonthlyTimes(const QString& selectedLocation, const QString& link);
 
-    QString imsak = "--:--";
-    QString gunes = "--:--";
-    QString ogle = "--:--";
-    QString ikindi = "--:--";
-    QString aksam = "--:--";
-    QString yatsi = "--:--";
-    QString kayitliSehir;
+    QString fajr = "--:--";
+    QString sunrise = "--:--";
+    QString dhuhr = "--:--";
+    QString asr = "--:--";
+    QString maghrib = "--:--";
+    QString isha = "--:--";
+    QString hijriDate;
+    QString savedCity;
 
-    bool veritabanindakiYerBilgisi = true;
-    bool tarihHatasi = false;
+    bool hasLocationInDb = true;
+    bool dateMismatch = false;
 
-    QString veritabaniYolu() const { return m_dbYolu; }
+    QString databasePath() const { return m_dbPath; }
     QMap<QString, QString> asMap() const;
 
 signals:
-    void vakitlerGuncellendi();
+    void prayerTimesUpdated();
 
 private:
-    QString m_dbYolu;
+    QString m_dbPath;
     QSqlDatabase m_db;
 
-    static QString miladiTarihiFormatla(const QString& tarihStr);
+    static QString formatGregorianDate(const QString& dateStr);
 };
 
-#endif // VAKITLER_H
+#endif // PRAYERTIMES_H

@@ -6,59 +6,114 @@ public struct AppThemeColors {
     public let primary: Color
     public let text: Color
     public let cardBorder: Color
+    public let subtleText: Color
+    public let activeCardBg: Color
+    public let activeCardBorder: Color
+    public let activeTimeColor: Color
+    public let countdownColor: Color
+    public let isDark: Bool
+    public let themeKey: String
 
-    public static let arcImsak = Color(red: 0x4A / 255.0, green: 0x90 / 255.0, blue: 0xE2 / 255.0)
-    public static let arcGunes = Color(red: 0xF5 / 255.0, green: 0xA6 / 255.0, blue: 0x23 / 255.0)
-    public static let arcOgle = Color(red: 0x50 / 255.0, green: 0xE3 / 255.0, blue: 0xC2 / 255.0)
-    public static let arcIkindi = Color(red: 0xF8 / 255.0, green: 0xE7 / 255.0, blue: 0x1C / 255.0)
-    public static let arcAksam = Color(red: 0xBD / 255.0, green: 0x10 / 255.0, blue: 0xE0 / 255.0)
-    public static let arcYatsi = Color(red: 0x90 / 255.0, green: 0x13 / 255.0, blue: 0xFE / 255.0)
-    public static let needleRed = Color(red: 0xE9 / 255.0, green: 0x4B / 255.0, blue: 0x3C / 255.0)
+    // Dial Arc Colors matching desktop PrayerVisuals.py
+    public static let arcImsak = Color(hex: 0xF97316)
+    public static let arcGunes = Color(hex: 0x0EA5E9)
+    public static let arcOgle = Color(hex: 0xEAB308)
+    public static let arcIkindi = Color(hex: 0xF59E0B)
+    public static let arcAksam = Color(hex: 0xA855F7)
+    public static let arcYatsi = Color(hex: 0x3B82F6)
+    public static let needleRed = Color(hex: 0xEF4444)
+
+    public static let activeTimeLight = Color(hex: 0xDC2626)
+    public static let activeTimeDark = Color(hex: 0xF87171)
+    public static let countdownLight = Color(hex: 0xEA580C)
+    public static let countdownDark = Color(hex: 0xFB923C)
 
     public static func forTheme(_ themeKey: String) -> AppThemeColors {
         switch themeKey.lowercased() {
         case "koyu":
             return AppThemeColors(
-                background: Color(red: 0x1E / 255.0, green: 0x1E / 255.0, blue: 0x2E / 255.0),
-                surface: Color(red: 0x2A / 255.0, green: 0x2A / 255.0, blue: 0x3C / 255.0),
-                primary: Color(red: 0x7A / 255.0, green: 0xA2 / 255.0, blue: 0xF7 / 255.0),
-                text: Color(red: 0xEC / 255.0, green: 0xEF / 255.0, blue: 0xF4 / 255.0),
-                cardBorder: Color(red: 0x3B / 255.0, green: 0x42 / 255.0, blue: 0x61 / 255.0)
+                background: Color(hex: 0x1E1E24),
+                surface: Color(hex: 0x262630),
+                primary: Color(hex: 0x3B82F6),
+                text: Color(hex: 0xF3F4F6),
+                cardBorder: Color(hex: 0x383846),
+                subtleText: Color(hex: 0x9CA3AF),
+                activeCardBg: Color(hex: 0x1E293B),
+                activeCardBorder: Color(hex: 0x3B82F6),
+                activeTimeColor: activeTimeDark,
+                countdownColor: countdownDark,
+                isDark: true,
+                themeKey: "koyu"
             )
         case "gece_mavisi":
             return AppThemeColors(
-                background: Color(red: 0x0D / 255.0, green: 0x1B / 255.0, blue: 0x2A / 255.0),
-                surface: Color(red: 0x1B / 255.0, green: 0x26 / 255.0, blue: 0x3B / 255.0),
-                primary: Color(red: 0x41 / 255.0, green: 0x5A / 255.0, blue: 0x77 / 255.0),
-                text: Color(red: 0xE0 / 255.0, green: 0xE1 / 255.0, blue: 0xDD / 255.0),
-                cardBorder: Color(red: 0x41 / 255.0, green: 0x5A / 255.0, blue: 0x77 / 255.0)
+                background: Color(hex: 0x0D1527),
+                surface: Color(hex: 0x131E36),
+                primary: Color(hex: 0x38BDF8),
+                text: Color(hex: 0xF0F4F8),
+                cardBorder: Color(hex: 0x23365C),
+                subtleText: Color(hex: 0x94A3B8),
+                activeCardBg: Color(hex: 0x192B4D),
+                activeCardBorder: Color(hex: 0x38BDF8),
+                activeTimeColor: activeTimeDark,
+                countdownColor: countdownDark,
+                isDark: true,
+                themeKey: "gece_mavisi"
             )
         case "zumrut":
             return AppThemeColors(
-                background: Color(red: 0x0F / 255.0, green: 0x20 / 255.0, blue: 0x27 / 255.0),
-                surface: Color(red: 0x20 / 255.0, green: 0x3A / 255.0, blue: 0x43 / 255.0),
-                primary: Color(red: 0x2C / 255.0, green: 0x53 / 255.0, blue: 0x64 / 255.0),
-                text: Color(red: 0xE0 / 255.0, green: 0xF2 / 255.0, blue: 0xF1 / 255.0),
-                cardBorder: Color(red: 0x2C / 255.0, green: 0x53 / 255.0, blue: 0x64 / 255.0)
+                background: Color(hex: 0x0B1D17),
+                surface: Color(hex: 0x102A21),
+                primary: Color(hex: 0x10B981),
+                text: Color(hex: 0xE6F4EA),
+                cardBorder: Color(hex: 0x1C5240),
+                subtleText: Color(hex: 0xA7D9C5),
+                activeCardBg: Color(hex: 0x164435),
+                activeCardBorder: Color(hex: 0x34D399),
+                activeTimeColor: activeTimeDark,
+                countdownColor: countdownDark,
+                isDark: true,
+                themeKey: "zumrut"
             )
         case "kehribar":
             return AppThemeColors(
-                background: Color(red: 0x2C / 255.0, green: 0x1E / 255.0, blue: 0x14 / 255.0),
-                surface: Color(red: 0x3D / 255.0, green: 0x2C / 255.0, blue: 0x1E / 255.0),
-                primary: Color(red: 0xD3 / 255.0, green: 0x54 / 255.0, blue: 0x00 / 255.0),
-                text: Color(red: 0xFD / 255.0, green: 0xEB / 255.0, blue: 0xD0 / 255.0),
-                cardBorder: Color(red: 0xE6 / 255.0, green: 0x7E / 255.0, blue: 0x22 / 255.0)
+                background: Color(hex: 0x211A16),
+                surface: Color(hex: 0x2A211B),
+                primary: Color(hex: 0xF59E0B),
+                text: Color(hex: 0xFEF3C7),
+                cardBorder: Color(hex: 0x4D3A2E),
+                subtleText: Color(hex: 0xD4A373),
+                activeCardBg: Color(hex: 0x3D2F24),
+                activeCardBorder: Color(hex: 0xF59E0B),
+                activeTimeColor: activeTimeDark,
+                countdownColor: countdownDark,
+                isDark: true,
+                themeKey: "kehribar"
             )
         default:
-            // "varsayilan" (Açık)
             return AppThemeColors(
-                background: Color(red: 0xF6 / 255.0, green: 0xF8 / 255.0, blue: 0xFA / 255.0),
+                background: Color(hex: 0xF8FAFC),
                 surface: Color.white,
-                primary: Color(red: 0x00 / 255.0, green: 0x7A / 255.0, blue: 0xCC / 255.0),
-                text: Color(red: 0x24 / 255.0, green: 0x29 / 255.0, blue: 0x2E / 255.0),
-                cardBorder: Color(red: 0xE1 / 255.0, green: 0xE4 / 255.0, blue: 0xE8 / 255.0)
+                primary: Color(hex: 0x2563EB),
+                text: Color(hex: 0x0F172A),
+                cardBorder: Color(hex: 0xDBE3EE),
+                subtleText: Color(hex: 0x64748B),
+                activeCardBg: Color(hex: 0xEFF6FF),
+                activeCardBorder: Color(hex: 0x2563EB),
+                activeTimeColor: activeTimeLight,
+                countdownColor: countdownLight,
+                isDark: false,
+                themeKey: "varsayilan"
             )
         }
     }
 }
 
+public extension Color {
+    init(hex: UInt32, alpha: Double = 1.0) {
+        let r = Double((hex >> 16) & 0xFF) / 255.0
+        let g = Double((hex >> 8) & 0xFF) / 255.0
+        let b = Double(hex & 0xFF) / 255.0
+        self.init(red: r, green: g, blue: b, opacity: alpha)
+    }
+}

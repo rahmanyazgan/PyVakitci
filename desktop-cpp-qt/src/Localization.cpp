@@ -47,7 +47,7 @@ void Localization::init() {
     if (!s_translations.isEmpty()) return;
 
     // ==========================================
-    // 1. TÜRKÇE (tr)
+    // 1. TURKISH (tr)
     // ==========================================
     QMap<QString, QString>& trMap = s_translations["tr"];
     trMap["imsak"] = "İmsak";
@@ -96,10 +96,19 @@ void Localization::init() {
     trMap["hata"] = "Hata";
     trMap["kaynak"] = "Kaynak: diyanet.gov.tr";
 
-    // Yeni Anahtarlar (tr)
+    // Extended Keys (tr)
     trMap["btn_varsayilan"] = "Varsayılan";
     trMap["btn_kaydet"] = "Kaydet";
-    trMap["vakitleri_aylik_goster"] = " Vakitleri aylık olarak göster";
+    trMap["vakitleri_aylik_goster"] = "Aylık Vakitler";
+    trMap["dini_gunler"] = "Dini Günler";
+    trMap["dini_gunler_listesi"] = "%1 DİNİ GÜNLER LİSTESİ";
+    trMap["hicri_tarihler"] = "HİCRİ TARİHLER";
+    trMap["miladi_tarihler"] = "MİLADİ TARİHLER";
+    trMap["gun"] = "GÜN";
+    trMap["ay"] = "AY";
+    trMap["yil"] = "YIL";
+    trMap["ay_yil"] = "AY-YIL";
+    trMap["haftanin_gunu"] = "HAF. GÜNÜ";
     trMap["vakitleri_goster"] = "Vakitleri Göster";
     trMap["vakitleri_guncelle"] = "Aylık vakitleri şimdi güncelle";
     trMap["erken_uyari_metin"] = "Vakit girmeden önce uyar (dk) :";
@@ -169,7 +178,7 @@ void Localization::init() {
     trMap["hava_ruzgar_birim"] = "km/s";
 
     // ==========================================
-    // 2. İNGİLİZCE (en)
+    // 2. ENGLISH (en)
     // ==========================================
     QMap<QString, QString>& enMap = s_translations["en"];
     enMap["imsak"] = "Fajr";
@@ -218,10 +227,19 @@ void Localization::init() {
     enMap["hata"] = "Error";
     enMap["kaynak"] = "Source: diyanet.gov.tr";
 
-    // Yeni Anahtarlar (en)
+    // Extended Keys (en)
     enMap["btn_varsayilan"] = "Defaults";
     enMap["btn_kaydet"] = "Save";
-    enMap["vakitleri_aylik_goster"] = "Show monthly prayer times";
+    enMap["vakitleri_aylik_goster"] = "Monthly Times";
+    enMap["dini_gunler"] = "Religious Days";
+    enMap["dini_gunler_listesi"] = "%1 RELIGIOUS DAYS LIST";
+    enMap["hicri_tarihler"] = "HIJRI DATES";
+    enMap["miladi_tarihler"] = "GREGORIAN DATES";
+    enMap["gun"] = "DAY";
+    enMap["ay"] = "MONTH";
+    enMap["yil"] = "YEAR";
+    enMap["ay_yil"] = "MONTH-YEAR";
+    enMap["haftanin_gunu"] = "WEEKDAY";
     enMap["vakitleri_goster"] = "Show Prayer Times";
     enMap["vakitleri_guncelle"] = "Update monthly times now";
     enMap["erken_uyari_metin"] = "Early alert (min) :";
@@ -291,7 +309,7 @@ void Localization::init() {
     enMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 3. ALMANCA (de)
+    // 3. GERMAN (de)
     // ==========================================
     QMap<QString, QString>& deMap = s_translations["de"];
     deMap["imsak"] = "Fadschr";
@@ -340,10 +358,19 @@ void Localization::init() {
     deMap["hata"] = "Fehler";
     deMap["kaynak"] = "Quelle: diyanet.gov.tr";
 
-    // Yeni Anahtarlar (de)
+    // Extended Keys (de)
     deMap["btn_varsayilan"] = "Standard";
     deMap["btn_kaydet"] = "Speichern";
-    deMap["vakitleri_aylik_goster"] = "Monatliche Zeiten anzeigen";
+    deMap["vakitleri_aylik_goster"] = "Monatszeiten";
+    deMap["dini_gunler"] = "Religiöse Tage";
+    deMap["dini_gunler_listesi"] = "%1 RELIGIÖSE TAGE";
+    deMap["hicri_tarihler"] = "HIDSCHRI-DATEN";
+    deMap["miladi_tarihler"] = "GREGORIANISCHE DATEN";
+    deMap["gun"] = "TAG";
+    deMap["ay"] = "MONAT";
+    deMap["yil"] = "JAHR";
+    deMap["ay_yil"] = "MONAT-JAHR";
+    deMap["haftanin_gunu"] = "WOCHENTAG";
     deMap["vakitleri_goster"] = "Gebetszeiten anzeigen";
     deMap["vakitleri_guncelle"] = "Monatszeiten jetzt aktualisieren";
     deMap["erken_uyari_metin"] = "Frühwarnung (Min) :";
@@ -413,7 +440,7 @@ void Localization::init() {
     deMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 4. ÇİNCE (zh)
+    // 4. CHINESE (zh)
     // ==========================================
     QMap<QString, QString>& zhMap = s_translations["zh"];
     zhMap["imsak"] = "晨礼";
@@ -462,10 +489,19 @@ void Localization::init() {
     zhMap["hata"] = "错误";
     zhMap["kaynak"] = "数据来源: diyanet.gov.tr";
 
-    // Yeni Anahtarlar (zh)
+    // Extended Keys (zh)
     zhMap["btn_varsayilan"] = "默认值";
     zhMap["btn_kaydet"] = "保存";
-    zhMap["vakitleri_aylik_goster"] = "显示月度礼拜时间";
+    zhMap["vakitleri_aylik_goster"] = "月度时间";
+    zhMap["dini_gunler"] = "宗教节日";
+    zhMap["dini_gunler_listesi"] = "%1 宗教节日表";
+    zhMap["hicri_tarihler"] = "伊斯兰历";
+    zhMap["miladi_tarihler"] = "公历日期";
+    zhMap["gun"] = "日";
+    zhMap["ay"] = "月";
+    zhMap["yil"] = "年";
+    zhMap["ay_yil"] = "月-年";
+    zhMap["haftanin_gunu"] = "星期";
     zhMap["vakitleri_goster"] = "显示礼拜时间";
     zhMap["vakitleri_guncelle"] = "立即更新月度时间";
     zhMap["erken_uyari_metin"] = "提前提醒 (分) :";
@@ -535,7 +571,7 @@ void Localization::init() {
     zhMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 5. JAPONCA (ja)
+    // 5. JAPANESE (ja)
     // ==========================================
     QMap<QString, QString>& jaMap = s_translations["ja"];
     jaMap["imsak"] = "ファジュル";
@@ -584,10 +620,19 @@ void Localization::init() {
     jaMap["hata"] = "エラー";
     jaMap["kaynak"] = "出典: diyanet.gov.tr";
 
-    // Yeni Anahtarlar (ja)
+    // Extended Keys (ja)
     jaMap["btn_varsayilan"] = "デフォルト";
     jaMap["btn_kaydet"] = "保存";
-    jaMap["vakitleri_aylik_goster"] = "月間礼拝時間を表示";
+    jaMap["vakitleri_aylik_goster"] = "月間時間";
+    jaMap["dini_gunler"] = "宗教の日";
+    jaMap["dini_gunler_listesi"] = "%1 宗教の日一覧";
+    jaMap["hicri_tarihler"] = "ヒジュラ暦";
+    jaMap["miladi_tarihler"] = "西暦";
+    jaMap["gun"] = "日";
+    jaMap["ay"] = "月";
+    jaMap["yil"] = "年";
+    jaMap["ay_yil"] = "月-年";
+    jaMap["haftanin_gunu"] = "曜日";
     jaMap["vakitleri_goster"] = "礼拝時間を表示";
     jaMap["vakitleri_guncelle"] = "月間時間を今すぐ更新";
     jaMap["erken_uyari_metin"] = "事前通知 (分) :";
@@ -657,7 +702,7 @@ void Localization::init() {
     jaMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 6. RUSÇA (ru)
+    // 6. RUSSIAN (ru)
     // ==========================================
     QMap<QString, QString>& ruMap = s_translations["ru"];
     ruMap["imsak"] = "Фаджр";
@@ -706,10 +751,19 @@ void Localization::init() {
     ruMap["hata"] = "Ошибка";
     ruMap["kaynak"] = "Источник: diyanet.gov.tr";
 
-    // Yeni Anahtarlar (ru)
+    // Extended Keys (ru)
     ruMap["btn_varsayilan"] = "По умолчанию";
     ruMap["btn_kaydet"] = "Сохранить";
-    ruMap["vakitleri_aylik_goster"] = "Показать время на месяц";
+    ruMap["vakitleri_aylik_goster"] = "На месяц";
+    ruMap["dini_gunler"] = "Религ. дни";
+    ruMap["dini_gunler_listesi"] = "РЕЛИГИОЗНЫЕ ДНИ %1";
+    ruMap["hicri_tarihler"] = "ДАТЫ ХИДЖРЫ";
+    ruMap["miladi_tarihler"] = "ГРИГОРИАНСКИЕ ДАТЫ";
+    ruMap["gun"] = "ДЕНЬ";
+    ruMap["ay"] = "МЕСЯЦ";
+    ruMap["yil"] = "ГОД";
+    ruMap["ay_yil"] = "МЕСЯЦ-ГОД";
+    ruMap["haftanin_gunu"] = "ДЕНЬ НЕД.";
     ruMap["vakitleri_goster"] = "Показать время намаза";
     ruMap["vakitleri_guncelle"] = "Обновить время на месяц";
     ruMap["erken_uyari_metin"] = "Раннее увед. (мин) :";
@@ -779,7 +833,7 @@ void Localization::init() {
     ruMap["hava_ruzgar_birim"] = "км/ч";
 
     // ==========================================
-    // 7. HİNTÇE (hi)
+    // 7. HINDI (hi)
     // ==========================================
     QMap<QString, QString>& hiMap = s_translations["hi"];
     hiMap["imsak"] = "फ़ज्र";
@@ -829,7 +883,16 @@ void Localization::init() {
     hiMap["kaynak"] = "स्रोत: diyanet.gov.tr";
     hiMap["btn_varsayilan"] = "डिफ़ॉल्ट";
     hiMap["btn_kaydet"] = "सहेजें";
-    hiMap["vakitleri_aylik_goster"] = "मासिक समय दिखाएं";
+    hiMap["vakitleri_aylik_goster"] = "मासिक समय";
+    hiMap["dini_gunler"] = "धार्मिक दिन";
+    hiMap["dini_gunler_listesi"] = "%1 धार्मिक दिन सूची";
+    hiMap["hicri_tarihler"] = "हिजरी तिथियां";
+    hiMap["miladi_tarihler"] = "ग्रेगोरियन तिथियां";
+    hiMap["gun"] = "दिन";
+    hiMap["ay"] = "माह";
+    hiMap["yil"] = "वर्ष";
+    hiMap["ay_yil"] = "माह-वर्ष";
+    hiMap["haftanin_gunu"] = "सप्ताह का दिन";
     hiMap["vakitleri_goster"] = "प्रार्थना के समय दिखाएं";
     hiMap["vakitleri_guncelle"] = "मासिक समय अभी अपडेट करें";
     hiMap["erken_uyari_metin"] = "समय से पहले चेतावनी दें (मिनट) :";
@@ -899,7 +962,7 @@ void Localization::init() {
     hiMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 8. İTALYANCA (it)
+    // 8. ITALIAN (it)
     // ==========================================
     QMap<QString, QString>& itMap = s_translations["it"];
     itMap["imsak"] = "Fajr";
@@ -949,7 +1012,16 @@ void Localization::init() {
     itMap["kaynak"] = "Fonte: diyanet.gov.tr";
     itMap["btn_varsayilan"] = "Predefinito";
     itMap["btn_kaydet"] = "Salva";
-    itMap["vakitleri_aylik_goster"] = "Mostra orari mensili";
+    itMap["vakitleri_aylik_goster"] = "Orari mensili";
+    itMap["dini_gunler"] = "Giorni religiosi";
+    itMap["dini_gunler_listesi"] = "GIORNI RELIGIOSI %1";
+    itMap["hicri_tarihler"] = "DATE HIJRI";
+    itMap["miladi_tarihler"] = "DATE GREGORIANE";
+    itMap["gun"] = "GIORNO";
+    itMap["ay"] = "MESE";
+    itMap["yil"] = "ANNO";
+    itMap["ay_yil"] = "MESE-ANNO";
+    itMap["haftanin_gunu"] = "GIORNO SETT.";
     itMap["vakitleri_goster"] = "Mostra Orari di Preghiera";
     itMap["vakitleri_guncelle"] = "Aggiorna orari mensili ora";
     itMap["erken_uyari_metin"] = "Avvisa prima dell'ora (min):";
@@ -1019,7 +1091,7 @@ void Localization::init() {
     itMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 9. İSPANYOLCA (es)
+    // 9. SPANISH (es)
     // ==========================================
     QMap<QString, QString>& esMap = s_translations["es"];
     esMap["imsak"] = "Fajr";
@@ -1069,7 +1141,16 @@ void Localization::init() {
     esMap["kaynak"] = "Fuente: diyanet.gov.tr";
     esMap["btn_varsayilan"] = "Predeterminado";
     esMap["btn_kaydet"] = "Guardar";
-    esMap["vakitleri_aylik_goster"] = "Ver horarios mensuales";
+    esMap["vakitleri_aylik_goster"] = "Horas del mes";
+    esMap["dini_gunler"] = "Días religiosos";
+    esMap["dini_gunler_listesi"] = "DÍAS RELIGIOSOS %1";
+    esMap["hicri_tarihler"] = "FECHAS HIJRI";
+    esMap["miladi_tarihler"] = "FECHAS GREGORIANAS";
+    esMap["gun"] = "DÍA";
+    esMap["ay"] = "MES";
+    esMap["yil"] = "AÑO";
+    esMap["ay_yil"] = "MES-AÑO";
+    esMap["haftanin_gunu"] = "DÍA SEM.";
     esMap["vakitleri_goster"] = "Mostrar Horarios de Oración";
     esMap["vakitleri_guncelle"] = "Actualizar horarios mensuales ahora";
     esMap["erken_uyari_metin"] = "Avisar antes del tiempo (min):";
@@ -1139,7 +1220,7 @@ void Localization::init() {
     esMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 10. FRANSIZCA (fr)
+    // 10. FRENCH (fr)
     // ==========================================
     QMap<QString, QString>& frMap = s_translations["fr"];
     frMap["imsak"] = "Fajr";
@@ -1189,7 +1270,16 @@ void Localization::init() {
     frMap["kaynak"] = "Source : diyanet.gov.tr";
     frMap["btn_varsayilan"] = "Par défaut";
     frMap["btn_kaydet"] = "Enregistrer";
-    frMap["vakitleri_aylik_goster"] = "Afficher les horaires mensuels";
+    frMap["vakitleri_aylik_goster"] = "Horaires mois";
+    frMap["dini_gunler"] = "Jours religieux";
+    frMap["dini_gunler_listesi"] = "JOURS RELIGIEUX %1";
+    frMap["hicri_tarihler"] = "DATES HÉGIRIENNES";
+    frMap["miladi_tarihler"] = "DATES GRÉGORIENNES";
+    frMap["gun"] = "JOUR";
+    frMap["ay"] = "MOIS";
+    frMap["yil"] = "ANNÉE";
+    frMap["ay_yil"] = "MOIS-ANNÉE";
+    frMap["haftanin_gunu"] = "JOUR SEM.";
     frMap["vakitleri_goster"] = "Afficher les Heures de Prière";
     frMap["vakitleri_guncelle"] = "Mettre à jour les horaires mensuels maintenant";
     frMap["erken_uyari_metin"] = "Avertir avant l'heure (min) :";
@@ -1259,7 +1349,7 @@ void Localization::init() {
     frMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 11. BENGALCE (bn)
+    // 11. BENGALI (bn)
     // ==========================================
     QMap<QString, QString>& bnMap = s_translations["bn"];
     bnMap["imsak"] = "ফজর";
@@ -1309,7 +1399,16 @@ void Localization::init() {
     bnMap["kaynak"] = "উৎস: diyanet.gov.tr";
     bnMap["btn_varsayilan"] = "ডিফল্ট";
     bnMap["btn_kaydet"] = "সংরক্ষণ";
-    bnMap["vakitleri_aylik_goster"] = "মাসিক সময় দেখান";
+    bnMap["vakitleri_aylik_goster"] = "মাসিক সময়";
+    bnMap["dini_gunler"] = "ধর্মীয় দিন";
+    bnMap["dini_gunler_listesi"] = "%1 ধর্মীয় দিনের তালিকা";
+    bnMap["hicri_tarihler"] = "হিজরি তারিখ";
+    bnMap["miladi_tarihler"] = "খ্রিস্টীয় তারিখ";
+    bnMap["gun"] = "দিন";
+    bnMap["ay"] = "মাস";
+    bnMap["yil"] = "বছর";
+    bnMap["ay_yil"] = "মাস-বছর";
+    bnMap["haftanin_gunu"] = "বার";
     bnMap["vakitleri_goster"] = "নামাজের সময় দেখান";
     bnMap["vakitleri_guncelle"] = "এখনই মাসিক সময় আপডেট করুন";
     bnMap["erken_uyari_metin"] = "ওয়াক্তের আগে সতর্ক করুন (মিনিট) :";
@@ -1379,7 +1478,7 @@ void Localization::init() {
     bnMap["hava_ruzgar_birim"] = "কিমি/ঘণ্টা";
 
     // ==========================================
-    // 12. PORTEKİZCE (pt)
+    // 12. PORTUGUESE (pt)
     // ==========================================
     QMap<QString, QString>& ptMap = s_translations["pt"];
     ptMap["imsak"] = "Fajr";
@@ -1429,7 +1528,16 @@ void Localization::init() {
     ptMap["kaynak"] = "Fonte: diyanet.gov.tr";
     ptMap["btn_varsayilan"] = "Padrão";
     ptMap["btn_kaydet"] = "Salvar";
-    ptMap["vakitleri_aylik_goster"] = "Ver horários mensais";
+    ptMap["vakitleri_aylik_goster"] = "Horas mensais";
+    ptMap["dini_gunler"] = "Dias religiosos";
+    ptMap["dini_gunler_listesi"] = "DIAS RELIGIOSOS %1";
+    ptMap["hicri_tarihler"] = "DATAS HIJRI";
+    ptMap["miladi_tarihler"] = "DATAS GREGORIANAS";
+    ptMap["gun"] = "DIA";
+    ptMap["ay"] = "MÊS";
+    ptMap["yil"] = "ANO";
+    ptMap["ay_yil"] = "MÊS-ANO";
+    ptMap["haftanin_gunu"] = "DIA SEM.";
     ptMap["vakitleri_goster"] = "Mostrar Horários de Oração";
     ptMap["vakitleri_guncelle"] = "Atualizar horários mensais agora";
     ptMap["erken_uyari_metin"] = "Avisar antes do horário (min):";
@@ -1499,7 +1607,7 @@ void Localization::init() {
     ptMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 13. NORVEÇÇE - BOKMÅL (nb)
+    // 13. NORWEGIAN BOKMAL (nb)
     // ==========================================
     QMap<QString, QString>& nbMap = s_translations["nb"];
     nbMap["imsak"] = "Fajr";
@@ -1549,7 +1657,16 @@ void Localization::init() {
     nbMap["kaynak"] = "Kilde: diyanet.gov.tr";
     nbMap["btn_varsayilan"] = "Standard";
     nbMap["btn_kaydet"] = "Lagre";
-    nbMap["vakitleri_aylik_goster"] = "Vis månedlige bønnetider";
+    nbMap["vakitleri_aylik_goster"] = "Månedstider";
+    nbMap["dini_gunler"] = "Religiøse dager";
+    nbMap["dini_gunler_listesi"] = "%1 RELIGIØSE DAGER";
+    nbMap["hicri_tarihler"] = "HIJRI-DATOER";
+    nbMap["miladi_tarihler"] = "GREGORIANSKE DATOER";
+    nbMap["gun"] = "DAG";
+    nbMap["ay"] = "MÅNED";
+    nbMap["yil"] = "ÅR";
+    nbMap["ay_yil"] = "MÅNED-ÅR";
+    nbMap["haftanin_gunu"] = "UKEDAG";
     nbMap["vakitleri_goster"] = "Vis bønnetider";
     nbMap["vakitleri_guncelle"] = "Oppdater månedlige tider nå";
     nbMap["erken_uyari_metin"] = "Forhåndsvarsel (min) :";
@@ -1619,7 +1736,7 @@ void Localization::init() {
     nbMap["hava_ruzgar_birim"] = "km/t";
 
     // ==========================================
-    // 14. İSVEÇÇE (sv)
+    // 14. SWEDISH (sv)
     // ==========================================
     QMap<QString, QString>& svMap = s_translations["sv"];
     svMap["imsak"] = "Fajr";
@@ -1669,7 +1786,16 @@ void Localization::init() {
     svMap["kaynak"] = "Källa: diyanet.gov.tr";
     svMap["btn_varsayilan"] = "Standard";
     svMap["btn_kaydet"] = "Spara";
-    svMap["vakitleri_aylik_goster"] = "Visa månatliga bönetider";
+    svMap["vakitleri_aylik_goster"] = "Månadstider";
+    svMap["dini_gunler"] = "Religiösa dagar";
+    svMap["dini_gunler_listesi"] = "%1 RELIGIÖSA DAGAR";
+    svMap["hicri_tarihler"] = "HIJRI-DATUM";
+    svMap["miladi_tarihler"] = "GREGORIANSKA DATUM";
+    svMap["gun"] = "DAG";
+    svMap["ay"] = "MÅNAD";
+    svMap["yil"] = "ÅR";
+    svMap["ay_yil"] = "MÅNAD-ÅR";
+    svMap["haftanin_gunu"] = "VECKODAG";
     svMap["vakitleri_goster"] = "Visa bönetider";
     svMap["vakitleri_guncelle"] = "Uppdatera månatliga tider nu";
     svMap["erken_uyari_metin"] = "Förvarning (min) :";
@@ -1739,7 +1865,7 @@ void Localization::init() {
     svMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
-    // 15. FELEMENKÇE (nl)
+    // 15. DUTCH (nl)
     // ==========================================
     QMap<QString, QString>& nlMap = s_translations["nl"];
     nlMap["imsak"] = "Fajr";
@@ -1789,7 +1915,16 @@ void Localization::init() {
     nlMap["kaynak"] = "Bron: diyanet.gov.tr";
     nlMap["btn_varsayilan"] = "Standaard";
     nlMap["btn_kaydet"] = "Opslaan";
-    nlMap["vakitleri_aylik_goster"] = "Maandelijkse gebedstijden tonen";
+    nlMap["vakitleri_aylik_goster"] = "Maandtijden";
+    nlMap["dini_gunler"] = "Religieuze dagen";
+    nlMap["dini_gunler_listesi"] = "%1 RELIGIEUZE DAGEN";
+    nlMap["hicri_tarihler"] = "HIDJRI-DATA";
+    nlMap["miladi_tarihler"] = "GREGORIAANSE DATA";
+    nlMap["gun"] = "DAG";
+    nlMap["ay"] = "MAAND";
+    nlMap["yil"] = "JAAR";
+    nlMap["ay_yil"] = "MAAND-JAAR";
+    nlMap["haftanin_gunu"] = "WEEKDAG";
     nlMap["vakitleri_goster"] = "Gebedstijden tonen";
     nlMap["vakitleri_guncelle"] = "Maandelijkse tijden nu bijwerken";
     nlMap["erken_uyari_metin"] = "Vroege melding (min) :";
@@ -1859,7 +1994,7 @@ void Localization::init() {
     nlMap["hava_ruzgar_birim"] = "km/u";
 
     // ==========================================
-    // 16. AZERBAYCANCA (az)
+    // 16. AZERBAIJANI (az)
     // ==========================================
     QMap<QString, QString>& azMap = s_translations["az"];
     azMap["imsak"] = "Sübh";
@@ -1909,7 +2044,16 @@ void Localization::init() {
     azMap["kaynak"] = "Mənbə: diyanet.gov.tr";
     azMap["btn_varsayilan"] = "Standart";
     azMap["btn_kaydet"] = "Saxla";
-    azMap["vakitleri_aylik_goster"] = "Aylıq namaz vaxtlarını göstər";
+    azMap["vakitleri_aylik_goster"] = "Aylıq Vaxtlar";
+    azMap["dini_gunler"] = "Dini Günlər";
+    azMap["dini_gunler_listesi"] = "%1 DİNİ GÜNLƏR SİYAHISI";
+    azMap["hicri_tarihler"] = "HİCRİ TARİXLƏR";
+    azMap["miladi_tarihler"] = "MİLADİ TARİXLƏR";
+    azMap["gun"] = "GÜN";
+    azMap["ay"] = "AY";
+    azMap["yil"] = "İL";
+    azMap["ay_yil"] = "AY-İL";
+    azMap["haftanin_gunu"] = "HƏF. GÜNÜ";
     azMap["vakitleri_goster"] = "Namaz vaxtlarını göstər";
     azMap["vakitleri_guncelle"] = "Aylıq vaxtları indi yenilə";
     azMap["erken_uyari_metin"] = "Vaxtdan əvvəl xəbərdar et (dəq) :";
@@ -1979,7 +2123,7 @@ void Localization::init() {
     azMap["hava_ruzgar_birim"] = "km/s";
 
     // ==========================================
-    // 17. ENDONEZCE (id)
+    // 17. INDONESIAN (id)
     // ==========================================
     QMap<QString, QString>& idMap = s_translations["id"];
     idMap["imsak"] = "Subuh";
@@ -2029,7 +2173,16 @@ void Localization::init() {
     idMap["kaynak"] = "Sumber: diyanet.gov.tr";
     idMap["btn_varsayilan"] = "Bawaan";
     idMap["btn_kaydet"] = "Simpan";
-    idMap["vakitleri_aylik_goster"] = "Tampilkan jadwal bulanan";
+    idMap["vakitleri_aylik_goster"] = "Jadwal Bulanan";
+    idMap["dini_gunler"] = "Hari Besar";
+    idMap["dini_gunler_listesi"] = "DAFTAR HARI BESAR ISLAM %1";
+    idMap["hicri_tarihler"] = "TANGGAL HIJRIAH";
+    idMap["miladi_tarihler"] = "TANGGAL MASEHI";
+    idMap["gun"] = "HARI";
+    idMap["ay"] = "BULAN";
+    idMap["yil"] = "TAHUN";
+    idMap["ay_yil"] = "BULAN-TAHUN";
+    idMap["haftanin_gunu"] = "HARI PEKAN";
     idMap["vakitleri_goster"] = "Tampilkan Jadwal Shalat";
     idMap["vakitleri_guncelle"] = "Perbarui jadwal bulanan sekarang";
     idMap["erken_uyari_metin"] = "Pengingat awal (menit) :";
@@ -2099,7 +2252,7 @@ void Localization::init() {
     idMap["hava_ruzgar_birim"] = "km/j";
 
     // ==========================================
-    // 18. KORECE (ko)
+    // 18. KOREAN (ko)
     // ==========================================
     QMap<QString, QString>& koMap = s_translations["ko"];
     koMap["imsak"] = "파즈르";
@@ -2149,7 +2302,16 @@ void Localization::init() {
     koMap["kaynak"] = "출처: diyanet.gov.tr";
     koMap["btn_varsayilan"] = "기본값";
     koMap["btn_kaydet"] = "저장";
-    koMap["vakitleri_aylik_goster"] = "월간 예배 시간 보기";
+    koMap["vakitleri_aylik_goster"] = "월간 시간";
+    koMap["dini_gunler"] = "종교 기념일";
+    koMap["dini_gunler_listesi"] = "%1 종교 기념일 목록";
+    koMap["hicri_tarihler"] = "히즈라력";
+    koMap["miladi_tarihler"] = "양력";
+    koMap["gun"] = "일";
+    koMap["ay"] = "월";
+    koMap["yil"] = "년";
+    koMap["ay_yil"] = "월-년";
+    koMap["haftanin_gunu"] = "요일";
     koMap["vakitleri_goster"] = "예배 시간 보기";
     koMap["vakitleri_guncelle"] = "월간 시간 지금 업데이트";
     koMap["erken_uyari_metin"] = "사전 알림 (분) :";
@@ -2248,7 +2410,7 @@ QString Localization::tr(const QString& key) {
 }
 
 QString Localization::getLicensePath(const QString& baseDir) {
-    // SADECE Turkce icin GPLv3_TR.html, Turkce disindaki TUM dillerde GPLv3_EN.html
+    // Use GPLv3_TR.html only for Turkish; use GPLv3_EN.html for all other languages
     if (s_currentLanguage == "tr") {
         return baseDir + "/GPLv3_TR.html";
     }

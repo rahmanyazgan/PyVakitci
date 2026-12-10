@@ -3,46 +3,45 @@ import SwiftUI
 public struct PrayerGrid: View {
     public let times: [(name: String, time: String)]
     public let activePrayer: PrayerKind
-    public let surfaceColor: Color
-    public let textColor: Color
-    public let borderColor: Color
+    public let colors: AppThemeColors
+    public let expandCards: Bool
 
-    public init(times: [(name: String, time: String)], activePrayer: PrayerKind, surfaceColor: Color, textColor: Color, borderColor: Color) {
+    public init(times: [(name: String, time: String)], activePrayer: PrayerKind, colors: AppThemeColors, expandCards: Bool = false) {
         self.times = times
         self.activePrayer = activePrayer
-        self.surfaceColor = surfaceColor
-        self.textColor = textColor
-        self.borderColor = borderColor
+        self.colors = colors
+        self.expandCards = expandCards
     }
 
     public var body: some View {
         VStack(spacing: 8) {
-            // Row 1: İmsak, Güneş, Öğle
+            // Row 1: Fajr, Sunrise, Dhuhr
             HStack(spacing: 8) {
                 ForEach(times.prefix(3), id: \.name) { item in
                     PrayerCard(
                         title: item.name,
                         time: item.time,
                         isActive: item.name == activePrayer.rawValue,
-                        surfaceColor: surfaceColor,
-                        textColor: textColor,
-                        borderColor: borderColor
+                        colors: colors,
+                        expand: expandCards
                     )
                 }
             }
-            // Row 2: İkindi, Akşam, Yatsı
+            .frame(maxWidth: .infinity, maxHeight: expandCards ? .infinity : nil)
+
+            // Row 2: Asr, Maghrib, Isha
             HStack(spacing: 8) {
                 ForEach(times.suffix(3), id: \.name) { item in
                     PrayerCard(
                         title: item.name,
                         time: item.time,
                         isActive: item.name == activePrayer.rawValue,
-                        surfaceColor: surfaceColor,
-                        textColor: textColor,
-                        borderColor: borderColor
+                        colors: colors,
+                        expand: expandCards
                     )
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: expandCards ? .infinity : nil)
         }
     }
 }
@@ -51,40 +50,38 @@ public struct PrayerCard: View {
     public let title: String
     public let time: String
     public let isActive: Bool
-    public let surfaceColor: Color
-    public let textColor: Color
-    public let borderColor: Color
+    public let colors: AppThemeColors
+    public let expand: Bool
 
-    private let activeBlue = Color(red: 0x19 / 255.0, green: 0x76 / 255.0, blue: 0xD2 / 255.0)
+    public init(title: String, time: String, isActive: Bool, colors: AppThemeColors, expand: Bool = false) {
+        self.title = title
+        self.time = time
+        self.isActive = isActive
+        self.colors = colors
+        self.expand = expand
+    }
 
     public var body: some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 4) {
-                Text(LocalizationManager.shared.prayerFromTr(title))
-                    .font(.system(size: 12, weight: isActive ? .bold : .medium))
-                    .foregroundColor(isActive ? activeBlue : textColor.opacity(0.7))
-
-                if isActive {
-                    Circle()
-                        .fill(activeBlue)
-                        .frame(width: 6, height: 6)
-                }
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(LocalizationManager.shared.localizedPrayerName(from: title))
+                .font(.system(size: 12, weight: isActive ? .bold : .medium))
+                .foregroundColor(isActive ? colors.activeCardBorder : colors.subtleText)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(time)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundColor(isActive ? Color.red : textColor)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundColor(isActive ? colors.activeTimeColor : colors.text)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 10)
         .padding(.vertical, 10)
-        .padding(.horizontal, 4)
-        .background(surfaceColor)
-        .cornerRadius(12)
+        .frame(maxWidth: .infinity, maxHeight: expand ? .infinity : nil)
+        .background(isActive ? colors.activeCardBg : colors.surface)
+        .cornerRadius(10)
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(isActive ? activeBlue : borderColor, lineWidth: isActive ? 2 : 1)
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(isActive ? colors.activeCardBorder : colors.cardBorder, lineWidth: isActive ? 1.8 : 1.0)
         )
-        .shadow(color: Color.black.opacity(isActive ? 0.08 : 0.03), radius: isActive ? 4 : 1, y: 1)
     }
 }
-

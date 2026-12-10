@@ -18,5 +18,6 @@
         <file alias="resimler/linkler.png">images/linkler.png</file>
         <file alias="resimler/ses_dosyalari.png">images/audio.png</file>
         <file alias="resimler/world.png">images/world.png</file>
+        <file alias="data/religious_days.json">religious_days.json</file>
     </qresource>
 </RCC>

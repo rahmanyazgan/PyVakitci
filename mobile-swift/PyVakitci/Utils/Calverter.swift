@@ -73,12 +73,14 @@ public struct Calverter {
         return floor(365.25 * (y + 4716.0)) + floor(30.6001 * (m + 1.0)) + d + b - 1524.5
     }
 
+    private static let islamicEpoch: Double = 1948439.5
+
     private static func jdToIslamic(jd: Double) -> (year: Int, month: Int, day: Int) {
         let jdFloor = floor(jd) + 0.5
-        let year = Int(floor((30.0 * (jdFloor - 1948440.0) + 10646.0) / 10631.0))
+        let year = Int(floor((30.0 * (jdFloor - islamicEpoch) + 10646.0) / 10631.0))
         let monthVal = ceil((jdFloor - (29.0 + islamicToJd(year: year, month: 1, day: 1))) / 29.5) + 1.0
         let month = Int(min(12.0, monthVal))
-        let day = Int(jdFloor - islamicToJd(year: year, month: month, day: 1) + 1.0)
+        let day = Int(jdFloor - islamicToJd(year: year, month: month, day: 1)) + 1
         return (year, month, day)
     }
 
@@ -87,7 +89,7 @@ public struct Calverter {
             ceil(29.5 * Double(month - 1)) +
             Double(year - 1) * 354.0 +
             floor((3.0 + (11.0 * Double(year))) / 30.0) +
-            1948440.0 - 1.0
+            islamicEpoch - 1.0
     }
 }
 

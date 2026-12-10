@@ -34,7 +34,7 @@ class BootReceiver : BroadcastReceiver() {
                 val now = System.currentTimeMillis()
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
-                // 7 gün boyunca tüm vakit ve uyarıları planla
+                // Schedule prayer and warning alarms for the next 7 days
                 val daysToSchedule = (0..6).map { dayOffset ->
                     val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, dayOffset) }
                     Triple(
@@ -75,7 +75,7 @@ class BootReceiver : BroadcastReceiver() {
                             val warnReqCode = (dayOfYear * 100) + idx
                             val alarmReqCode = (dayOfYear * 100) + 50 + idx
 
-                            // 1) Erken Uyarı Alarmı (15 dakika önce)
+                            // 1) Pre-prayer warning alarm
                             if (prefs.isWarningSoundEnabled && prefs.warningMinutes > 0) {
                                 val warningTimeMillis = prayerTimeMillis - (prefs.warningMinutes * 60 * 1000L)
                                 if (warningTimeMillis > now) {
@@ -93,7 +93,7 @@ class BootReceiver : BroadcastReceiver() {
                                 }
                             }
 
-                            // 2) Vakit Giriş Alarmı (Ezan / Tam vakit)
+                            // 2) Exact prayer time alarm
                             if (prayerTimeMillis > now) {
                                 val alarmIntent = Intent(context, AlarmReceiver::class.java).apply {
                                     action = "com.rahmanyazgan.pyvakitci.ACTION_ALARM_${year}_${dayOfYear}_$idx"

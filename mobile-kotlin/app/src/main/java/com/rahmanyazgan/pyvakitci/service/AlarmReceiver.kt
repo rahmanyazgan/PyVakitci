@@ -56,17 +56,26 @@ class AlarmReceiver : BroadcastReceiver() {
         val prefs = PreferencesManager(context)
         val notifHelper = PrayerNotificationHelper(context)
 
-        // Widgetları anında güncelle
+        // Refresh home-screen widgets immediately
         PrayerWidgetProvider.updateAllWidgets(context)
 
-        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        val wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PyVakitci::AlarmReceiverWakeLock").apply {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PyVakitci::AlarmReceiverWakeLock").apply {
             setReferenceCounted(false)
         }
 
-        // Titreşim aktifse donanım seviyesinde titreşim ver
+        // Trigger hardware vibration when enabled
         if (prefs.isVibrationEnabled) {
             triggerVibration(context, isWarning)
+        }
+
+        fun releaseAsync(pendingResult: PendingResult) {
+            try {
+                if (wakeLock.isHeld) wakeLock.release()
+            } catch (_: Exception) {}
+            try {
+                pendingResult.finish()
+            } catch (_: Exception) {}
         }
 
         if (isWarning) {
@@ -76,20 +85,13 @@ class AlarmReceiver : BroadcastReceiver() {
 
                 val pendingResult = goAsync()
                 try {
-                    wakeLock.acquire(2 * 60 * 1000L) // 2 dakika
+                    wakeLock.acquire(2 * 60 * 1000L) // 2 minutes
                 } catch (_: Exception) {}
 
                 val audioPlayer = AudioPlayerManager(context)
                 val warningSound = prefs.getPrayerSound("uyari")
 
-                audioPlayer.onCompletionListener = {
-                    try {
-                        if (wakeLock.isHeld) wakeLock.release()
-                    } catch (_: Exception) {}
-                    try {
-                        pendingResult.finish()
-                    } catch (_: Exception) {}
-                }
+                audioPlayer.onCompletionListener = { releaseAsync(pendingResult) }
                 audioPlayer.playAudio(warningSound, prefs.volume, tag = "uyari_$prayerName")
             }
         } else {
@@ -101,7 +103,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
                 val pendingResult = goAsync()
                 try {
-                    wakeLock.acquire(10 * 60 * 1000L) // 10 dakika
+                    wakeLock.acquire(10 * 60 * 1000L) // 10 minutes
                 } catch (_: Exception) {}
 
                 val audioPlayer = AudioPlayerManager(context)
@@ -110,29 +112,17 @@ class AlarmReceiver : BroadcastReceiver() {
                 audioPlayer.onCompletionListener = {
                     if (prefs.isPrayerSoundEnabled("dua")) {
                         val duaSound = prefs.getPrayerSound("dua")
-                        audioPlayer.onCompletionListener = {
-                            try {
-                                if (wakeLock.isHeld) wakeLock.release()
-                            } catch (_: Exception) {}
-                            try {
-                                pendingResult.finish()
-                            } catch (_: Exception) {}
-                        }
+                        audioPlayer.onCompletionListener = { releaseAsync(pendingResult) }
                         audioPlayer.playAudio(duaSound, prefs.volume, tag = "ezan_duasi")
                     } else {
-                        try {
-                            if (wakeLock.isHeld) wakeLock.release()
-                        } catch (_: Exception) {}
-                        try {
-                            pendingResult.finish()
-                        } catch (_: Exception) {}
+                        releaseAsync(pendingResult)
                     }
                 }
                 audioPlayer.playAudio(selectedSound, prefs.volume, tag = "ezan_$prayerKey")
             }
         }
 
-        // Gelecek alarmları ve vakitleri tazele
+        // Reschedule upcoming prayer alarms
         try {
             BootReceiver.schedulePrayerAlarms(context)
         } catch (_: Exception) {}

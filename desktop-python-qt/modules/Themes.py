@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 
-TEMALAR = {
+THEMES = {
     "varsayilan": {
-        "ad": "Varsayılan",
+        "name": "Varsayılan",
         "qss": """
             QTabWidget::tab-bar {
                 alignment: center;
@@ -54,7 +54,7 @@ TEMALAR = {
                 background: #e2e8f0;
                 margin: 4px 6px;
             }
-            /* Modern Görünüm Kartları - Varsayılan Açık Tema */
+            /* Modern View Cards - Default Light Theme */
             QFrame#modern_ust_kart {
                 background-color: #ffffff;
                 border: 1px solid #dbe3ee;
@@ -133,7 +133,7 @@ TEMALAR = {
         """
     },
     "koyu": {
-        "ad": "Koyu",
+        "name": "Koyu",
         "qss": """
             QMainWindow, QWidget#centralwidget, QDialog {
                 background-color: #1e1e24;
@@ -346,7 +346,7 @@ TEMALAR = {
             QFrame#line {
                 color: #374151;
             }
-            /* Modern Görünüm Kartları - Koyu Tema */
+            /* Modern View Cards - Dark Theme */
             QFrame#modern_ust_kart {
                 background-color: #262630;
                 border: 1px solid #383846;
@@ -425,7 +425,7 @@ TEMALAR = {
         """
     },
     "zumrut": {
-        "ad": "Zümrüt",
+        "name": "Zümrüt",
         "qss": """
             QMainWindow, QWidget#centralwidget, QDialog {
                 background-color: #0b1d17;
@@ -638,7 +638,7 @@ TEMALAR = {
             QFrame#line {
                 color: #1a5642;
             }
-            /* Modern Görünüm Kartları - Zümrüt Tema */
+            /* Modern View Cards - Emerald Theme */
             QFrame#modern_ust_kart {
                 background-color: #102a21;
                 border: 1px solid #1c5240;
@@ -717,7 +717,7 @@ TEMALAR = {
         """
     },
     "gece_mavisi": {
-        "ad": "Gece Mavisi",
+        "name": "Gece Mavisi",
         "qss": """
             QMainWindow, QWidget#centralwidget, QDialog {
                 background-color: #0d1527;
@@ -930,7 +930,7 @@ TEMALAR = {
             QFrame#line {
                 color: #213254;
             }
-            /* Modern Görünüm Kartları - Gece Mavisi Tema */
+            /* Modern View Cards - Midnight Blue Theme */
             QFrame#modern_ust_kart {
                 background-color: #131e36;
                 border: 1px solid #23365c;
@@ -1009,7 +1009,7 @@ TEMALAR = {
         """
     },
     "kehribar": {
-        "ad": "Kehribar",
+        "name": "Kehribar",
         "qss": """
             QMainWindow, QWidget#centralwidget, QDialog {
                 background-color: #211a16;
@@ -1222,7 +1222,7 @@ TEMALAR = {
             QFrame#line {
                 color: #4a382c;
             }
-            /* Modern Görünüm Kartları - Sıcak Kehribar Tema */
+            /* Modern View Cards - Warm Amber Theme */
             QFrame#modern_ust_kart {
                 background-color: #2a211b;
                 border: 1px solid #4d3a2e;
@@ -1302,7 +1302,7 @@ TEMALAR = {
     }
 }
 
-MODERN_ORTAK_QSS = """
+MODERN_COMMON_QSS = """
     QLabel#modern_ulke_label {
         font-size: 10px;
     }
@@ -1362,10 +1362,10 @@ MODERN_ORTAK_QSS = """
     }
 """
 
-for _tema in TEMALAR.values():
-    _tema["qss"] = _tema["qss"] + "\n" + MODERN_ORTAK_QSS
+for _theme in THEMES.values():
+    _theme["qss"] = _theme["qss"] + "\n" + MODERN_COMMON_QSS
 
 
 # Backward compatibility alias
-THEMES = TEMALAR
+TEMALAR = THEMES
 

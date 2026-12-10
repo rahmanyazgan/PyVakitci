@@ -1,10 +1,10 @@
 #include "Themes.h"
 
-QStringList Temalar::getTemaAnahtarlari() {
+QStringList Themes::themeKeys() {
     return {"varsayilan", "koyu", "zumrut", "gece_mavisi", "kehribar"};
 }
 
-QString Temalar::getOrtakQss() {
+QString Themes::commonQss() {
     return R"(
     QLabel#modern_ulke_label {
         font-size: 10px;
@@ -66,11 +66,11 @@ QString Temalar::getOrtakQss() {
 )";
 }
 
-const QMap<QString, TemaVeri>& Temalar::getTemalar() {
-    static QMap<QString, TemaVeri> temalar;
-    if (!temalar.isEmpty()) return temalar;
+const QMap<QString, ThemeData>& Themes::themes() {
+    static QMap<QString, ThemeData> themeMap;
+    if (!themeMap.isEmpty()) return themeMap;
 
-    temalar["varsayilan"] = {
+    themeMap["varsayilan"] = {
         "Varsayılan",
         R"(
             QTabWidget::tab-bar {
@@ -123,7 +123,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 background: #e2e8f0;
                 margin: 4px 6px;
             }
-            /* Modern Görünüm Kartları - Varsayılan Açık Tema */
+            /* Modern View Cards - Default Light Theme */
             QFrame#modern_ust_kart {
                 background-color: #ffffff;
                 border: 1px solid #dbe3ee;
@@ -199,10 +199,10 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
+        )" + commonQss()
     };
 
-    temalar["koyu"] = {
+    themeMap["koyu"] = {
         "Koyu",
         R"(
             QMainWindow, QWidget#centralwidget, QDialog {
@@ -416,7 +416,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
             QFrame#line {
                 color: #374151;
             }
-            /* Modern Görünüm Kartları - Koyu Tema */
+            /* Modern View Cards - Dark Theme */
             QFrame#modern_ust_kart {
                 background-color: #262630;
                 border: 1px solid #383846;
@@ -492,10 +492,10 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
+        )" + commonQss()
     };
 
-    temalar["zumrut"] = {
+    themeMap["zumrut"] = {
         "Zümrüt",
         R"(
             QMainWindow, QWidget#centralwidget, QDialog {
@@ -709,7 +709,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
             QFrame#line {
                 color: #1a5642;
             }
-            /* Modern Görünüm Kartları - Zümrüt Tema */
+            /* Modern View Cards - Emerald Theme */
             QFrame#modern_ust_kart {
                 background-color: #102a21;
                 border: 1px solid #1c5240;
@@ -785,10 +785,10 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
+        )" + commonQss()
     };
 
-    temalar["gece_mavisi"] = {
+    themeMap["gece_mavisi"] = {
         "Gece Mavisi",
         R"(
             QMainWindow, QWidget#centralwidget, QDialog {
@@ -1002,7 +1002,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
             QFrame#line {
                 color: #213254;
             }
-            /* Modern Görünüm Kartları - Gece Mavisi Tema */
+            /* Modern View Cards - Night Blue Theme */
             QFrame#modern_ust_kart {
                 background-color: #131e36;
                 border: 1px solid #23365c;
@@ -1078,10 +1078,10 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
+        )" + commonQss()
     };
 
-    temalar["kehribar"] = {
+    themeMap["kehribar"] = {
         "Kehribar",
         R"(
             QMainWindow, QWidget#centralwidget, QDialog {
@@ -1295,7 +1295,7 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
             QFrame#line {
                 color: #4a382c;
             }
-            /* Modern Görünüm Kartları - Sıcak Kehribar Tema */
+            /* Modern View Cards - Warm Amber Theme */
             QFrame#modern_ust_kart {
                 background-color: #2a211b;
                 border: 1px solid #4d3a2e;
@@ -1371,16 +1371,16 @@ const QMap<QString, TemaVeri>& Temalar::getTemalar() {
                 padding: 1px 5px;
                 font-weight: bold;
             }
-        )" + getOrtakQss()
+        )" + commonQss()
     };
 
-    return temalar;
+    return themeMap;
 }
 
-QString Temalar::getTemaQss(const QString& temaKey) {
-    const auto& t = getTemalar();
-    if (t.contains(temaKey)) {
-        return t[temaKey].qss;
+QString Themes::themeQss(const QString& themeKey) {
+    const auto& allThemes = themes();
+    if (allThemes.contains(themeKey)) {
+        return allThemes[themeKey].qss;
     }
-    return t["varsayilan"].qss;
+    return allThemes["varsayilan"].qss;
 }

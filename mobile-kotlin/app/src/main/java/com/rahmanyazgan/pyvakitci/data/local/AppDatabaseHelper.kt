@@ -1,4 +1,4 @@
-﻿package com.rahmanyazgan.pyvakitci.data.local
+package com.rahmanyazgan.pyvakitci.data.local
 
 import android.content.ContentValues
 import android.content.Context
@@ -8,6 +8,7 @@ import com.rahmanyazgan.pyvakitci.data.model.CurrentWeather
 import com.rahmanyazgan.pyvakitci.data.model.DailyForecast
 import com.rahmanyazgan.pyvakitci.data.model.PrayerTimes
 import com.rahmanyazgan.pyvakitci.data.model.WeatherData
+import com.rahmanyazgan.pyvakitci.util.Calverter
 import com.rahmanyazgan.pyvakitci.util.L10n
 
 class AppDatabaseHelper(context: Context) :
@@ -15,7 +16,7 @@ class AppDatabaseHelper(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "pyvakitci.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
 
         private const val TABLE_PRAYERS = "prayertimes"
         private const val COL_ID = "id"
@@ -31,17 +32,21 @@ class AppDatabaseHelper(context: Context) :
 
         private const val TABLE_WEATHER = "weather"
         private const val COL_FETCHED_DATE = "fetched_date"
+        private const val COL_FETCHED_TIME = "fetched_time"
         private const val COL_TEMP = "temperature"
         private const val COL_APP_TEMP = "apparent_temperature"
         private const val COL_WEATHER_DESC = "weather_description"
         private const val COL_WEATHER_CODE = "weather_code"
         private const val COL_HUMIDITY = "humidity"
         private const val COL_WIND_SPEED = "wind_speed"
+        private const val COL_IS_DAY = "is_day"
 
         private const val TABLE_WEATHER_FORECAST = "weather_forecast"
         private const val COL_DAY_NAME = "day_name"
         private const val COL_MIN_TEMP = "min_temp"
         private const val COL_MAX_TEMP = "max_temp"
+        private const val COL_PRECIP_PROB = "precipitation_prob"
+        private const val COL_FORECAST_WIND = "wind_speed"
     }
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -75,12 +80,14 @@ class AppDatabaseHelper(context: Context) :
             CREATE TABLE IF NOT EXISTS $TABLE_WEATHER (
                 $COL_DISTRICT_ID TEXT PRIMARY KEY,
                 $COL_FETCHED_DATE TEXT,
+                $COL_FETCHED_TIME TEXT DEFAULT '',
                 $COL_TEMP REAL,
                 $COL_APP_TEMP REAL,
                 $COL_WEATHER_DESC TEXT,
                 $COL_WEATHER_CODE INTEGER,
                 $COL_HUMIDITY INTEGER,
-                $COL_WIND_SPEED REAL
+                $COL_WIND_SPEED REAL,
+                $COL_IS_DAY INTEGER DEFAULT 1
             )
             """.trimIndent()
         )
@@ -93,6 +100,8 @@ class AppDatabaseHelper(context: Context) :
                 $COL_WEATHER_CODE INTEGER,
                 $COL_MIN_TEMP REAL,
                 $COL_MAX_TEMP REAL,
+                $COL_PRECIP_PROB INTEGER DEFAULT 0,
+                $COL_FORECAST_WIND REAL DEFAULT 0,
                 PRIMARY KEY ($COL_DISTRICT_ID, $COL_DATE),
                 FOREIGN KEY ($COL_DISTRICT_ID) REFERENCES $TABLE_WEATHER($COL_DISTRICT_ID) ON DELETE CASCADE
             )
@@ -119,6 +128,10 @@ class AppDatabaseHelper(context: Context) :
             }
             db.execSQL("DROP TABLE IF EXISTS weather_cache")
             createPrayersTable(db)
+        }
+        if (oldVersion < 4) {
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_WEATHER_FORECAST")
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_WEATHER")
             createWeatherTables(db)
         }
     }
@@ -158,9 +171,11 @@ class AppDatabaseHelper(context: Context) :
         )
         cursor.use {
             if (it.moveToFirst()) {
+                val rowDate = it.getString(it.getColumnIndexOrThrow(COL_DATE))
+                val dbHijri = it.getString(it.getColumnIndexOrThrow(COL_HIJRI))?.trim().orEmpty()
                 return PrayerTimes(
-                    date = it.getString(it.getColumnIndexOrThrow(COL_DATE)),
-                    hijriDate = it.getString(it.getColumnIndexOrThrow(COL_HIJRI)) ?: "",
+                    date = rowDate,
+                    hijriDate = dbHijri.ifEmpty { Calverter.getHijriDate(rowDate) },
                     imsak = it.getString(it.getColumnIndexOrThrow(COL_IMSAK)) ?: "",
                     gunes = it.getString(it.getColumnIndexOrThrow(COL_GUNES)) ?: "",
                     ogle = it.getString(it.getColumnIndexOrThrow(COL_OGLE)) ?: "",
@@ -212,12 +227,14 @@ class AppDatabaseHelper(context: Context) :
             val weatherCv = ContentValues().apply {
                 put(COL_DISTRICT_ID, districtId)
                 put(COL_FETCHED_DATE, data.fetchedDate)
+                put(COL_FETCHED_TIME, data.fetchedTime)
                 put(COL_TEMP, data.current.temperature)
                 put(COL_APP_TEMP, data.current.apparentTemperature)
                 put(COL_WEATHER_DESC, data.current.weatherDescription)
                 put(COL_WEATHER_CODE, data.current.weatherCode)
                 put(COL_HUMIDITY, data.current.humidity)
                 put(COL_WIND_SPEED, data.current.windSpeed)
+                put(COL_IS_DAY, if (data.current.isDay) 1 else 0)
             }
             db.insertWithOnConflict(TABLE_WEATHER, null, weatherCv, SQLiteDatabase.CONFLICT_REPLACE)
 
@@ -230,6 +247,8 @@ class AppDatabaseHelper(context: Context) :
                     put(COL_WEATHER_CODE, d.weatherCode)
                     put(COL_MIN_TEMP, d.minTemp)
                     put(COL_MAX_TEMP, d.maxTemp)
+                    put(COL_PRECIP_PROB, d.precipitationProbability)
+                    put(COL_FORECAST_WIND, d.windSpeedMax)
                 }
                 db.insertWithOnConflict(TABLE_WEATHER_FORECAST, null, forecastCv, SQLiteDatabase.CONFLICT_REPLACE)
             }
@@ -243,7 +262,7 @@ class AppDatabaseHelper(context: Context) :
     fun loadWeatherCache(districtId: String, today: String): WeatherData? {
         return try {
             val db = readableDatabase
-            val (fetchedDate, baseCurrent) = db.query(
+            val (fetchedDate, fetchedTime, baseCurrent) = db.query(
                 TABLE_WEATHER,
                 null,
                 "$COL_DISTRICT_ID = ?",
@@ -252,23 +271,25 @@ class AppDatabaseHelper(context: Context) :
             ).use {
                 if (!it.moveToFirst()) return null
                 val date = it.getString(it.getColumnIndexOrThrow(COL_FETCHED_DATE)) ?: ""
+                val time = it.getString(it.getColumnIndexOrThrow(COL_FETCHED_TIME)) ?: ""
                 val cur = CurrentWeather(
                     temperature = it.getDouble(it.getColumnIndexOrThrow(COL_TEMP)),
                     apparentTemperature = it.getDouble(it.getColumnIndexOrThrow(COL_APP_TEMP)),
                     weatherDescription = it.getString(it.getColumnIndexOrThrow(COL_WEATHER_DESC)) ?: "",
                     weatherCode = it.getInt(it.getColumnIndexOrThrow(COL_WEATHER_CODE)),
                     humidity = it.getInt(it.getColumnIndexOrThrow(COL_HUMIDITY)),
-                    windSpeed = it.getDouble(it.getColumnIndexOrThrow(COL_WIND_SPEED))
+                    windSpeed = it.getDouble(it.getColumnIndexOrThrow(COL_WIND_SPEED)),
+                    isDay = it.getInt(it.getColumnIndexOrThrow(COL_IS_DAY)) != 0
                 )
-                date to cur
+                Triple(date, time, cur)
             }
 
             val validDaily = mutableListOf<DailyForecast>()
             db.query(
                 TABLE_WEATHER_FORECAST,
                 null,
-                "$COL_DISTRICT_ID = ? AND $COL_DATE >= ?",
-                arrayOf(districtId, today),
+                "$COL_DISTRICT_ID = ?",
+                arrayOf(districtId),
                 null, null, "$COL_DATE ASC"
             ).use {
                 while (it.moveToNext()) {
@@ -281,7 +302,9 @@ class AppDatabaseHelper(context: Context) :
                             minTemp = it.getDouble(it.getColumnIndexOrThrow(COL_MIN_TEMP)),
                             maxTemp = it.getDouble(it.getColumnIndexOrThrow(COL_MAX_TEMP)),
                             weatherCode = code,
-                            description = L10n.weather(code)
+                            description = L10n.weather(code),
+                            precipitationProbability = it.getInt(it.getColumnIndexOrThrow(COL_PRECIP_PROB)),
+                            windSpeedMax = it.getDouble(it.getColumnIndexOrThrow(COL_FORECAST_WIND))
                         )
                     )
                 }
@@ -291,20 +314,24 @@ class AppDatabaseHelper(context: Context) :
             val displayCurrent = if (fetchedDate == today) {
                 baseCurrent
             } else {
-                val todayForecast = validDaily.first()
+                val todayForecast = validDaily.firstOrNull { it.date >= today } ?: validDaily.last()
                 val avgTemp = (todayForecast.minTemp + todayForecast.maxTemp) / 2.0
+                val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
                 baseCurrent.copy(
                     temperature = avgTemp,
                     apparentTemperature = avgTemp,
                     weatherDescription = todayForecast.description,
-                    weatherCode = todayForecast.weatherCode
+                    weatherCode = todayForecast.weatherCode,
+                    windSpeed = if (todayForecast.windSpeedMax > 0.0) todayForecast.windSpeedMax else baseCurrent.windSpeed,
+                    isDay = hour in 6..18
                 )
             }
 
             WeatherData(
                 current = displayCurrent,
                 daily = validDaily,
-                fetchedDate = fetchedDate
+                fetchedDate = fetchedDate,
+                fetchedTime = fetchedTime
             )
         } catch (_: Exception) {
             null

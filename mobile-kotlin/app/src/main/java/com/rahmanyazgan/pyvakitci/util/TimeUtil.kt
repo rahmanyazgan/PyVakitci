@@ -11,7 +11,7 @@ object TimeUtil {
     fun getTodayString(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
 
-    /** Seçili uygulama diline göre uzun tarih (örn. "31 Ekim 2026", "October 31, 2026", "2026年10月31日"). */
+    /** Formats a localized long date (e.g. "October 31, 2026"). */
     fun getDisplayDate(calendar: Calendar = Calendar.getInstance()): String =
         java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, L10n.locale()).format(calendar.time)
 

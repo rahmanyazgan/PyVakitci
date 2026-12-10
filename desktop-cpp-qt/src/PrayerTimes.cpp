@@ -5,30 +5,34 @@
 #include <QSqlError>
 #include <QSqlRecord>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
+#include <QSet>
 #include <QVector>
 
-Vakitler::Vakitler(const QString& dbYolu, QObject* parent)
-    : QObject(parent), m_dbYolu(dbYolu) {
-    veritabaniHazirla();
+PrayerTimes::PrayerTimes(const QString& dbPath, QObject* parent)
+    : QObject(parent), m_dbPath(dbPath) {
+    initDatabase();
 }
 
-Vakitler::~Vakitler() {
+PrayerTimes::~PrayerTimes() {
     if (m_db.isOpen()) {
         m_db.close();
     }
 }
 
-bool Vakitler::veritabaniHazirla() {
+bool PrayerTimes::initDatabase() {
     if (QSqlDatabase::contains("PyVakitciConnection")) {
         m_db = QSqlDatabase::database("PyVakitciConnection");
-        if (m_db.databaseName() != m_dbYolu) {
+        if (m_db.databaseName() != m_dbPath) {
             m_db.close();
-            m_db.setDatabaseName(m_dbYolu);
+            m_db.setDatabaseName(m_dbPath);
         }
     } else {
         m_db = QSqlDatabase::addDatabase("QSQLITE", "PyVakitciConnection");
-        m_db.setDatabaseName(m_dbYolu);
+        m_db.setDatabaseName(m_dbPath);
     }
 
     if (!m_db.isOpen()) {
@@ -37,58 +41,151 @@ bool Vakitler::veritabaniHazirla() {
         }
     }
 
-    QSqlQuery q(m_db);
-    auto tabloVarMi = [&m_db = m_db](const QString& ad) {
-        QSqlQuery tq(m_db);
-        tq.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=:ad LIMIT 1");
-        tq.bindValue(":ad", ad);
-        return tq.exec() && tq.next();
+    QSqlQuery query(m_db);
+    auto tableExists = [&m_db = m_db](const QString& tableName) {
+        QSqlQuery checkQuery(m_db);
+        checkQuery.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=:name LIMIT 1");
+        checkQuery.bindValue(":name", tableName);
+        return checkQuery.exec() && checkQuery.next();
     };
-    if (!tabloVarMi("prayertimes") && tabloVarMi("namazvakitleri")) {
-        q.exec("ALTER TABLE namazvakitleri RENAME TO prayertimes");
+    if (!tableExists("prayertimes") && tableExists("namazvakitleri")) {
+        query.exec("ALTER TABLE namazvakitleri RENAME TO prayertimes");
     }
-    q.exec("CREATE TABLE IF NOT EXISTS prayertimes ("
-           "id INTEGER PRIMARY KEY AUTOINCREMENT, sehir TEXT, tarih TEXT, "
-           "imsak TEXT, gunes TEXT, ogle TEXT, "
-           "ikindi TEXT, aksam TEXT, yatsi TEXT)");
+    query.exec("CREATE TABLE IF NOT EXISTS prayertimes ("
+               "id INTEGER PRIMARY KEY AUTOINCREMENT, sehir TEXT, tarih TEXT, "
+               "imsak TEXT, gunes TEXT, ogle TEXT, "
+               "ikindi TEXT, aksam TEXT, yatsi TEXT, hicri_tarih TEXT DEFAULT '')");
+
+    bool hasHijriCol = false;
+    if (query.exec("PRAGMA table_info(prayertimes)")) {
+        while (query.next()) {
+            const QString colName = query.value(1).toString().toLower();
+            if (colName == "hicri_tarih" || colName == "hicri" || colName == "hijri_date") {
+                hasHijriCol = true;
+                break;
+            }
+        }
+    }
+    if (!hasHijriCol) {
+        query.exec("ALTER TABLE prayertimes ADD COLUMN hicri_tarih TEXT DEFAULT ''");
+    }
+
+    ensureReligiousDaysSeeded(m_db);
     return true;
 }
 
-QMap<QString, QString> Vakitler::asMap() const {
+bool PrayerTimes::ensureReligiousDaysSeeded(QSqlDatabase& db) {
+    if (!db.isOpen() && !db.open()) {
+        return false;
+    }
+
+    QSqlQuery query(db);
+    if (!query.exec("CREATE TABLE IF NOT EXISTS religious_days ("
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    "year INTEGER NOT NULL, "
+                    "hijri_day TEXT NOT NULL, "
+                    "hijri_month TEXT NOT NULL, "
+                    "hijri_year TEXT NOT NULL, "
+                    "gregorian_day TEXT NOT NULL, "
+                    "gregorian_month_year TEXT NOT NULL, "
+                    "weekday TEXT NOT NULL, "
+                    "religious_day TEXT NOT NULL)")) {
+        return false;
+    }
+
+    QSet<int> existingYears;
+    if (query.exec("SELECT DISTINCT year FROM religious_days")) {
+        while (query.next()) {
+            existingYears.insert(query.value(0).toInt());
+        }
+    }
+
+    QFile file(":/data/religious_days.json");
+    if (!file.open(QIODevice::ReadOnly)) {
+        return !existingYears.isEmpty();
+    }
+
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+    if (!doc.isArray()) {
+        return !existingYears.isEmpty();
+    }
+
+    const QJsonArray arr = doc.array();
+    if (arr.isEmpty()) {
+        return !existingYears.isEmpty();
+    }
+
+    bool hasMissing = false;
+    for (const QJsonValue& val : arr) {
+        if (!existingYears.contains(val.toObject().value("year").toInt())) {
+            hasMissing = true;
+            break;
+        }
+    }
+    if (!hasMissing) {
+        return true;
+    }
+
+    db.transaction();
+    QSqlQuery ins(db);
+    ins.prepare("INSERT INTO religious_days "
+                "(year, hijri_day, hijri_month, hijri_year, gregorian_day, gregorian_month_year, weekday, religious_day) "
+                "VALUES (:year, :hijri_day, :hijri_month, :hijri_year, :gregorian_day, :gregorian_month_year, :weekday, :religious_day)");
+
+    for (const QJsonValue& val : arr) {
+        const QJsonObject obj = val.toObject();
+        const int year = obj.value("year").toInt();
+        if (existingYears.contains(year)) {
+            continue;
+        }
+        ins.bindValue(":year", year);
+        ins.bindValue(":hijri_day", obj.value("hijri_day").toString());
+        ins.bindValue(":hijri_month", obj.value("hijri_month").toString());
+        ins.bindValue(":hijri_year", obj.value("hijri_year").toString());
+        ins.bindValue(":gregorian_day", obj.value("gregorian_day").toString());
+        ins.bindValue(":gregorian_month_year", obj.value("gregorian_month_year").toString());
+        ins.bindValue(":weekday", obj.value("weekday").toString());
+        ins.bindValue(":religious_day", obj.value("religious_day").toString());
+        ins.exec();
+    }
+    return db.commit();
+}
+
+QMap<QString, QString> PrayerTimes::asMap() const {
     return {
-        {"imsak", imsak},
-        {"gunes", gunes},
-        {"ogle", ogle},
-        {"ikindi", ikindi},
-        {"aksam", aksam},
-        {"yatsi", yatsi}
+        {"imsak", fajr},
+        {"gunes", sunrise},
+        {"ogle", dhuhr},
+        {"ikindi", asr},
+        {"aksam", maghrib},
+        {"yatsi", isha}
     };
 }
 
-static QString yerAdiNormalize(const QString& ad) {
-    QString s = ad.trimmed();
+static QString normalizeLocationName(const QString& name) {
+    QString s = name.trimmed();
     s.replace(QChar(0x0130), QLatin1Char('i'));
     s.replace(QLatin1Char('I'), QChar(0x0131));
     return s.toLower();
 }
 
-QString Vakitler::miladiTarihiFormatla(const QString& tarihStr) {
-    static const QMap<QString, QString> aylar = {
+QString PrayerTimes::formatGregorianDate(const QString& dateStr) {
+    static const QMap<QString, QString> months = {
         {"Ocak", "01"}, {"Şubat", "02"}, {"Mart", "03"}, {"Nisan", "04"},
         {"Mayıs", "05"}, {"Haziran", "06"}, {"Temmuz", "07"}, {"Ağustos", "08"},
         {"Eylül", "09"}, {"Ekim", "10"}, {"Kasım", "11"}, {"Aralık", "12"}
     };
-    QString temiz = tarihStr.trimmed();
-    QStringList veri = temiz.split(QRegularExpression("\\s+"));
-    if (veri.size() >= 3 && aylar.contains(veri[1])) {
-        int gunInt = veri[0].toInt();
-        QString gun = QString("%1").arg(gunInt, 2, 10, QChar('0'));
-        QString ay = aylar[veri[1]];
-        QString yil = veri[2];
-        return QString("%1.%2.%3").arg(gun, ay, yil);
+    QString trimmed = dateStr.trimmed();
+    QStringList parts = trimmed.split(QRegularExpression("\\s+"));
+    if (parts.size() >= 3 && months.contains(parts[1])) {
+        int dayNum = parts[0].toInt();
+        QString day = QString("%1").arg(dayNum, 2, 10, QChar('0'));
+        QString month = months[parts[1]];
+        QString year = parts[2];
+        return QString("%1.%2.%3").arg(day, month, year);
     }
     for (const char* fmt : {"dd.MM.yyyy", "d.M.yyyy", "yyyy-MM-dd"}) {
-        QDate parsed = QDate::fromString(temiz, fmt);
+        QDate parsed = QDate::fromString(trimmed, fmt);
         if (parsed.isValid()) {
             return parsed.toString("dd.MM.yyyy");
         }
@@ -96,75 +193,94 @@ QString Vakitler::miladiTarihiFormatla(const QString& tarihStr) {
     return QString();
 }
 
-bool Vakitler::gunlukVakitleriYukle(const QString& seciliYer, const QDate& tarih, bool yerZorunlu) {
-    if (!m_db.isOpen() && !veritabaniHazirla()) return false;
+bool PrayerTimes::loadDailyTimes(const QString& selectedLocation, const QDate& date, bool requireLocationMatch) {
+    if (!m_db.isOpen() && !initDatabase()) return false;
 
-    veritabanindakiYerBilgisi = true;
-    tarihHatasi = false;
-    kayitliSehir.clear();
+    hasLocationInDb = true;
+    dateMismatch = false;
+    savedCity.clear();
+    hijriDate.clear();
 
-    // Hem 9 sütunlu C++ (id, sehir, tarih, ...) hem 8 sütunlu Python (Şehir, Tarih, ...) şemasını destekle
-    QSqlQuery qAll(m_db);
-    if (!qAll.exec("SELECT * FROM prayertimes")) {
-        veritabanindakiYerBilgisi = false;
+    // Support both C++ schema (with id) and Python schema (without id), with optional Hijri column
+    QSqlQuery query(m_db);
+    if (!query.exec("SELECT * FROM prayertimes")) {
+        hasLocationInDb = false;
         return false;
     }
 
-    int colCount = qAll.record().count();
+    QSqlRecord rec = query.record();
+    int colCount = rec.count();
     if (colCount < 8) {
-        veritabanindakiYerBilgisi = false;
+        hasLocationInDb = false;
         return false;
     }
-    int colOffset = (colCount >= 9) ? 1 : 0;
 
-    QString bugunStr = tarih.toString("dd.MM.yyyy");
-    QString bugunShort = tarih.toString("d.M.yyyy");
-    QString bugunIso = tarih.toString("yyyy-MM-dd");
-    bool satirVar = false;
+    int colOffset = (rec.indexOf("id") == 0) ? 1 : 0;
+    auto colIdx = [&](const char* name, int fallback) {
+        int idx = rec.indexOf(name);
+        return (idx >= 0) ? idx : fallback;
+    };
+    int sehirIdx = colIdx("sehir", colOffset);
+    int tarihIdx = colIdx("tarih", colOffset + 1);
+    int imsakIdx = colIdx("imsak", colOffset + 2);
+    int gunesIdx = colIdx("gunes", colOffset + 3);
+    int ogleIdx = colIdx("ogle", colOffset + 4);
+    int ikindiIdx = colIdx("ikindi", colOffset + 5);
+    int aksamIdx = colIdx("aksam", colOffset + 6);
+    int yatsiIdx = colIdx("yatsi", colOffset + 7);
+    int hijriIdx = rec.indexOf("hicri_tarih");
+    if (hijriIdx < 0) hijriIdx = rec.indexOf("hicri");
+    if (hijriIdx < 0) hijriIdx = rec.indexOf("hijri_date");
 
-    while (qAll.next()) {
-        QString satirSehir = qAll.value(colOffset).toString().trimmed();
-        if (!satirVar) {
-            satirVar = true;
-            kayitliSehir = satirSehir;
-            if (!seciliYer.isEmpty() && yerAdiNormalize(kayitliSehir) != yerAdiNormalize(seciliYer)) {
-                veritabanindakiYerBilgisi = false;
-                if (yerZorunlu) {
+    QString todayStr = date.toString("dd.MM.yyyy");
+    QString todayShort = date.toString("d.M.yyyy");
+    QString todayIso = date.toString("yyyy-MM-dd");
+    bool hasRows = false;
+
+    while (query.next()) {
+        QString rowCity = query.value(sehirIdx).toString().trimmed();
+        if (!hasRows) {
+            hasRows = true;
+            savedCity = rowCity;
+            if (!selectedLocation.isEmpty() && normalizeLocationName(savedCity) != normalizeLocationName(selectedLocation)) {
+                hasLocationInDb = false;
+                if (requireLocationMatch) {
                     return false;
                 }
             }
         }
 
-        QString satirTarih = qAll.value(colOffset + 1).toString().trimmed();
-        if (satirTarih == bugunStr || satirTarih == bugunShort || satirTarih == bugunIso ||
-            miladiTarihiFormatla(satirTarih) == bugunStr) {
-            if (!satirSehir.isEmpty()) kayitliSehir = satirSehir;
-            imsak = qAll.value(colOffset + 2).toString().trimmed();
-            gunes = qAll.value(colOffset + 3).toString().trimmed();
-            ogle = qAll.value(colOffset + 4).toString().trimmed();
-            ikindi = qAll.value(colOffset + 5).toString().trimmed();
-            aksam = qAll.value(colOffset + 6).toString().trimmed();
-            yatsi = qAll.value(colOffset + 7).toString().trimmed();
-            emit vakitlerGuncellendi();
+        QString rowDate = query.value(tarihIdx).toString().trimmed();
+        if (rowDate == todayStr || rowDate == todayShort || rowDate == todayIso ||
+            formatGregorianDate(rowDate) == todayStr) {
+            if (!rowCity.isEmpty()) savedCity = rowCity;
+            fajr = query.value(imsakIdx).toString().trimmed();
+            sunrise = query.value(gunesIdx).toString().trimmed();
+            dhuhr = query.value(ogleIdx).toString().trimmed();
+            asr = query.value(ikindiIdx).toString().trimmed();
+            maghrib = query.value(aksamIdx).toString().trimmed();
+            isha = query.value(yatsiIdx).toString().trimmed();
+            hijriDate = (hijriIdx >= 0) ? query.value(hijriIdx).toString().trimmed() : QString();
+            emit prayerTimesUpdated();
             return true;
         }
     }
 
-    if (!satirVar) {
-        veritabanindakiYerBilgisi = false;
+    if (!hasRows) {
+        hasLocationInDb = false;
         return false;
     }
 
-    tarihHatasi = true;
+    dateMismatch = true;
     return false;
 }
 
-bool Vakitler::diyanetAylikVakitleriKaydet(const QString& seciliYer, const QString& link) {
-    if (link.isEmpty() || seciliYer.isEmpty()) {
+bool PrayerTimes::fetchAndSaveMonthlyTimes(const QString& selectedLocation, const QString& link) {
+    if (link.isEmpty() || selectedLocation.isEmpty()) {
         return false;
     }
 
-    QString url = DiyanetUlkeler::BASE_URL + link;
+    QString url = DiyanetCountries::BASE_URL + link;
     bool ok = false;
     QByteArray raw = HttpClient::get(url, 10000, &ok);
     if (!ok || raw.isEmpty()) {
@@ -173,7 +289,7 @@ bool Vakitler::diyanetAylikVakitleriKaydet(const QString& seciliYer, const QStri
 
     QString html = QString::fromUtf8(raw);
 
-    // Diyanet sayfasında 1. vakit-table haftalık (7 gün), 2. vakit-table aylık (30 gün) tablodur
+    // On the Diyanet page, the 1st vakit-table is weekly (7 days) and the 2nd is monthly (30 days)
     int tblIdx = html.indexOf("vakit-table");
     if (tblIdx >= 0) {
         int secondIdx = html.indexOf("vakit-table", tblIdx + 11);
@@ -189,38 +305,41 @@ bool Vakitler::diyanetAylikVakitleriKaydet(const QString& seciliYer, const QStri
     static const QRegularExpression trRe("<tr[^>]*>(.*?)</tr>", QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression tdRe("<td[^>]*>(.*?)</td>", QRegularExpression::DotMatchesEverythingOption);
 
-    QVector<QStringList> satirlar;
+    QVector<QStringList> rows;
+    QSet<QString> seenDates;
     auto matchIt = trRe.globalMatch(html);
     while (matchIt.hasNext()) {
         auto m = matchIt.next();
         QString trContent = m.captured(1);
         auto tdIt = tdRe.globalMatch(trContent);
-        QStringList hucreler;
+        QStringList cells;
         while (tdIt.hasNext()) {
-            QString c = tdIt.next().captured(1);
-            c.remove(QRegularExpression("<[^>]*>"));
-            hucreler.append(c.trimmed());
+            QString cell = tdIt.next().captured(1);
+            cell.remove(QRegularExpression("<[^>]*>"));
+            cells.append(cell.trimmed());
         }
 
-        // Diyanet tablosu: [0] Miladi Tarih, [1] Hicri Tarih, [2] İmsak, [3] Güneş, [4] Öğle, [5] İkindi, [6] Akşam, [7] Yatsı
-        if (hucreler.size() >= 8) {
-            QString formatliTarih = miladiTarihiFormatla(hucreler[0]);
-            if (!formatliTarih.isEmpty()) {
-                satirlar.append({formatliTarih, hucreler[2], hucreler[3], hucreler[4], hucreler[5], hucreler[6], hucreler[7]});
+        // Diyanet table: [0] Gregorian Date, [1] Hijri Date, [2] Fajr, [3] Sunrise, [4] Dhuhr, [5] Asr, [6] Maghrib, [7] Isha
+        if (cells.size() >= 8) {
+            QString formattedDate = formatGregorianDate(cells[0]);
+            if (!formattedDate.isEmpty() && !seenDates.contains(formattedDate)) {
+                seenDates.insert(formattedDate);
+                rows.append({formattedDate, cells[2], cells[3], cells[4], cells[5], cells[6], cells[7], cells[1]});
             }
-        } else if (hucreler.size() == 7) {
-            QString formatliTarih = miladiTarihiFormatla(hucreler[0]);
-            if (!formatliTarih.isEmpty()) {
-                satirlar.append({formatliTarih, hucreler[1], hucreler[2], hucreler[3], hucreler[4], hucreler[5], hucreler[6]});
+        } else if (cells.size() == 7) {
+            QString formattedDate = formatGregorianDate(cells[0]);
+            if (!formattedDate.isEmpty() && !seenDates.contains(formattedDate)) {
+                seenDates.insert(formattedDate);
+                rows.append({formattedDate, cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], QString()});
             }
         }
     }
 
-    if (satirlar.isEmpty()) {
+    if (rows.isEmpty()) {
         return false;
     }
 
-    if (!m_db.isOpen() && !veritabaniHazirla()) return false;
+    if (!m_db.isOpen() && !initDatabase()) return false;
 
     m_db.transaction();
     QSqlQuery dropQ(m_db);
@@ -229,26 +348,29 @@ bool Vakitler::diyanetAylikVakitleriKaydet(const QString& seciliYer, const QStri
     dropQ.exec("CREATE TABLE IF NOT EXISTS prayertimes ("
                "id INTEGER PRIMARY KEY AUTOINCREMENT, sehir TEXT, tarih TEXT, "
                "imsak TEXT, gunes TEXT, ogle TEXT, "
-               "ikindi TEXT, aksam TEXT, yatsi TEXT)");
+               "ikindi TEXT, aksam TEXT, yatsi TEXT, hicri_tarih TEXT DEFAULT '')");
 
     int idCounter = 1;
-    for (const QStringList& s : satirlar) {
+    for (const QStringList& row : rows) {
         QSqlQuery insQ(m_db);
-        insQ.prepare("INSERT INTO prayertimes VALUES (:id, :sehir, :tarih, :imsak, :gunes, :ogle, :ikindi, :aksam, :yatsi)");
+        insQ.prepare("INSERT INTO prayertimes "
+                     "(id, sehir, tarih, imsak, gunes, ogle, ikindi, aksam, yatsi, hicri_tarih) "
+                     "VALUES (:id, :sehir, :tarih, :imsak, :gunes, :ogle, :ikindi, :aksam, :yatsi, :hicri_tarih)");
         insQ.bindValue(":id", idCounter++);
-        insQ.bindValue(":sehir", seciliYer);
-        insQ.bindValue(":tarih", s[0]);
-        insQ.bindValue(":imsak", s[1]);
-        insQ.bindValue(":gunes", s[2]);
-        insQ.bindValue(":ogle", s[3]);
-        insQ.bindValue(":ikindi", s[4]);
-        insQ.bindValue(":aksam", s[5]);
-        insQ.bindValue(":yatsi", s[6]);
+        insQ.bindValue(":sehir", selectedLocation);
+        insQ.bindValue(":tarih", row[0]);
+        insQ.bindValue(":imsak", row[1]);
+        insQ.bindValue(":gunes", row[2]);
+        insQ.bindValue(":ogle", row[3]);
+        insQ.bindValue(":ikindi", row[4]);
+        insQ.bindValue(":aksam", row[5]);
+        insQ.bindValue(":yatsi", row[6]);
+        insQ.bindValue(":hicri_tarih", row[7]);
         insQ.exec();
     }
     m_db.commit();
 
-    veritabanindakiYerBilgisi = true;
-    gunlukVakitleriYukle(seciliYer);
+    hasLocationInDb = true;
+    loadDailyTimes(selectedLocation);
     return true;
 }

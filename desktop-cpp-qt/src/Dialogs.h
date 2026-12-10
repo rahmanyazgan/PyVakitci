@@ -3,25 +3,44 @@
 
 #include <QDialog>
 #include <QTableView>
+#include <QTableWidget>
 #include <QStandardItemModel>
+#include <QSqlDatabase>
 
-class AylikVakitlerDialog : public QDialog {
+class QLabel;
+class QComboBox;
+
+class MonthlyPrayerTimesDialog : public QDialog {
     Q_OBJECT
 public:
-    explicit AylikVakitlerDialog(const QString& dbYolu, QWidget* parent = nullptr);
-    bool veritabaniVarmi = true;
-    int satirSayisi = 0;
+    explicit MonthlyPrayerTimesDialog(const QString& dbPath, QWidget* parent = nullptr);
+    bool hasDatabase = true;
+    int rowCount = 0;
 
 private:
     QTableView* m_tableView = nullptr;
     QStandardItemModel* m_model = nullptr;
 };
 
-class HakkindaDialog : public QDialog {
+class ReligiousDaysDialog : public QDialog {
     Q_OBJECT
 public:
-    explicit HakkindaDialog(QWidget* parent = nullptr);
+    explicit ReligiousDaysDialog(const QString& dbPath, QWidget* parent = nullptr);
+
+private:
+    QSqlDatabase openDatabase();
+    void loadYear(int year);
+
+    QString m_dbPath;
+    QLabel* m_titleLabel = nullptr;
+    QComboBox* m_yearCombo = nullptr;
+    QTableWidget* m_table = nullptr;
+};
+
+class AboutDialog : public QDialog {
+    Q_OBJECT
+public:
+    explicit AboutDialog(QWidget* parent = nullptr);
 };
 
 #endif // DIALOGS_H
-

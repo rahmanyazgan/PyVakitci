@@ -21,9 +21,10 @@ data class PrayerTimes(
 
     companion object {
         fun defaultSample(): PrayerTimes {
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Calendar.getInstance().time)
             return PrayerTimes(
-                date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Calendar.getInstance().time),
-                hijriDate = "17 Cemaziyelevvel 1448",
+                date = today,
+                hijriDate = com.rahmanyazgan.pyvakitci.util.Calverter.getHijriDate(today),
                 imsak = "05:58",
                 gunes = "07:24",
                 ogle = "12:53",
@@ -35,13 +36,9 @@ data class PrayerTimes(
     }
 }
 
-val TR_LOCALE = java.util.Locale("tr", "TR")
-fun String.toTrUpper(): String = this.uppercase(TR_LOCALE)
-fun String.toTrLower(): String = this.lowercase(TR_LOCALE)
-
 /**
- * [title] dahili (Türkçe) anahtardır; ekranda gösterim için [localizedTitle] /
- * [uppercaseTitle] seçili dile göre çevrilmiş metni döndürür.
+ * [title] is the internal Turkish key; [localizedTitle] and [uppercaseTitle]
+ * return localized labels for display.
  */
 enum class PrayerKind(val title: String, private val nameKey: String, private val remainingKey: String) {
     IMSAK("Sabah", "p_sabah", "rem_imsak"),

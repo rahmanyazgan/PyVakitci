@@ -2,25 +2,25 @@ import Foundation
 import SQLite3
 
 public enum PrayerSoundMode: Int, Codable, CaseIterable, Identifiable {
-    case ezan = 0
-    case bip = 1
-    case sessiz = 2
+    case adhan = 0
+    case beep = 1
+    case silent = 2
 
     public var id: Int { rawValue }
 
     public var title: String {
         switch self {
-        case .ezan: return "Ezan"
-        case .bip: return "Bip"
-        case .sessiz: return "Sessiz"
+        case .adhan: return "Adhan"
+        case .beep: return "Beep"
+        case .silent: return "Silent"
         }
     }
 
     public var localizedTitle: String {
         switch self {
-        case .ezan: return LocalizationManager.shared.tr("mode_ezan")
-        case .bip: return LocalizationManager.shared.tr("mode_bip")
-        case .sessiz: return LocalizationManager.shared.tr("mode_sessiz")
+        case .adhan: return LocalizationManager.shared.tr("mode_ezan")
+        case .beep: return LocalizationManager.shared.tr("mode_bip")
+        case .silent: return LocalizationManager.shared.tr("mode_sessiz")
         }
     }
 }
@@ -40,7 +40,7 @@ public class LocalStorageService {
     private let keyWarningMinutes = "pyvakitci_warning_minutes"
     private let keyVolume = "pyvakitci_volume"
     private let keyVibration = "pyvakitci_vibration"
-    private let keyEzanDuasi = "pyvakitci_ezan_duasi"
+    private let keyAdhanSupplication = "pyvakitci_ezan_duasi"
     private let keyLanguage = "pyvakitci_language"
 
     init() {
@@ -86,12 +86,14 @@ public class LocalStorageService {
             CREATE TABLE IF NOT EXISTS weather (
                 district_id TEXT PRIMARY KEY,
                 fetched_date TEXT,
+                fetched_time TEXT DEFAULT '',
                 temperature REAL,
                 apparent_temperature REAL,
                 weather_description TEXT,
                 weather_code INTEGER,
                 humidity INTEGER,
-                wind_speed REAL
+                wind_speed REAL,
+                is_day INTEGER DEFAULT 1
             );
             CREATE TABLE IF NOT EXISTS weather_forecast (
                 district_id TEXT NOT NULL,
@@ -100,11 +102,19 @@ public class LocalStorageService {
                 weather_code INTEGER,
                 min_temp REAL,
                 max_temp REAL,
+                precipitation_prob INTEGER DEFAULT 0,
+                wind_speed REAL DEFAULT 0,
                 PRIMARY KEY (district_id, date),
                 FOREIGN KEY (district_id) REFERENCES weather(district_id) ON DELETE CASCADE
             );
             """
             sqlite3_exec(opened, schemaSQL, nil, nil, nil)
+            // Silently add missing columns for older database schemas
+            sqlite3_exec(opened, "ALTER TABLE prayertimes ADD COLUMN hijri_date TEXT NOT NULL DEFAULT '';", nil, nil, nil)
+            sqlite3_exec(opened, "ALTER TABLE weather ADD COLUMN fetched_time TEXT DEFAULT '';", nil, nil, nil)
+            sqlite3_exec(opened, "ALTER TABLE weather ADD COLUMN is_day INTEGER DEFAULT 1;", nil, nil, nil)
+            sqlite3_exec(opened, "ALTER TABLE weather_forecast ADD COLUMN precipitation_prob INTEGER DEFAULT 0;", nil, nil, nil)
+            sqlite3_exec(opened, "ALTER TABLE weather_forecast ADD COLUMN wind_speed REAL DEFAULT 0;", nil, nil, nil)
         } else if let handle = handle {
             sqlite3_close(handle)
         }
@@ -238,7 +248,7 @@ public class LocalStorageService {
             return rows
         }
 
-        // Geriye donuk uyumluluk: eski UserDefaults onbellegini SQLite'a tasi
+        // Backward compatibility: migrate legacy UserDefaults cache to SQLite
         let legacyKey = "\(legacyKeyPrayers)_\(districtId)"
         if let data = userDefaults.data(forKey: legacyKey),
            let list = try? JSONDecoder().decode([PrayerTimes].self, from: data),
@@ -258,19 +268,21 @@ public class LocalStorageService {
             var ok = true
             let weatherSQL = """
             INSERT OR REPLACE INTO weather
-            (district_id, fetched_date, temperature, apparent_temperature, weather_description, weather_code, humidity, wind_speed)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+            (district_id, fetched_date, fetched_time, temperature, apparent_temperature, weather_description, weather_code, humidity, wind_speed, is_day)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             """
             var wStmt: OpaquePointer?
             if sqlite3_prepare_v2(db, weatherSQL, -1, &wStmt, nil) == SQLITE_OK {
                 bindText(wStmt, 1, districtId)
                 bindText(wStmt, 2, weather.fetchedDate ?? "")
-                sqlite3_bind_double(wStmt, 3, weather.current.temperature)
-                sqlite3_bind_double(wStmt, 4, weather.current.apparentTemperature)
-                bindText(wStmt, 5, weather.current.weatherDescription)
-                sqlite3_bind_int(wStmt, 6, Int32(weather.current.weatherCode))
-                sqlite3_bind_int(wStmt, 7, Int32(weather.current.humidity))
-                sqlite3_bind_double(wStmt, 8, weather.current.windSpeed)
+                bindText(wStmt, 3, weather.fetchedTime ?? "")
+                sqlite3_bind_double(wStmt, 4, weather.current.temperature)
+                sqlite3_bind_double(wStmt, 5, weather.current.apparentTemperature)
+                bindText(wStmt, 6, weather.current.weatherDescription)
+                sqlite3_bind_int(wStmt, 7, Int32(weather.current.weatherCode))
+                sqlite3_bind_int(wStmt, 8, Int32(weather.current.humidity))
+                sqlite3_bind_double(wStmt, 9, weather.current.windSpeed)
+                sqlite3_bind_int(wStmt, 10, weather.current.isDay ? 1 : 0)
                 if sqlite3_step(wStmt) != SQLITE_DONE { ok = false }
             } else {
                 ok = false
@@ -291,8 +303,8 @@ public class LocalStorageService {
             if ok {
                 let forecastSQL = """
                 INSERT OR REPLACE INTO weather_forecast
-                (district_id, date, day_name, weather_code, min_temp, max_temp)
-                VALUES (?, ?, ?, ?, ?, ?);
+                (district_id, date, day_name, weather_code, min_temp, max_temp, precipitation_prob, wind_speed)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?);
                 """
                 var fStmt: OpaquePointer?
                 if sqlite3_prepare_v2(db, forecastSQL, -1, &fStmt, nil) == SQLITE_OK {
@@ -305,6 +317,8 @@ public class LocalStorageService {
                         sqlite3_bind_int(fStmt, 4, Int32(day.weatherCode))
                         sqlite3_bind_double(fStmt, 5, day.minTemp)
                         sqlite3_bind_double(fStmt, 6, day.maxTemp)
+                        sqlite3_bind_int(fStmt, 7, Int32(day.precipitationProbability))
+                        sqlite3_bind_double(fStmt, 8, day.windSpeedMax)
                         if sqlite3_step(fStmt) != SQLITE_DONE {
                             ok = false
                             break
@@ -328,7 +342,7 @@ public class LocalStorageService {
             openDatabaseIfNeeded()
             guard let db = db else { return nil }
             let weatherSQL = """
-            SELECT fetched_date, temperature, apparent_temperature, weather_description, weather_code, humidity, wind_speed
+            SELECT fetched_date, fetched_time, temperature, apparent_temperature, weather_description, weather_code, humidity, wind_speed, is_day
             FROM weather WHERE district_id = ?;
             """
             var wStmt: OpaquePointer?
@@ -338,17 +352,19 @@ public class LocalStorageService {
 
             guard sqlite3_step(wStmt) == SQLITE_ROW else { return nil }
             let fetchedStr = columnText(wStmt, 0)
+            let fetchedTimeStr = columnText(wStmt, 1)
             let current = CurrentWeather(
-                temperature: sqlite3_column_double(wStmt, 1),
-                apparentTemperature: sqlite3_column_double(wStmt, 2),
-                weatherDescription: columnText(wStmt, 3),
-                weatherCode: Int(sqlite3_column_int(wStmt, 4)),
-                humidity: Int(sqlite3_column_int(wStmt, 5)),
-                windSpeed: sqlite3_column_double(wStmt, 6)
+                temperature: sqlite3_column_double(wStmt, 2),
+                apparentTemperature: sqlite3_column_double(wStmt, 3),
+                weatherDescription: columnText(wStmt, 4),
+                weatherCode: Int(sqlite3_column_int(wStmt, 5)),
+                humidity: Int(sqlite3_column_int(wStmt, 6)),
+                windSpeed: sqlite3_column_double(wStmt, 7),
+                isDay: sqlite3_column_int(wStmt, 8) != 0
             )
 
             let forecastSQL = """
-            SELECT date, day_name, weather_code, min_temp, max_temp
+            SELECT date, day_name, weather_code, min_temp, max_temp, precipitation_prob, wind_speed
             FROM weather_forecast WHERE district_id = ? ORDER BY date ASC;
             """
             var fStmt: OpaquePointer?
@@ -364,7 +380,9 @@ public class LocalStorageService {
                         minTemp: sqlite3_column_double(fStmt, 3),
                         maxTemp: sqlite3_column_double(fStmt, 4),
                         weatherCode: code,
-                        description: LocalizationManager.shared.weatherDescription(code: code)
+                        description: LocalizationManager.shared.weatherDescription(code: code),
+                        precipitationProbability: Int(sqlite3_column_int(fStmt, 5)),
+                        windSpeedMax: sqlite3_column_double(fStmt, 6)
                     ))
                 }
             }
@@ -372,14 +390,15 @@ public class LocalStorageService {
             return WeatherData(
                 current: current,
                 daily: daily,
-                fetchedDate: fetchedStr.isEmpty ? nil : fetchedStr
+                fetchedDate: fetchedStr.isEmpty ? nil : fetchedStr,
+                fetchedTime: fetchedTimeStr.isEmpty ? nil : fetchedTimeStr
             )
         }
         if let cached = cached {
             return cached
         }
 
-        // Geriye donuk uyumluluk: eski UserDefaults onbellegini SQLite'a tasi
+        // Backward compatibility: migrate legacy UserDefaults cache to SQLite
         let legacyKey = "\(legacyKeyWeather)_\(districtId)"
         if let data = userDefaults.data(forKey: legacyKey),
            let weather = try? JSONDecoder().decode(WeatherData.self, from: data) {
@@ -431,15 +450,15 @@ public class LocalStorageService {
         userDefaults.set(enabled, forKey: keyVibration)
     }
 
-    public func isEzanDuasiEnabled() -> Bool {
-        if userDefaults.object(forKey: keyEzanDuasi) == nil {
+    public func isAdhanSupplicationEnabled() -> Bool {
+        if userDefaults.object(forKey: keyAdhanSupplication) == nil {
             return true
         }
-        return userDefaults.bool(forKey: keyEzanDuasi)
+        return userDefaults.bool(forKey: keyAdhanSupplication)
     }
 
-    public func setEzanDuasiEnabled(_ enabled: Bool) {
-        userDefaults.set(enabled, forKey: keyEzanDuasi)
+    public func setAdhanSupplicationEnabled(_ enabled: Bool) {
+        userDefaults.set(enabled, forKey: keyAdhanSupplication)
     }
 
     public func getPrayerSoundMode(prayerName: String) -> PrayerSoundMode {
@@ -448,27 +467,27 @@ public class LocalStorageService {
            let mode = PrayerSoundMode(rawValue: val) {
             return mode
         }
-        // Geriye donuk uyumluluk: eski boolean degeri kontrol et
+        // Backward compatibility: check legacy boolean setting
         let legacyKey = "azan_enabled_\(normalizePrayerName(prayerName))"
         if userDefaults.object(forKey: legacyKey) != nil {
-            return userDefaults.bool(forKey: legacyKey) ? .ezan : .sessiz
+            return userDefaults.bool(forKey: legacyKey) ? .adhan : .silent
         }
-        return .ezan
+        return .adhan
     }
 
     public func setPrayerSoundMode(prayerName: String, mode: PrayerSoundMode) {
         let key = "prayer_sound_mode_\(normalizePrayerName(prayerName))"
         userDefaults.set(mode.rawValue, forKey: key)
         let legacyKey = "azan_enabled_\(normalizePrayerName(prayerName))"
-        userDefaults.set(mode != .sessiz, forKey: legacyKey)
+        userDefaults.set(mode != .silent, forKey: legacyKey)
     }
 
     public func isPrayerSoundEnabled(prayerName: String) -> Bool {
-        return getPrayerSoundMode(prayerName: prayerName) != .sessiz
+        return getPrayerSoundMode(prayerName: prayerName) != .silent
     }
 
     public func setPrayerSoundEnabled(prayerName: String, enabled: Bool) {
-        setPrayerSoundMode(prayerName: prayerName, mode: enabled ? .ezan : .sessiz)
+        setPrayerSoundMode(prayerName: prayerName, mode: enabled ? .adhan : .silent)
     }
 
     private func normalizePrayerName(_ name: String) -> String {

@@ -42,13 +42,13 @@ bool MediaController::isSystemAudioPlaying() {
 
 void MediaController::pauseActiveMedia() {
 #ifdef Q_OS_WIN
-    // 1. Klasik Winamp açıksa ve çalıyorsa (IPC_ISPLAYING == 1) duraklat
+    // 1. Pause classic Winamp if open and playing (IPC_ISPLAYING == 1)
     HWND hwnd = FindWindowW(L"Winamp v1.x", nullptr);
     if (hwnd && SendMessageW(hwnd, WM_USER, 0, 104) == 1) {
         SendMessageW(hwnd, WM_COMMAND, 40046, 0);
     }
 
-    // 2. Sistemde aktif çalan medya varsa (Spotify, Tarayıcı, VLC vb.) duraklat
+    // 2. Pause active system media (Spotify, Browser, VLC, etc.) if audio is playing
     if (isSystemAudioPlaying()) {
         keybd_event(VK_MEDIA_PLAY_PAUSE, 0, KEYEVENTF_EXTENDEDKEY, 0);
         keybd_event(VK_MEDIA_PLAY_PAUSE, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, 0);

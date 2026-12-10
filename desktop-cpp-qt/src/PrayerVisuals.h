@@ -1,5 +1,5 @@
-#ifndef VAKITGORSELLERI_H
-#define VAKITGORSELLERI_H
+#ifndef PRAYERVISUALS_H
+#define PRAYERVISUALS_H
 
 #include <QWidget>
 #include <QString>
@@ -7,61 +7,61 @@
 #include <QVector>
 #include <QPointF>
 
-struct VakitVeriPaketi {
-    QString ulke = "TÜRKİYE";
-    QString sehir = "İSTANBUL";
-    QString seciliYer = "ESENYURT";
-    QString miladi;
-    QString hicri;
-    QString diniGun;
-    QString saat = "00:00:00";
-    QString aktifVakit = "imsak";
-    QString sonrakiVakit;
-    QString kalanSure = "00:00:00";
-    QMap<QString, QString> vakitler;
-    QString tema = "varsayilan";
+struct PrayerDisplayData {
+    QString country = "TÜRKİYE";
+    QString city = "İSTANBUL";
+    QString selectedLocation = "ESENYURT";
+    QString gregorianDate;
+    QString hijriDate;
+    QString religiousDay;
+    QString currentTime = "00:00:00";
+    QString activePrayer = "imsak";
+    QString nextPrayer;
+    QString remainingTime = "00:00:00";
+    QMap<QString, QString> prayerTimes;
+    QString theme = "varsayilan";
 };
 
-struct YildizNoktasi {
+struct StarPoint {
     double x;
     double y;
     double r;
     double phase;
 };
 
-class VakitSaatiWidget : public QWidget {
+class PrayerClockWidget : public QWidget {
     Q_OBJECT
 public:
-    explicit VakitSaatiWidget(QWidget* parent = nullptr);
+    explicit PrayerClockWidget(QWidget* parent = nullptr);
 
-    void veriGuncelle(const VakitVeriPaketi& veri);
-    void animasyonAdimi();
+    void updateData(const PrayerDisplayData& data);
+    void stepAnimation();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    VakitVeriPaketi m_veri;
-    double m_animFaz = 0.0;
+    PrayerDisplayData m_data;
+    double m_animPhase = 0.0;
 };
 
-class GokyuzuWidget : public QWidget {
+class SkyWidget : public QWidget {
     Q_OBJECT
 public:
-    explicit GokyuzuWidget(QWidget* parent = nullptr);
+    explicit SkyWidget(QWidget* parent = nullptr);
 
-    void veriGuncelle(const VakitVeriPaketi& veri);
-    void animasyonAdimi();
+    void updateData(const PrayerDisplayData& data);
+    void stepAnimation();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    VakitVeriPaketi m_veri;
-    double m_animFaz = 0.0;
-    QVector<YildizNoktasi> m_yildizlar;
+    PrayerDisplayData m_data;
+    double m_animPhase = 0.0;
+    QVector<StarPoint> m_stars;
 
-    void yildizlariOlustur();
+    void generateStars();
 };
 
-#endif // VAKITGORSELLERI_H
+#endif // PRAYERVISUALS_H

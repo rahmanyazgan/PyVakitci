@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
-# Hazırlayan : Rahman Yazgan (rahmanyazgan@gmail.com)
-# Lisans : GPL v.3
+# Author: Rahman Yazgan (rahmanyazgan@gmail.com)
+# License: GPL v.3
 
 import re
 import shutil
@@ -116,12 +116,12 @@ class MediaController:
         if sys.platform == "win32":
             user32 = ctypes.windll.user32
 
-            # 1. Klasik Winamp açıksa ve çalıyorsa (IPC_ISPLAYING == 1) duraklat
+            # 1. Pause classic Winamp if open and playing (IPC_ISPLAYING == 1)
             hwnd = user32.FindWindowW("Winamp v1.x", None)
             if hwnd and user32.SendMessageW(hwnd, 0x0400, 0, 104) == 1:
                 user32.SendMessageW(hwnd, 0x0111, 40046, 0)
 
-            # 2. Sistemde aktif çalan herhangi bir medya varsa (Spotify, Tarayıcı, VLC vb.) duraklat
+            # 2. Pause any actively playing system media (Spotify, Browser, VLC, etc.)
             if MediaController.is_system_audio_playing():
                 user32.keybd_event(0xB3, 0, 1, 0)
                 user32.keybd_event(0xB3, 0, 3, 0)

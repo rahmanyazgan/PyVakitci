@@ -1,21 +1,21 @@
-#ifndef TEMALAR_H
-#define TEMALAR_H
+#ifndef THEMES_H
+#define THEMES_H
 
 #include <QString>
 #include <QStringList>
 #include <QMap>
 
-struct TemaVeri {
-    QString ad;
+struct ThemeData {
+    QString name;
     QString qss;
 };
 
-class Temalar {
+class Themes {
 public:
-    static QStringList getTemaAnahtarlari();
-    static const QMap<QString, TemaVeri>& getTemalar();
-    static QString getOrtakQss();
-    static QString getTemaQss(const QString& temaKey);
+    static QStringList themeKeys();
+    static const QMap<QString, ThemeData>& themes();
+    static QString commonQss();
+    static QString themeQss(const QString& themeKey);
 };
 
-#endif // TEMALAR_H
+#endif // THEMES_H

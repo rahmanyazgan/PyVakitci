@@ -65,7 +65,7 @@ class PreferencesManager(context: Context) {
         get() = prefs.getString(KEY_THEME, "varsayilan") ?: "varsayilan"
         set(value) = prefs.edit().putString(KEY_THEME, value).apply()
 
-    /** Uygulama dili (L10n.SUPPORTED). Kayıt yoksa sistem dili algılanır. */
+    /** App language code from L10n.SUPPORTED, defaulting to system locale. */
     fun getLanguage(): String =
         prefs.getString(L10n.KEY_LANGUAGE, null) ?: L10n.detectSystemLanguage()
 
@@ -150,7 +150,7 @@ class PreferencesManager(context: Context) {
         val customName = prefs.getString(PREFIX_AZAN_DISPLAY_NAME + key, null)
         if (!customName.isNullOrEmpty()) return customName
         val sound = getPrayerSound(key)
-        // Yerleşik sesler seçili dile çevrilir (L10n), diğerleri dosya adıyla gösterilir
+        // Localize built-in sound names; fall back to file name for custom audio
         return L10n.soundName(sound) ?: sound.substringAfterLast("/")
     }
 

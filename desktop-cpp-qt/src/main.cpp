@@ -24,9 +24,8 @@ int main(int argc, char *argv[]) {
     QStringList args = app.arguments();
     int idx = args.indexOf("--grab-test");
     if (idx >= 0 && idx + 1 < args.size()) {
-        w.testEkranGoruntuleriAl(args[idx + 1]);
+        w.captureTestScreenshots(args[idx + 1]);
     }
 
     return app.exec();
 }
-

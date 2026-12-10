@@ -7,17 +7,16 @@ import androidx.compose.runtime.setValue
 import java.util.Locale
 
 /**
- * PyVakitci Mobil çoklu dil (i18n) yöneticisi.
+ * Multi-language (i18n) manager for PyVakitci Mobile.
  *
- * Desteklenen diller (18): tr (varsayılan), en, de, zh, ja, ru, hi, it, es, fr, bn, pt, nb, sv, nl, az, id, ko.
- * [lang] bir Compose state'idir; değiştiğinde onu okuyan tüm composable'lar
- * otomatik olarak yeniden çizilir (uygulamayı yeniden başlatmaya gerek yoktur).
+ * Supported languages (18): tr (default), en, de, zh, ja, ru, hi, it, es, fr, bn, pt, nb, sv, nl, az, id, ko.
+ * [lang] is a Compose state, so updating it recomposes all readers without restarting the app.
  *
- * Lisans kuralı: Türkçe -> GPLv3_TR.html, diğer tüm diller -> GPLv3_EN.html
+ * License rule: Turkish -> GPLv3_TR.html, all other languages -> GPLv3_EN.html.
  */
 object L10n {
 
-    /** Dil kodu -> yerel dil adı (alfabetik sıralı, ayarlar seçicisi için). */
+    /** Language code -> native display name (sorted alphabetically for the settings picker). */
     val SUPPORTED: LinkedHashMap<String, String> = linkedMapOf(
         "az" to "Azərbaycan dili",
         "id" to "Bahasa Indonesia",
@@ -39,7 +38,7 @@ object L10n {
         "ko" to "한국어",
     )
 
-    /** Çeviri tablosundaki (TABLE) sabit sütun sırası. */
+    /** Fixed column order for the translation [TABLE]. */
     private val CODES = listOf(
         "tr", "en", "de", "zh", "ja", "ru", "hi", "it", "es",
         "fr", "bn", "pt", "nb", "sv", "nl", "az", "id", "ko"
@@ -54,7 +53,7 @@ object L10n {
     @Volatile
     private var initialized = false
 
-    /** Kayıtlı dili yükler; kayıt yoksa sistem dilini algılar. */
+    /** Loads the persisted language or falls back to the system locale. */
     fun init(context: Context) {
         if (initialized) return
         val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -62,7 +61,7 @@ object L10n {
         initialized = true
     }
 
-    /** Dili değiştirir ve kalıcı olarak kaydeder. */
+    /** Updates and persists the selected language code. */
     fun setLanguage(context: Context, code: String) {
         val c = normalize(code)
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -105,7 +104,7 @@ object L10n {
         else -> Locale("tr", "TR")
     }
 
-    /** Lisans dosyası: Türkçe için GPLv3_TR.html, diğer tüm dillerde GPLv3_EN.html */
+    /** License asset file: GPLv3_TR.html for Turkish, GPLv3_EN.html for all other languages. */
     fun licenseAssetFile(): String = if (lang == "tr") "GPLv3_TR.html" else "GPLv3_EN.html"
 
     fun t(key: String): String {
@@ -126,46 +125,61 @@ object L10n {
         "dua" to "p_dua", "sela" to "p_sela", "cuma" to "p_sela"
     )
 
-    /** Dahili Türkçe vakit adını (İmsak, Öğle, ...) seçili dile çevirir. */
-    fun prayerFromTr(name: String): String {
+    /** Translates an internal Turkish prayer name (e.g. "İmsak", "Öğle") to the active language. */
+    fun prayerName(name: String): String {
         val k = name.trim().lowercase(Locale("tr", "TR"))
         return TR_PRAYER_KEYS[k]?.let { t(it) } ?: name
     }
 
-    /** Open-Meteo hava durumu kodunu seçili dile çevirir. */
+    /** Translates an Open-Meteo WMO weather code to the active language. */
     fun weather(code: Int): String = t(
         when (code) {
             0 -> "wc_0"
             1 -> "wc_1"
             2 -> "wc_2"
             3 -> "wc_3"
-            45, 48 -> "wc_fog"
-            51, 53, 55 -> "wc_drizzle"
-            61, 63 -> "wc_rain"
-            65 -> "wc_heavy_rain"
-            71, 73, 75 -> "wc_snow"
-            80, 81, 82 -> "wc_showers"
-            95, 96, 99 -> "wc_storm"
-            else -> "wc_clear"
+            45 -> "wc_45"
+            48 -> "wc_48"
+            51 -> "wc_51"
+            53 -> "wc_53"
+            55 -> "wc_55"
+            56, 57 -> "wc_56"
+            61 -> "wc_61"
+            63 -> "wc_63"
+            65 -> "wc_65"
+            66, 67 -> "wc_66"
+            71 -> "wc_71"
+            73 -> "wc_73"
+            75 -> "wc_75"
+            77 -> "wc_77"
+            80 -> "wc_80"
+            81 -> "wc_81"
+            82 -> "wc_82"
+            85 -> "wc_85"
+            86 -> "wc_86"
+            95 -> "wc_95"
+            96 -> "wc_96"
+            99 -> "wc_99"
+            else -> "wc_0"
         }
     )
 
-    /** Yerleşik ses dosyası adını seçili dile çevirir; bilinmiyorsa null döner. */
+    /** Translates a built-in sound resource key, or returns null if unknown. */
     fun soundName(raw: String): String? {
         val key = "snd_$raw"
         return if (TABLE.containsKey(key)) t(key) else null
     }
 
-    // Sütun sırası: tr, en, de, zh, ja, ru, hi, it, es, fr, bn, pt, nb, sv, nl, az, id, ko
+    // Column order: tr, en, de, zh, ja, ru, hi, it, es, fr, bn, pt, nb, sv, nl, az, id, ko
     private val TABLE: Map<String, Array<String>> = mapOf(
-        // Alt menü
+        // Bottom navigation
         "nav_vakit" to arrayOf("Vakit", "Times", "Zeiten", "时间", "時刻", "Время", "समय", "Orari", "Horarios", "Horaires", "ওয়াক্ত", "Horários", "Tider", "Tider", "Tijden", "Vaxt", "Jadwal", "시간"),
         "nav_hava" to arrayOf("Hava", "Weather", "Wetter", "天气", "天気", "Погода", "मौसम", "Meteo", "Clima", "Météo", "আবহাওয়া", "Tempo", "Vær", "Väder", "Weer", "Hava", "Cuaca", "날씨"),
         "nav_kible" to arrayOf("Kıble", "Qibla", "Qibla", "朝向", "キブラ", "Кибла", "क़िबला", "Qibla", "Alquibla", "Qibla", "কিবলা", "Qibla", "Qibla", "Qibla", "Qibla", "Qiblə", "Kiblat", "키블라"),
         "nav_sesler" to arrayOf("Sesler", "Sounds", "Töne", "声音", "サウンド", "Звуки", "ध्वनि", "Suoni", "Sonidos", "Sons", "শব্দ", "Sons", "Lyder", "Ljud", "Geluid", "Səslər", "Suara", "소리"),
         "nav_ayarlar" to arrayOf("Ayarlar", "Settings", "Einstellungen", "设置", "設定", "Настройки", "सेटिंग्स", "Impostazioni", "Ajustes", "Paramètres", "সেটিংস", "Configurações", "Innstillinger", "Inställningar", "Instellingen", "Ayarlar", "Pengaturan", "설정"),
 
-        // Vakit adları
+        // Prayer names
         "p_imsak" to arrayOf("İmsak", "Fajr", "Fadschr", "晨礼", "ファジュル", "Фаджр", "फ़ज्र", "Fajr", "Fajr", "Fajr", "ফজর", "Fajr", "Fajr", "Fajr", "Fajr", "İmsak", "Subuh", "파즈르"),
         "p_sabah" to arrayOf("Sabah", "Fajr", "Fadschr", "晨礼", "ファジュル", "Фаджр", "फ़ज्र", "Fajr", "Fajr", "Fajr", "ফজর", "Fajr", "Fajr", "Fajr", "Fajr", "Sübh", "Subuh", "파즈르"),
         "p_gunes" to arrayOf("Güneş", "Sunrise", "Sonnenaufgang", "日出", "日の出", "Восход", "सूर्योदय", "Alba", "Amanecer", "Lever du soleil", "সূর্যোদয়", "Nascer do Sol", "Soloppgang", "Soluppgång", "Zonsopgang", "Günəş", "Terbit", "일출"),
@@ -176,7 +190,7 @@ object L10n {
         "p_dua" to arrayOf("Dua", "Dua", "Dua", "杜阿", "ドゥアー", "Дуа", "अज़ान की दुआ", "Supplica dopo l'Adhan", "Súplica tras el Adhan", "Invocation après l'Adhan", "আজানের দোয়া", "Súplica após o Adhan", "Dua", "Dua", "Dua", "Dua", "Doa", "두아"),
         "p_sela" to arrayOf("Sela", "Sala", "Sala", "赞礼", "サラー", "Сала", "जुमा सला", "Salat del Venerdì", "Sala del Viernes", "Prière du Vendredi", "জুমার সালাত", "Sela de Sexta-feira", "Sala", "Sala", "Sala", "Sala", "Sela", "살라"),
 
-        // Kalan süre
+        // Remaining time
         "rem_time" to arrayOf("Kalan Süre", "Remaining Time", "Verbleibende Zeit", "剩余时间", "残り時間", "Оставшееся время", "शेष समय", "Tempo Rimanente", "Tiempo Restante", "Temps Restant", "বাকি সময়", "Tempo Restante", "Gjenstående tid", "Återstående tid", "Resterende tijd", "Qalan vaxt", "Sisa Waktu", "남은 시간"),
         "rem_imsak" to arrayOf("İmsak'a Kalan", "Until Fajr", "Bis Fadschr", "距晨礼还有", "ファジュルまで", "До Фаджра", "फ़ज्र तक शेष", "Al Fajr", "Para Fajr", "Avant Fajr", "ফজর পর্যন্ত বাকি", "Para Fajr", "Til Fajr", "Till Fajr", "Tot Fajr", "İmsaka qalan", "Menuju Subuh", "파즈르까지"),
         "rem_gunes" to arrayOf("Güneş'e Kalan", "Until Sunrise", "Bis Sonnenaufgang", "距日出还有", "日の出まで", "До восхода", "सूर्योदय तक शेष", "All'Alba", "Para Amanecer", "Avant Lever", "সূর্যোদয় পর্যন্ত বাকি", "Para Nascer do Sol", "Til soloppgang", "Till soluppgång", "Tot zonsopgang", "Günəşə qalan", "Menuju Terbit", "일출까지"),
@@ -185,30 +199,49 @@ object L10n {
         "rem_aksam" to arrayOf("Akşam'a Kalan", "Until Maghrib", "Bis Maghrib", "距昏礼还有", "マグリブまで", "До Магриба", "मग़रिब तक शेष", "Al Maghrib", "Para Maghrib", "Avant Maghrib", "মাগরিব পর্যন্ত বাকি", "Para Maghrib", "Til Maghrib", "Till Maghrib", "Tot Maghrib", "Məğribə qalan", "Menuju Maghrib", "마그립까지"),
         "rem_yatsi" to arrayOf("Yatsı'ya Kalan", "Until Isha", "Bis Ischa", "距宵礼还有", "イシャーまで", "До Иши", "इशा तक शेष", "All'Isha", "Para Isha", "Avant Isha", "ইশা পর্যন্ত বাকি", "Para Isha", "Til Isha", "Till Isha", "Tot Isha", "İşaya qalan", "Menuju Isya", "이샤까지"),
 
-        // Ana ekran
+        // Home screen
         "h_time_of" to arrayOf("%s VAKTİ", "%s TIME", "%s-ZEIT", "%s时间", "%sの時間", "ВРЕМЯ: %s", "%s का समय", "ORA DI %s", "HORA DE %s", "HEURE DE %s", "%s এর সময়", "HORA DE %s", "%s-TID", "%s-TID", "%s-TIJD", "%s VAXTI", "WAKTU %s", "%s 시간"),
         "h_source" to arrayOf("Kaynak: diyanet.gov.tr", "Source: diyanet.gov.tr", "Quelle: diyanet.gov.tr", "来源：diyanet.gov.tr", "出典: diyanet.gov.tr", "Источник: diyanet.gov.tr", "स्रोत: diyanet.gov.tr", "Fonte: diyanet.gov.tr", "Fuente: diyanet.gov.tr", "Source : diyanet.gov.tr", "উৎস: diyanet.gov.tr", "Fonte: diyanet.gov.tr", "Kilde: diyanet.gov.tr", "Källa: diyanet.gov.tr", "Bron: diyanet.gov.tr", "Mənbə: diyanet.gov.tr", "Sumber: diyanet.gov.tr", "출처: diyanet.gov.tr"),
 
-        // Hava durumu
+        // Weather
         "w_feels" to arrayOf("Hissedilen", "Feels like", "Gefühlt", "体感", "体感", "Ощущается", "महसूस", "Percepita", "Sensación", "Ressenti", "অনুভূত", "Sensação", "Føles som", "Känns som", "Gevoelstemp.", "Hiss olunan", "Terasa seperti", "체감 온도"),
-        "w_humidity" to arrayOf("Nem", "Humidity", "Luftfeuchte", "湿度", "湿度", "Влажность", "आर्द्रता", "Umidità", "Humedad", "Humidité", "আর্দ্রতা", "Umidade", "Luftfuktighet", "Luftfuktighet", "Luchtvochtigheid", "Rütubət", "Kelembapan", "습도"),
-        "w_wind" to arrayOf("Rüzgar", "Wind", "Wind", "风速", "風速", "Ветер", "हवा", "Vento", "Viento", "Vent", "বাতাস", "Vento", "Vind", "Vind", "Wind", "Külək", "Angin", "바람"),
+        "w_humidity" to arrayOf("Nem Oranı", "Humidity", "Feuchtigkeit", "湿度", "湿度", "Влажность", "आर्द्रता", "Umidità", "Humedad", "Humidité", "আর্দ্রতা", "Umidade", "Luftfuktighet", "Luftfuktighet", "Luchtvochtigheid", "Rütubət", "Kelembapan", "습도"),
+        "w_wind" to arrayOf("Rüzgâr", "Wind", "Wind", "风速", "風速", "Ветер", "हवा", "Vento", "Viento", "Vent", "বাতাস", "Vento", "Vind", "Vind", "Wind", "Külək", "Angin", "바람"),
         "w_wind_unit" to arrayOf("km/s", "km/h", "km/h", "公里/时", "km/h", "км/ч", "km/h", "km/h", "km/h", "km/h", "কিমি/ঘণ্টা", "km/h", "km/t", "km/h", "km/u", "km/saat", "km/jam", "km/h"),
-        "w_forecast" to arrayOf("5 Günlük Hava Tahmini", "5-Day Forecast", "5-Tage-Vorhersage", "5天天气预报", "5日間の天気予報", "Прогноз на 5 дней", "दैनिक पूर्वानुमान", "Previsioni Giornaliere", "Pronóstico Diario", "Prévisions Quotidiennes", "দৈনিক পূর্বাভাস", "Previsão Diária", "5-dagers varsel", "5-dagarsprognos", "5-daagse verwachting", "5 günlük hava proqnozu", "Prakiraan 5 Hari", "5일 날씨 예보"),
-        "wc_0" to arrayOf("Açık ve Güneşli", "Clear and Sunny", "Klar und sonnig", "晴朗", "快晴", "Ясно и солнечно", "साफ़ आसमान", "Cielo sereno", "Cielo despejado", "Ciel dégagé", "পরিষ্কার আকাশ", "Céu limpo", "Klart og sol", "Klart och soligt", "Helder en zonnig", "Açıq və günəşli", "Cerah", "맑음"),
-        "wc_1" to arrayOf("Çoğunlukla Açık", "Mostly Clear", "Überwiegend klar", "大部晴朗", "おおむね晴れ", "Преимущественно ясно", "अधिकांशतः साफ़", "Prevalentemente sereno", "Mayormente despejado", "Généralement dégagé", "বেশিরভাগ পরিষ্কার", "Predominantemente limpo", "For det meste klart", "Mestadels klart", "Overwegend helder", "Əsasən açıq", "Sebagian besar cerah", "대체로 맑음"),
-        "wc_2" to arrayOf("Parçalı Bulutlu", "Partly Cloudy", "Teilweise bewölkt", "局部多云", "晴れ時々曇り", "Переменная облачность", "आंशिक रूप से बादल", "Parzialmente nuvoloso", "Parcialmente nublado", "Partiellement nuageux", "আংশিক মেঘলা", "Parcialmente nublado", "Delvis skyet", "Halvklart", "Half bewolkt", "Dəyişkən buludlu", "Berawan sebagian", "구름 조금"),
-        "wc_3" to arrayOf("Bulutlu", "Cloudy", "Bewölkt", "多云", "曇り", "Облачно", "घने बादल", "Coperto", "Nublado", "Couvert", "মেঘাচ্ছন্ন", "Nublado", "Overskyet", "Molnigt", "Bewolkt", "Buludlu", "Berawan", "흐림"),
-        "wc_fog" to arrayOf("Sisli", "Foggy", "Neblig", "有雾", "霧", "Туман", "कोहरा", "Nebbia", "Niebla", "Brouillard", "কুয়াশা", "Nevoeiro", "Tåke", "Dimma", "Mist", "Dumanlı", "Berkabut", "안개"),
-        "wc_drizzle" to arrayOf("Çiseleyen Yağmur", "Drizzle", "Nieselregen", "毛毛雨", "霧雨", "Морось", "बूंदाबांदी", "Pioggerella", "Llovizna", "Bruine", "ঝিরিঝিরি বৃষ্টি", "Garoa", "Yr", "Duggregn", "Motregen", "Çiskinli yağış", "Gerimis", "이슬비"),
-        "wc_rain" to arrayOf("Yağmurlu", "Rainy", "Regnerisch", "有雨", "雨", "Дождь", "बारिश", "Pioggia", "Lluvia", "Pluie", "বৃষ্টি", "Chuva", "Regn", "Regn", "Regen", "Yağışlı", "Hujan", "비"),
-        "wc_heavy_rain" to arrayOf("Kuvvetli Yağmur", "Heavy Rain", "Starkregen", "大雨", "大雨", "Сильный дождь", "भारी बारिश", "Pioggia forte", "Lluvia intensa", "Forte pluie", "ভারী বৃষ্টি", "Chuva forte", "Kraftig regn", "Kraftigt regn", "Zware regen", "Güclü yağış", "Hujan lebat", "폭우"),
-        "wc_snow" to arrayOf("Kar Yağışlı", "Snowy", "Schneefall", "有雪", "雪", "Снег", "बर्फ़बारी", "Neve", "Nieve", "Neige", "তুষারপাত", "Neve", "Snø", "Snö", "Sneeuw", "Qarlı", "Bersalju", "눈"),
-        "wc_showers" to arrayOf("Sağanak Yağış", "Showers", "Regenschauer", "阵雨", "にわか雨", "Ливень", "बौछारें", "Rovesci", "Chubascos", "Averses", "বর্ষণ", "Pancadas de chuva", "Regnbyger", "Regnskurar", "Buien", "Leysan yağış", "Hujan lokal", "소나기"),
-        "wc_storm" to arrayOf("Gök Gürültülü Fırtına", "Thunderstorm", "Gewitter", "雷暴", "雷雨", "Гроза", "गरज के साथ तूफ़ान", "Temporale", "Tormenta", "Orage", "বজ্রঝড়", "Tempestade", "Tordenvær", "Åskväder", "Onweer", "Şimşəkli fırtına", "Badai petir", "뇌우"),
-        "wc_clear" to arrayOf("Açık", "Clear", "Klar", "晴", "晴れ", "Ясно", "साफ़ आसमान", "Cielo sereno", "Cielo despejado", "Ciel dégagé", "পরিষ্কার আকাশ", "Céu limpo", "Klart", "Klart", "Helder", "Açıq", "Cerah", "맑음"),
+        "w_forecast" to arrayOf("5 GÜNLÜK TAHMİN", "5-DAY FORECAST", "5-TAGE-PROGNOSE", "5 天天气预报", "5日間天気予報", "ПРОГНОЗ НА 5 ДНЕЙ", "5 दिवसीय पूर्वानुमान", "PREVISIONI A 5 GIORNI", "PRONÓSTICO DE 5 DÍAS", "PRÉVISIONS SUR 5 JOURS", "৫ দিনের পূর্বাভাস", "PREVISÃO DE 5 DIAS", "5-DAGERSVARSEL", "5-DAGARSPROGNOS", "5-DAAGSE VERWACHTING", "5 GÜNLÜK PROQNOZ", "PRAKIRAAN 5 HARI", "5일 일기 예보"),
+        "w_today" to arrayOf("Bugün", "Today", "Heute", "今天", "今日", "Сегодня", "आज", "Oggi", "Hoy", "Aujourd'hui", "আজ", "Hoje", "I dag", "Idag", "Vandaag", "Bu gün", "Hari Ini", "오늘"),
+        "w_high" to arrayOf("En Yüksek", "High", "Max", "最高", "最高", "Макс", "अधिकतम", "Max", "Máx", "Max", "সর্বোচ্চ", "Máx", "Maks", "Max", "Max", "Maks", "Maks", "최고"),
+        "w_low" to arrayOf("En Düşük", "Low", "Min", "最低", "最低", "Мин", "न्यूनतम", "Min", "Mín", "Min", "সর্বনিম্ন", "Mín", "Min", "Min", "Min", "Min", "Min", "최저"),
+        "w_refresh" to arrayOf("Yenile", "Refresh", "Aktualisieren", "刷新", "更新", "Обновить", "ताज़ा करें", "Aggiorna", "Actualizar", "Actualiser", "রিফ্রেশ", "Atualizar", "Oppdater", "Uppdatera", "Vernieuwen", "Yenilə", "Muat Ulang", "새로고침"),
+        "w_time" to arrayOf("Saat: %s", "Time: %s", "Uhr: %s", "时间: %s", "時刻: %s", "Время: %s", "समय: %s", "Ora: %s", "Hora: %s", "Heure : %s", "সময়: %s", "Hora: %s", "Kl.: %s", "Tid: %s", "Tijd: %s", "Saat: %s", "Waktu: %s", "시간: %s"),
+        "wc_0" to arrayOf("Açık", "Clear sky", "Klarer Himmel", "晴朗", "快晴", "Ясно", "साफ़ आसमान", "Cielo sereno", "Cielo despejado", "Ciel dégagé", "পরিষ্কার আকাশ", "Céu limpo", "Klar himmel", "Klar himmel", "Heldere hemel", "Açıq səma", "Cerah", "맑음"),
+        "wc_1" to arrayOf("Az Bulutlu", "Mainly clear", "Überwiegend klar", "大部晴朗", "ほぼ快晴", "Преимущественно ясно", "अधिकांशतः साफ़", "Prevalentemente sereno", "Mayormente despejado", "Principalement dégagé", "বেশিরভাগ পরিষ্কার", "Predominantemente limpo", "Hovedsakelig klart", "Mestadels klart", "Overwegend helder", "Əsasən açıq", "Cerah berawan", "대체로 맑음"),
+        "wc_2" to arrayOf("Parçalı Bulutlu", "Partly cloudy", "Teilweise bewölkt", "局部多云", "晴れ時々曇り", "Переменная облачность", "आंशिक रूप से बादल", "Parzialmente nuvoloso", "Parcialmente nublado", "Partiellement nuageux", "আংশিক মেঘলা", "Parcialmente nublado", "Delvis skyet", "Delvis molnigt", "Gedeeltelijk bewolkt", "Dəyişkən buludlu", "Berawan sebagian", "구름 조금"),
+        "wc_3" to arrayOf("Çok Bulutlu", "Overcast", "Bedeckt", "阴天", "曇り", "Пасмурно", "घने बादल", "Coperto", "Nublado", "Couvert", "মেঘাচ্ছন্ন", "Encoberto", "Overskyet", "Mulet", "Bewolkt", "Buludlu", "Mendung", "흐림"),
+        "wc_45" to arrayOf("Sisli", "Foggy", "Nebel", "有雾", "霧", "Туман", "कोहरा", "Nebbia", "Niebla", "Brouillard", "কুয়াশা", "Nevoeiro", "Tåke", "Dimma", "Mist", "Dumanlı", "Berkabut", "안개"),
+        "wc_48" to arrayOf("Kırağılı Sis", "Depositing rime fog", "Raureifnebel", "白霜雾", "着氷性の霧", "Изморозь", "पाला कोहरा", "Nebbia con brina", "Niebla con escarcha", "Brouillard givrant", "হিম কুয়াশা", "Nevoeiro com geada", "Rimtåke", "Rimfrostdimma", "Aanvriezende mist", "Qırovlu duman", "Kabut beku", "서리 안개"),
+        "wc_51" to arrayOf("Hafif Çisenti", "Light drizzle", "Leichter Nieselregen", "微毛毛雨", "弱い霧雨", "Легкая морось", "हल्की बूंदाबांदी", "Pioviggine leggera", "Llovizna ligera", "Bruine légère", "হালকা গুঁড়ি গুঁড়ি বৃষ্টি", "Garoa leve", "Lett yr", "Lätt duggregn", "Lichte motregen", "Yüngül çiskin", "Gerimis ringan", "약한 이슬비"),
+        "wc_53" to arrayOf("Orta Çisenti", "Moderate drizzle", "Mäßiger Nieselregen", "毛毛雨", "霧雨", "Умеренная морось", "मध्यम बूंदाबांदी", "Pioviggine moderata", "Llovizna moderada", "Bruine modérée", "মাঝারি গুঁড়ি গুঁড়ি বৃষ্টি", "Garoa moderada", "Moderat yr", "Måttligt duggregn", "Matige motregen", "Orta çiskin", "Gerimis sedang", "보통 이슬비"),
+        "wc_55" to arrayOf("Yoğun Çisenti", "Dense drizzle", "Dichter Nieselregen", "稠密毛毛雨", "強い霧雨", "Густая морось", "घनी बूंदाबांदी", "Pioviggine fitta", "Llovizna densa", "Bruine dense", "ঘন গুঁড়ি গুঁড়ি বৃষ্টি", "Garoa densa", "Tett yr", "Tätt duggregn", "Dichte motregen", "Sıx çiskin", "Gerimis lebat", "강한 이슬비"),
+        "wc_56" to arrayOf("Dondurucu Çisenti", "Freezing drizzle", "Gefrierender Nieselregen", "冻毛毛雨", "着氷性の霧雨", "Замерзающая морось", "बर्फ़ीली बूंदाबांदी", "Pioviggine congelantesi", "Llovizna helada", "Bruine verglaçante", "হিমায়িত গুঁড়ি গুঁড়ি বৃষ্টি", "Garoa congelante", "Underkjølt yr", "Underkylt duggregn", "Aanvriezende motregen", "Dondurucu çiskin", "Gerimis membeku", "어는 이슬비"),
+        "wc_61" to arrayOf("Hafif Yağmurlu", "Slight rain", "Leichter Regen", "小雨", "弱い雨", "Небольшой дождь", "हल्की बारिश", "Pioggia debole", "Lluvia ligera", "Pluie légère", "হালকা বৃষ্টি", "Chuva fraca", "Lett regn", "Lätt regn", "Lichte regen", "Yüngül yağış", "Hujan ringan", "약한 비"),
+        "wc_63" to arrayOf("Yağmurlu", "Moderate rain", "Mäßiger Regen", "中雨", "雨", "Дождь", "बारिश", "Pioggia moderata", "Lluvia moderada", "Pluie modérée", "বৃষ্টি", "Chuva moderada", "Moderat regn", "Måttligt regn", "Matige regen", "Orta yağış", "Hujan sedang", "보통 비"),
+        "wc_65" to arrayOf("Kuvvetli Yağmur", "Heavy rain", "Starker Regen", "大雨", "強い雨", "Сильный дождь", "भारी बारिश", "Pioggia forte", "Lluvia fuerte", "Forte pluie", "ভারী বৃষ্টি", "Chuva forte", "Kraftig regn", "Kraftigt regn", "Zware regen", "Güclü yağış", "Hujan lebat", "강한 비"),
+        "wc_66" to arrayOf("Dondurucu Yağmur", "Freezing rain", "Gefrierender Regen", "冻雨", "着氷性の雨", "Ледяной дождь", "बर्फ़ीली बारिश", "Pioggia congelantesi", "Lluvia helada", "Pluie verglaçante", "হিমায়িত বৃষ্টি", "Chuva congelante", "Underkjølt regn", "Underkylt regn", "IJzel", "Dondurucu yağış", "Hujan membeku", "어는 비"),
+        "wc_71" to arrayOf("Hafif Kar", "Slight snow", "Leichter Schneefall", "小雪", "弱い雪", "Небольшой снег", "हल्की बर्फबारी", "Neve debole", "Nieve ligera", "Neige légère", "হালকা তুষারপাত", "Neve fraca", "Lett snøfall", "Lätt snöfall", "Lichte sneeuwval", "Yüngül qar", "Salju ringan", "약한 눈"),
+        "wc_73" to arrayOf("Kar Yağışlı", "Moderate snow", "Mäßiger Schneefall", "中雪", "雪", "Снегопад", "बर्फबारी", "Nevicata", "Nieve moderada", "Chute de neige", "তুষারপাত", "Neve moderada", "Moderat snøfall", "Måttligt snöfall", "Matige sneeuwval", "Orta qar", "Salju sedang", "보통 눈"),
+        "wc_75" to arrayOf("Yoğun Kar", "Heavy snow", "Starker Schneefall", "大雪", "強い雪", "Сильный снегопад", "भारी बर्फबारी", "Forte nevicata", "Nieve intensa", "Forte neige", "ভারী তুষারপাত", "Neve forte", "Kraftig snøfall", "Kraftigt snöfall", "Zware sneeuwval", "Güclü qar", "Salju lebat", "강한 눈"),
+        "wc_77" to arrayOf("Kar Taneleri", "Snow grains", "Griesel", "雪粒", "細氷", "Снежные зерна", "बर्फ़ के कण", "Granelli di neve", "Granos de nieve", "Grains de neige", "তুষার কণা", "Grãos de neve", "Snøkorn", "Snökorn", "Sneeuwkorrels", "Qar dənələri", "Butiran salju", "싸락눈"),
+        "wc_80" to arrayOf("Hafif Sağanak", "Slight rain showers", "Leichter Schauer", "微阵雨", "にわか雨", "Кратковременный дождь", "हल्की बौछारें", "Rovescio leggero", "Chubascos ligeros", "Averses légères", "হালকা পশলা বৃষ্টি", "Pancadas leves", "Lette regnbyger", "Lätta regnskurar", "Lichte regenbuien", "Yüngül leysan", "Hujan lokal ringan", "약한 소나기"),
+        "wc_81" to arrayOf("Orta Sağanak", "Moderate rain showers", "Mäßiger Schauer", "阵雨", "強いにわか雨", "Ливень", "बौछारें", "Rovescio moderato", "Chubascos", "Averses", "পশলা বৃষ্টি", "Pancadas de chuva", "Moderate regnbyger", "Måttliga regnskurar", "Matige regenbuien", "Orta leysan", "Hujan lokal sedang", "보통 소나기"),
+        "wc_82" to arrayOf("Şiddetli Sağanak", "Violent rain showers", "Heftiger Schauer", "暴阵雨", "激しいにわか雨", "Сильный ливень", "भीषण बौछारें", "Rovescio violento", "Chubascos violentos", "Violentes averses", "প্রবল বৃষ্টিপাত", "Pancadas violentas", "Kraftige regnbyger", "Kraftiga regnskurar", "Hevige regenbuien", "Güclü leysan", "Hujan lokal sangat lebat", "강한 소나기"),
+        "wc_85" to arrayOf("Hafif Kar Sağanağı", "Slight snow showers", "Leichter Schneeschauer", "小阵雪", "にわか雪", "Снежный заряд", "हल्की बर्फ़ीली बौछारें", "Rovescio di neve debole", "Chubascos de nieve ligeros", "Averses de neige légères", "হালকা তুষারঝড়", "Pancadas de neve leves", "Lette snøbyger", "Lätta snöbyar", "Lichte sneeuwbuien", "Yüngül qar leysanı", "Hujan salju ringan", "약한 소낙눈"),
+        "wc_86" to arrayOf("Yoğun Kar Sağanağı", "Heavy snow showers", "Starker Schneeschauer", "大阵雪", "激しいにわか雪", "Сильный снежный заряд", "भारी बर्फ़ीली बौछारें", "Rovescio di neve forte", "Chubascos de nieve intensos", "Fortes averses de neige", "ভারী তুষারঝড়", "Pancadas de neve fortes", "Kraftige snøbyger", "Kraftiga snöbyar", "Zware sneeuwbuien", "Güclü qar leysanı", "Hujan salju lebat", "강한 소낙눈"),
+        "wc_95" to arrayOf("Gök Gürültülü Fırtına", "Thunderstorm", "Gewitter", "雷阵雨", "雷雨", "Гроза", "गरज के साथ तूफ़ान", "Temporale", "Tormenta eléctrica", "Orage", "বজ্রপাতসহ ঝড়", "Trovoada", "Tordenvær", "Åskväder", "Onweer", "Şimşəkli tufan", "Badai petir", "뇌우"),
+        "wc_96" to arrayOf("Dolu Fırtınası", "Thunderstorm with hail", "Gewitter mit Hagel", "雷阵雨伴有冰雹", "雹を伴う雷雨", "Гроза с градом", "ओलों के साथ तूफ़ान", "Temporale con grandine", "Tormenta con granizo", "Orage avec grêle", "শিলাবৃষ্টিসহ ঝড়", "Trovoada com granizo", "Tordenvær med hagl", "Åskväder med hagel", "Onweer met hagel", "Dolu ilə tufan", "Badai petir disertai hujan es", "우박을 동반한 뇌우"),
+        "wc_99" to arrayOf("Şiddetli Dolu Fırtınası", "Heavy thunderstorm with hail", "Schweres Hagelgewitter", "强雷阵雨伴有强冰雹", "激しい雹を伴う雷雨", "Сильная гроза с градом", "भारी ओलों के साथ तूफ़ान", "Forte temporale con grandine", "Tormenta severa con granizo", "Violent orage de grêle", "ভারী শিলাবৃষ্টিসহ তীব্র ঝড়", "Trovoada severa com granizo", "Kraftig tordenvær med hagl", "Kraftigt åskväder med hagel", "Zwaar onweer met hagel", "Güclü dolu ilə tufan", "Badai petir hebat disertai hujan es", "강한 우박을 동반한 뇌우"),
 
-        // Kıble
+        // Qibla
         "q_title" to arrayOf("Kıble Pusulası", "Qibla Compass", "Qibla-Kompass", "基卜拉罗盘", "キブラコンパス", "Компас Киблы", "क़िबला कम्पास", "Bussola Qibla", "Brújula Alquibla", "Boussole Qibla", "কিবলা কম্পাস", "Bússola Qibla", "Qibla-kompass", "Qibla-kompass", "Qibla-kompas", "Qiblə Kompası", "Kompas Kiblat", "키블라 나침반"),
         "q_live_gps" to arrayOf("Canlı GPS", "Live GPS", "Live-GPS", "实时GPS", "ライブGPS", "GPS онлайн", "लाइव जीपीएस", "GPS in tempo reale", "GPS en Vivo", "GPS en direct", "লাইভ জিপিএস", "GPS em Tempo Real", "Sanntids-GPS", "Live-GPS", "Live GPS", "Canlı GPS", "GPS Langsung", "실시간 GPS"),
         "q_saved_loc" to arrayOf("Kayıtlı Konum", "Saved Location", "Gespeicherter Ort", "已保存位置", "保存済みの位置", "Сохранённое место", "सहेजा गया स्थान", "Posizione salvata", "Ubicación Guardada", "Position enregistrée", "সংরক্ষিত অবস্থান", "Localização Salva", "Lagret posisjon", "Sparad plats", "Opgeslagen locatie", "Yadda saxlanılan məkan", "Lokasi Tersimpan", "저장된 위치"),
@@ -221,7 +254,7 @@ object L10n {
         "q_desc_turn" to arrayOf("Cihazı yatay tutup altın ibre tepeye gelene kadar dönünüz.", "Hold your device flat and turn until the golden needle points up.", "Halten Sie das Gerät waagerecht und drehen Sie es, bis die goldene Nadel nach oben zeigt.", "请将设备水平放置并转动，直到金色指针指向上方。", "端末を水平に持ち、金色の針が上を向くまで回してください。", "Держите устройство горизонтально и поворачивайте, пока золотая стрелка не укажет вверх.", "फ़ोन को हरी रेखा के साथ संरेखित होने तक घुमाएं", "Ruota il telefono finché non si allinea con la linea verde", "Gire su teléfono hasta alinearlo con la línea verde", "Tournez votre téléphone pour l'aligner avec la ligne verte", "সবুজ লাইনের সাথে না মেলা পর্যন্ত ফোনটি ঘোরান", "Gire o telefone até alinhar com a linha verde", "Hold enheten vannrett og snu til den gylne nålen peker oppover.", "Håll enheten plant och vrid tills den gyllene nålen pekar uppåt.", "Houd uw apparaat vlak en draai tot de gouden naald omhoog wijst.", "Cihazı üfüqi tutun və qızılı əqrəb yuxarıya gələnə qədər fırladın.", "Pegang perangkat mendatar dan putar hingga jarum emas menunjuk ke atas.", "기기를 수평으로 들고 황금 바늘이 위쪽을 향할 때까지 돌리세요."),
         "q_verify_gps" to arrayOf("Konumumu GPS ile Doğrula", "Verify My Location via GPS", "Standort per GPS bestätigen", "通过GPS验证我的位置", "GPSで現在地を確認", "Уточнить местоположение по GPS", "जीपीएस से स्थान सत्यापित करें", "Verifica posizione via GPS", "Verificar ubicación por GPS", "Vérifier ma position par GPS", "জিপিএস দিয়ে অবস্থান যাচাই করুন", "Verificar localização via GPS", "Bekreft posisjon med GPS", "Bekräfta min plats via GPS", "Locatie verifiëren via GPS", "Məkanımı GPS ilə Təsdiqlə", "Verifikasi Lokasi via GPS", "GPS로 내 위치 확인"),
 
-        // Ses ayarları
+        // Audio settings
         "a_title" to arrayOf("Ezan ve Vakit Sesleri", "Adhan & Prayer Sounds", "Adhan- und Gebetstöne", "宣礼与礼拜声音", "アザーンと礼拝の音", "Азан и звуки намаза", "ध्वनि सेटिंग्स", "Impostazioni Audio", "Ajustes de Sonido", "Paramètres Audio", "শব্দ সেটিংস", "Configurações de Áudio", "Adhan og bønnelyder", "Adhan och bönsignaler", "Adhan- en gebedsgeluiden", "Azan və Namaz Səsləri", "Suara Azan & Salat", "아잔 및 예배 소리"),
         "a_adhan_of" to arrayOf("%s Ezanı", "%s Adhan", "%s-Adhan", "%s宣礼", "%sのアザーン", "Азан (%s)", "%s अज़ान", "Adhan di %s", "Adhan de %s", "Adhan de %s", "%s আজান", "Adhan de %s", "%s-adhan", "%s-adhan", "%s-adhan", "%s azanı", "Azan %s", "%s 아잔"),
         "a_custom" to arrayOf("Özel Ses", "Custom Sound", "Eigener Ton", "自定义声音", "カスタム音", "Свой звук", "कस्टम ध्वनि", "Suono Personalizzato", "Sonido Personalizado", "Son Personnalisé", "কাস্টম শব্দ", "Som Personnalizado", "Egendefinert lyd", "Eget ljud", "Aangepast geluid", "Xüsusi səs", "Suara Kustom", "사용자 지정 소리"),
@@ -238,7 +271,7 @@ object L10n {
         "a_play" to arrayOf("Oynat", "Play", "Abspielen", "播放", "再生", "Воспроизвести", "चलाएं", "Riproduci", "Reproducir", "Lire", "বাজান", "Reproduzir", "Spill av", "Spela", "Afspelen", "Oxut", "Putar", "재생"),
         "a_enabled" to arrayOf("Etkin", "Enabled", "Aktiv", "已启用", "有効", "Включено", "सक्षम", "Abilitato", "Activado", "Activé", "সক্রিয়", "Ativado", "Aktivert", "Aktiverad", "Ingeschakeld", "Aktiv", "Aktif", "활성화됨"),
 
-        // Yerleşik ses adları
+        // Built-in sound names
         "snd_sabah_saba" to arrayOf("Sabah (Saba Makamı)", "Fajr (Saba Maqam)", "Fadschr (Maqam Saba)", "晨礼（萨巴调式）", "ファジュル（サバ旋法）", "Фаджр (макам Саба)", "फ़ज्र (सबा मक़ाम)", "Fajr (Maqam Saba)", "Fajr (Maqam Saba)", "Fajr (Maqam Saba)", "ফজর (সাবা মোকাম)", "Fajr (Maqam Saba)", "Fajr (Maqam Saba)", "Fajr (Maqam Saba)", "Fajr (Maqam Saba)", "Sübh (Səba məqamı)", "Subuh (Maqam Saba)", "파즈르 (사바 마캄)"),
         "snd_ogle_rast" to arrayOf("Öğle (Rast Makamı)", "Dhuhr (Rast Maqam)", "Dhuhr (Maqam Rast)", "晌礼（拉斯特调式）", "ズフル（ラスト旋法）", "Зухр (макам Раст)", "ज़ुहर (रास्त मक़ाम)", "Dhuhr (Maqam Rast)", "Dhuhr (Maqam Rast)", "Dhuhr (Maqam Rast)", "যোহর (রাস্ত মোকাম)", "Dhuhr (Maqam Rast)", "Dhuhr (Maqam Rast)", "Dhuhr (Maqam Rast)", "Dhuhr (Maqam Rast)", "Zöhr (Rast məqamı)", "Dzuhur (Maqam Rast)", "주흐르 (라스트 마캄)"),
         "snd_ikindi_hicaz" to arrayOf("İkindi (Hicaz Makamı)", "Asr (Hijaz Maqam)", "Asr (Maqam Hidschas)", "晡礼（希贾兹调式）", "アスル（ヒジャーズ旋法）", "Аср (макам Хиджаз)", "असर (हिजाज़ मक़ाम)", "Asr (Maqam Hijaz)", "Asr (Maqam Hijaz)", "Asr (Maqam Hijaz)", "আসর (হিজাজ মোকাম)", "Asr (Maqam Hijaz)", "Asr (Maqam Hijaz)", "Asr (Maqam Hijaz)", "Asr (Maqam Hijaz)", "Əsr (Hicaz məqamı)", "Ashar (Maqam Hijaz)", "아스르 (히자즈 마캄)"),
@@ -248,7 +281,7 @@ object L10n {
         "snd_sela" to arrayOf("Cuma Selası", "Friday Sala", "Freitags-Sala", "主麻赞礼", "金曜日のサラー", "Пятничная сала", "जुमा सला", "Salat del Venerdì", "Sala del Viernes", "Prière du Vendredi", "জুমার সালাত", "Sela de Sexta-feira", "Fredags-sala", "Fredagssala", "Vrijdagssala", "Cümə Salası", "Sela Jumat", "금요 살라"),
         "snd_uyari" to arrayOf("Kısa Uyarı Sesi", "Short Alert Sound", "Kurzer Warnton", "短提示音", "短い警告音", "Короткий сигнал", "लघु चेतावनी ध्वनि", "Segnale di Avviso Breve", "Sonido de Aviso Breve", "Son d'Alerte Bref", "সংক্ষিপ্ত সতর্কবার্তা শব্দ", "Som de Alerta Curto", "Kort varsellyd", "Kort varningssignal", "Kort waarschuwingsgeluid", "Qısa Xəbərdarlıq Səsi", "Suara Pengingat Singkat", "짧은 알림음"),
 
-        // Ayarlar
+        // Settings
         "s_title" to arrayOf("Bölgesel ve Genel Ayarlar", "Regional & General Settings", "Regionale und allgemeine Einstellungen", "地区与常规设置", "地域と一般設定", "Региональные и общие настройки", "सेटिंग्स", "Impostazioni", "Ajustes", "Paramètres", "সেটিংস", "Configurações", "Regionale og generelle innstillinger", "Regionala och allmänna inställningar", "Regionale en algemene instellingen", "Regional və Ümumi Tənzimləmələr", "Pengaturan Wilayah & Umum", "지역 및 일반 설정"),
         "s_location" to arrayOf("Konum Seçimi", "Location", "Standortauswahl", "位置选择", "位置の選択", "Выбор местоположения", "स्थान", "Posizione", "Ubicación", "Emplacement", "অবস্থান", "Localização", "Posisjon", "Plats", "Locatie", "Məkan seçimi", "Lokasi", "위치 선택"),
         "s_loading" to arrayOf("Yükleniyor...", "Loading...", "Wird geladen...", "加载中...", "読み込み中...", "Загрузка...", "लोड हो रहा है...", "Caricamento in corso...", "Cargando...", "Chargement...", "লোড হচ্ছে...", "Carregando...", "Laster...", "Laddar...", "Laden...", "Yüklənir...", "Memuat...", "불러오는 중..."),
@@ -259,8 +292,9 @@ object L10n {
         "s_saved" to arrayOf("Konum kaydedildi!", "Location saved!", "Standort gespeichert!", "位置已保存！", "位置を保存しました！", "Местоположение сохранено!", "सहेजा गया", "Salvato", "Guardado", "Enregistré", "সংরক্ষিত হয়েছে", "Salvo", "Posisjon lagret!", "Plats sparad!", "Locatie opgeslagen!", "Məkan yadda saxlanıldı!", "Lokasi tersimpan!", "위치가 저장되었습니다!"),
         "s_ui_mode" to arrayOf("Arayüz Modu", "Interface Mode", "Oberflächenmodus", "界面模式", "表示モード", "Режим интерфейса", "इंटरफ़ेस मोड", "Modalità Interfaccia", "Modo de Interfaz", "Mode d'Interface", "ইন্টারফেস মোড", "Modo de Interface", "Grensesnittmodus", "Gränssnittsläge", "Interfacemodus", "İnterfeys Rejimi", "Mode Tampilan", "인터페이스 모드"),
         "mode_saat" to arrayOf("Vakit Saati", "Prayer Clock", "Gebetsuhr", "礼拜时钟", "礼拝時計", "Часы намаза", "प्रार्थना घड़ी", "Orologio di Preghiera", "Reloj de Oración", "Horloge de Prière", "নামাজের ঘড়ি", "Relógio de Oração", "Bønneklokke", "Böneklocka", "Gebedsklok", "Namaz Saatı", "Jam Salat", "예배 시계"),
-        "mode_gokyuzu" to arrayOf("Dinamik Gökyüzü", "Dynamic Sky", "Dynamischer Himmel", "动态天空", "ダイナミックスカイ", "Динамическое небо", "गतिशील आकाश", "Cielo Dinamico", "Cielo Dinámico", "Ciel Dynamique", "গতিশীল আকাশ", "Céu Dinâmico", "Dynamisk himmel", "Dynamisk himmel", "Dynamische lucht", "Dinamik Səma", "Langit Dinamis", "다이내믹 스카이"),
+        "mode_gokyuzu" to arrayOf("Cam Kartlar", "Glass Cards", "Glaskarten", "玻璃卡片", "グラスカード", "Стеклянные карточки", "ग्लास कार्ड", "Schede Vetro", "Tarjetas de Cristal", "Cartes en Verre", "গ্লাস কার্ড", "Cartões de Vidro", "Glasskort", "Glaskort", "Glaskaarten", "Şüşə Kartlar", "Kartu Kaca", "글래스 카드"),
         "mode_kartlar" to arrayOf("Modern Kartlar", "Modern Cards", "Moderne Karten", "现代卡片", "モダンカード", "Современные карточки", "आधुनिक कार्ड", "Schede Moderne", "Tarjetas Modernas", "Cartes Modernes", "আধুনিক কার্ড", "Cartões Modernos", "Moderne kort", "Moderna kort", "Moderne kaarten", "Müasir Kartlar", "Kartu Modern", "모던 카드"),
+        "mode_klasik" to arrayOf("Klasik", "Classic", "Klassisch", "经典", "クラシック", "Классический", "क्लासिक", "Classico", "Clásico", "Classique", "ক্লাসিক", "Clássico", "Klassisk", "Klassisk", "Klassiek", "Klassik", "Klasik", "클래식"),
         "s_theme" to arrayOf("Renk Teması", "Color Theme", "Farbthema", "颜色主题", "カラーテーマ", "Цветовая тема", "रंग थीम", "Tema Colore", "Tema de Color", "Thème de Couleur", "রঙের থিম", "Tema de Cor", "Fargetema", "Färgtema", "Kleurthema", "Rəng Teması", "Tema Warna", "색상 테마"),
         "th_varsayilan" to arrayOf("Varsayılan", "Default", "Standard", "默认", "デフォルト", "По умолчанию", "डिफ़ॉल्ट", "Predefinito", "Predeterminado", "Par défaut", "ডিফল্ট", "Padrão", "Standard", "Standard", "Standaard", "Standart", "Default", "기본"),
         "th_koyu" to arrayOf("Koyu", "Dark", "Dunkel", "深色", "ダーク", "Тёмная", "डार्क", "Scuro", "Oscuro", "Sombre", "ডার্ক", "Escuro", "Mørk", "Mörkt", "Donker", "Tünd", "Gelap", "다크"),
@@ -272,7 +306,7 @@ object L10n {
         "s_close" to arrayOf("Kapat", "Close", "Schließen", "关闭", "閉じる", "Закрыть", "बंद करें", "Chiudi", "Cerrar", "Fermer", "বন্ধ করুন", "Fechar", "Lukk", "Stäng", "Sluiten", "Bağla", "Tutup", "닫기"),
         "s_footer" to arrayOf("PyVakitci Mobil v1.8 • Diyanet İşleri Başkanlığı", "PyVakitci Mobile v1.8 • Presidency of Religious Affairs (Diyanet)", "PyVakitci Mobil v1.8 • Präsidium für Religionsangelegenheiten (Diyanet)", "PyVakitci 移动版 v1.8 • 土耳其宗教事务局 (Diyanet)", "PyVakitci モバイル v1.8 • トルコ宗務庁 (Diyanet)", "PyVakitci Mobile v1.8 • Управление по делам религии (Diyanet)", "PyVakitci मोबाइल v1.8 • धार्मिक मामलों की अध्यक्षता (Diyanet)", "PyVakitci Mobile v1.8 • Presidenza degli Affari Religiosi (Diyanet)", "PyVakitci Móvil v1.8 • Presidencia de Asuntos Religiosos (Diyanet)", "PyVakitci Mobile v1.8 • Présidence des Affaires Religieuses (Diyanet)", "PyVakitci মোবাইল v1.8 • ধর্ম বিষয়ক অধিদপ্তর (Diyanet)", "PyVakitci Móvel v1.8 • Presidência de Assuntos Religiosos (Diyanet)", "PyVakitci Mobil v1.8 • Presidentskapet for religiøse saker (Diyanet)", "PyVakitci Mobil v1.8 • Myndigheten för religiösa frågor (Diyanet)", "PyVakitci Mobiel v1.8 • Directoraat voor Godsdienstzaken (Diyanet)", "PyVakitci Mobil v1.8 • Diyanət İşləri İdarəsi (Diyanet)", "PyVakitci Seluler v1.8 • Kepresidenan Urusan Agama (Diyanet)", "PyVakitci 모바일 v1.8 • 튀르키예 종교청 (Diyanet)"),
 
-        // Bildirimler
+        // Notifications
         "n_channel" to arrayOf("Ezan ve Vakit Bildirimleri", "Adhan & Prayer Notifications", "Adhan- und Gebetsbenachrichtigungen", "宣礼与礼拜通知", "アザーンと礼拝の通知", "Уведомления об азане и намазе", "अज़ान और नमाज़ सूचनाएं", "Notifiche Adhan e Preghiera", "Notificaciones de Adhan y Oración", "Notifications d'Adhan et de Prière", "আজান ও নামাজের বিজ্ঞপ্তি", "Notificações de Adhan e Oração", "Adhan- og bønnevarsler", "Adhan- och böneaviseringar", "Adhan- en gebedsmeldingen", "Azan və Namaz Bildirişləri", "Notifikasi Azan & Salat", "아잔 및 예배 알림"),
         "n_channel_desc" to arrayOf("Vakit girdiğinde ve vakit öncesi uyarı bildirimleri", "Notifications at and before prayer times", "Benachrichtigungen zu und vor den Gebetszeiten", "礼拜时间及礼拜前提醒通知", "礼拝時刻と礼拝前の通知", "Уведомления о наступлении и приближении времени намаза", "नमाज़ के समय और उससे पहले की सूचनाएं", "Notifiche all'orario di preghiera e di preavviso", "Notificaciones al momento de la oración y de aviso previo", "Notifications à l'heure des prières et avant l'heure", "নামাজের সময়ে এবং তার আগের সতর্কবার্তা বিজ্ঞপ্তি", "Notificações na hora da oração e de aviso prévio", "Varsler ved og før bønnetider", "Aviseringar vid och före bönetider", "Meldingen op en vóór gebedstijden", "Namaz vaxtı daxil olduqda və əvvəlcədən xəbərdarlıq bildirişləri", "Notifikasi saat waktu salat dan pengingat sebelumnya", "예배 시간 및 예배 전 알림"),
         "n_prayer_title" to arrayOf("%s Vakti Girdi", "%s Time", "Es ist Zeit für %s", "%s时间到了", "%sの時間になりました", "Наступило время: %s", "%s का समय हो गया है", "È l'ora di %s", "Es la hora de %s", "C'est l'heure de %s", "%s এর সময় হয়েছে", "É hora de %s", "Tid for %s", "Dags för %s", "Het is tijd voor %s", "%s vaxtı daxil oldu", "Waktunya %s", "%s 시간입니다"),

@@ -61,7 +61,7 @@ class AudioPlayerManager(private val context: Context) {
                             .setUsage(AudioAttributes.USAGE_ALARM)
                             .build()
                     )
-                    .setOnAudioFocusChangeListener { /* Focus değişiminde susturma/devam */ }
+                    .setOnAudioFocusChangeListener { /* No-op focus listener */ }
                     .build()
                 audioFocusRequest?.let { audioManager.requestAudioFocus(it) }
             } else {
@@ -91,7 +91,7 @@ class AudioPlayerManager(private val context: Context) {
             return
         }
 
-        // Eğer bu etiketli ses zaten çalıyorsa mükerrer başlatma
+        // Skip duplicate playback if the same tagged audio is already playing
         if (isAnyAudioPlaying() && tag.isNotEmpty() && tag == currentPlayingTag) {
             return
         }
@@ -141,7 +141,7 @@ class AudioPlayerManager(private val context: Context) {
             return
         }
 
-        // Eğer bu etiketli ses zaten çalıyorsa mükerrer başlatma
+        // Skip duplicate playback if the same tagged audio is already playing
         if (isAnyAudioPlaying() && tag.isNotEmpty() && tag == currentPlayingTag) {
             return
         }

@@ -9,7 +9,7 @@ public struct AudioSettingsScreen: View {
     @State private var isVibrationEnabled: Bool = LocalStorageService.shared.isVibrationEnabled()
     @State private var isWarningEnabled: Bool = LocalStorageService.shared.isWarningSoundEnabled()
     @State private var warningMinutes: Int = LocalStorageService.shared.getWarningMinutes()
-    @State private var isEzanDuasiEnabled: Bool = LocalStorageService.shared.isEzanDuasiEnabled()
+    @State private var isAdhanSupplicationEnabled: Bool = LocalStorageService.shared.isAdhanSupplicationEnabled()
 
     public init(colors: AppThemeColors) {
         self.colors = colors
@@ -32,7 +32,7 @@ public struct AudioSettingsScreen: View {
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(colors.text)
 
-                // 1. Vakit Ses Modları (Ezan / Bip / Sessiz)
+                // 1. Prayer Sound Modes (Adhan / Beep / Silent)
                 VStack(alignment: .leading, spacing: 12) {
                     Text(loc.tr("a_sound_mode").uppercased(with: loc.currentLocale))
                         .font(.system(size: 12, weight: .bold))
@@ -55,7 +55,7 @@ public struct AudioSettingsScreen: View {
                     }
                 }
 
-                // 2. Vakit Öncesi Uyarı Kartı
+                // 2. Pre-Prayer Warning Card
                 VStack(alignment: .leading, spacing: 12) {
                     Text(loc.tr("a_warn_title").uppercased(with: loc.currentLocale))
                         .font(.system(size: 12, weight: .bold))
@@ -124,13 +124,13 @@ public struct AudioSettingsScreen: View {
                     .shadow(color: Color.black.opacity(0.02), radius: 2, y: 1)
                 }
 
-                // 3. Ezan Duası ve Cuma Selası
+                // 3. Adhan Supplication & Friday Sala
                 VStack(alignment: .leading, spacing: 12) {
                     Text("ÖZEL SESLER VE DUA")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(colors.primary)
 
-                    // Ezan Duasi
+                    // Adhan Supplication
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(loc.tr("p_dua"))
@@ -152,10 +152,10 @@ public struct AudioSettingsScreen: View {
                                 .foregroundColor(colors.primary)
                         }
 
-                        Toggle("", isOn: $isEzanDuasiEnabled)
+                        Toggle("", isOn: $isAdhanSupplicationEnabled)
                             .labelsHidden()
-                            .onChange(of: isEzanDuasiEnabled) { val in
-                                LocalStorageService.shared.setEzanDuasiEnabled(val)
+                            .onChange(of: isAdhanSupplicationEnabled) { enabled in
+                                LocalStorageService.shared.setAdhanSupplicationEnabled(enabled)
                             }
                     }
                     .padding(14)
@@ -163,7 +163,7 @@ public struct AudioSettingsScreen: View {
                     .cornerRadius(14)
                     .shadow(color: Color.black.opacity(0.02), radius: 2, y: 1)
 
-                    // Cuma Selasi
+                    // Friday Sala
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(loc.tr("p_sela"))
@@ -191,7 +191,7 @@ public struct AudioSettingsScreen: View {
                     .shadow(color: Color.black.opacity(0.02), radius: 2, y: 1)
                 }
 
-                // 4. Ses Seviyesi ve Titreşim
+                // 4. Volume & Vibration
                 VStack(alignment: .leading, spacing: 14) {
                     Text("GENEL SES AYARLARI")
                         .font(.system(size: 12, weight: .bold))
@@ -271,7 +271,7 @@ public struct PrayerSoundModeCard: View {
         VStack(spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LocalizationManager.shared.prayerFromTr(name))
+                    Text(LocalizationManager.shared.localizedPrayerName(from: name))
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(colors.text)
 
@@ -289,7 +289,7 @@ public struct PrayerSoundModeCard: View {
                 }
             }
 
-            // 3'lu Mod Secici: Ezan / Bip / Sessiz
+            // 3-way mode selector: Adhan / Beep / Silent
             HStack(spacing: 8) {
                 ForEach(PrayerSoundMode.allCases) { mode in
                     Button(action: {
@@ -320,9 +320,9 @@ public struct PrayerSoundModeCard: View {
 
     private func iconForMode(_ mode: PrayerSoundMode) -> String {
         switch mode {
-        case .ezan: return "speaker.wave.3.fill"
-        case .bip: return "bell.fill"
-        case .sessiz: return "speaker.slash.fill"
+        case .adhan: return "speaker.wave.3.fill"
+        case .beep: return "bell.fill"
+        case .silent: return "speaker.slash.fill"
         }
     }
 }

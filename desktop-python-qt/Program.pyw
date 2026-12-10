@@ -25,7 +25,7 @@ class Program:
             self.pyvakitci.show()
 
         if self.pyvakitci.besmele_ile_basla_checkBox.isChecked():
-            self.pyvakitci.besmeleyleBasla()
+            self.pyvakitci.start_with_basmala()
 
     def baslat(self):
         return self.start()

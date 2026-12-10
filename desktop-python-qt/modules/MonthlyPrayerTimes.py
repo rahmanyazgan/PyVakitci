@@ -58,9 +58,9 @@ class MonthlyPrayerTimes(QtWidgets.QDialog, Ui_Dialog):
         self.colCount = 8
         self.model = QtGui.QStandardItemModel(self.rowCount, self.colCount)
         
-        sehir_baslik = tr("sehir").replace(":", "").strip()
+        city_header = tr("sehir").replace(":", "").strip()
         column_names = [
-            sehir_baslik, tr("tarih"), tr("imsak"), tr("gunes"),
+            city_header, tr("tarih"), tr("imsak"), tr("gunes"),
             tr("ogle"), tr("ikindi"), tr("aksam"), tr("yatsi"),
         ]
         
@@ -83,21 +83,23 @@ class MonthlyPrayerTimes(QtWidgets.QDialog, Ui_Dialog):
     
     def fetchAllRecords(self):
         """Fetch all prayer time rows."""
-        tablolar = {
+        tables = {
             r[0] for r in self.cursor.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('prayertimes', 'namazvakitleri')"
             ).fetchall()
         }
-        if "prayertimes" not in tablolar and "namazvakitleri" in tablolar:
+        if "prayertimes" not in tables and "namazvakitleri" in tables:
             self.cursor.execute("ALTER TABLE namazvakitleri RENAME TO prayertimes")
             self.connection.commit()
+        cols = [r[1].lower() for r in self.cursor.execute("PRAGMA table_info(prayertimes)").fetchall()]
+        self._has_id = bool(cols and cols[0] == "id")
         self.cursor.execute("SELECT * FROM prayertimes")
         return self.cursor.fetchall()
     
     def fillTable(self, records):
         """Populate standard item model with records."""
+        col_offset = 1 if getattr(self, "_has_id", False) else 0
         for row in range(len(records)):
-            col_offset = 1 if len(records[row]) >= 9 else 0
             for col in range(min(self.colCount, len(records[row]) - col_offset)):
                 item = QtGui.QStandardItem(str(records[row][col + col_offset]))
                 self.model.setItem(row, col, item)

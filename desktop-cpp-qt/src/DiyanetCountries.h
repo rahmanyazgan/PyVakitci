@@ -1,25 +1,25 @@
-#ifndef DIYANETULKELER_H
-#define DIYANETULKELER_H
+#ifndef DIYANETCOUNTRIES_H
+#define DIYANETCOUNTRIES_H
 
 #include <QString>
 #include <QMap>
 #include <QSettings>
 
-struct IlceBilgiPaketi {
-    QMap<QString, int> ilceler;
-    QMap<QString, QString> linkler;
+struct DistrictInfoBundle {
+    QMap<QString, int> districts;
+    QMap<QString, QString> links;
 };
 
-class DiyanetUlkeler {
+class DiyanetCountries {
 public:
     static const QString BASE_URL;
     static const QString REQUEST_URL;
 
-    static const QMap<QString, int>& getUlkeler();
-    static const QMap<QString, int>& getTurkiyeSehirler();
+    static const QMap<QString, int>& countries();
+    static const QMap<QString, int>& turkeyCities();
 
-    static QMap<QString, int> sehirleriAl(const QString& ulke, QSettings* settings = nullptr, bool cacheOncelikli = false);
-    static IlceBilgiPaketi ilceleriAl(const QMap<QString, int>& sehirler, const QString& ulke, const QString& sehir, QSettings* settings = nullptr, bool cacheOncelikli = false);
+    static QMap<QString, int> fetchCities(const QString& country, QSettings* settings = nullptr, bool preferCache = false);
+    static DistrictInfoBundle fetchDistricts(const QMap<QString, int>& cities, const QString& country, const QString& city, QSettings* settings = nullptr, bool preferCache = false);
 };
 
-#endif // DIYANETULKELER_H
+#endif // DIYANETCOUNTRIES_H

@@ -1,7 +1,18 @@
 import SwiftUI
+import UIKit
+
+final class OrientationAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        UIDevice.current.userInterfaceIdiom == .pad ? .landscapeRight : .portrait
+    }
+}
 
 @main
 struct PyVakitciApp: App {
+    @UIApplicationDelegateAdaptor(OrientationAppDelegate.self) private var appDelegate
     @StateObject private var themeManager = ThemeManager()
     @StateObject private var compassService = QiblaCompassService.shared
     @StateObject private var audioPlayer = AudioPlayerService.shared
@@ -16,6 +27,7 @@ struct PyVakitciApp: App {
     @State private var currentDayString: String = TimeUtil.getTodayString()
 
     @State private var weatherData: WeatherData = WeatherData.defaultSample()
+    @State private var isWeatherRefreshing: Bool = false
 
     @State private var countries: [Country] = []
     @State private var cities: [City] = []
@@ -41,9 +53,14 @@ struct PyVakitciApp: App {
                         )
                     case 1:
                         WeatherScreen(
-                            locationName: "\(location.cityName) / \(location.districtName)",
+                            location: location,
                             weatherData: weatherData,
-                            colors: colors
+                            colors: colors,
+                            isLight: themeManager.currentTheme == "varsayilan",
+                            isRefreshing: isWeatherRefreshing,
+                            onRefresh: {
+                                refreshWeatherOnly()
+                            }
                         )
                     case 2:
                         QiblaScreen(
@@ -83,10 +100,9 @@ struct PyVakitciApp: App {
                     selectedTab: $selectedTab,
                     surfaceColor: colors.surface,
                     primaryColor: colors.primary,
-                    textColor: colors.text
+                    textColor: colors.text,
+                    borderColor: colors.cardBorder
                 )
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
             }
             .background(colors.background.ignoresSafeArea())
             .onReceive(timer) { _ in
@@ -94,7 +110,7 @@ struct PyVakitciApp: App {
                 self.currentTimeStr = TimeUtil.getCurrentTimeString(date: now)
                 self.activePrayerInfo = TimeUtil.calculateActivePrayer(prayerTimes: prayerTimes, date: now)
 
-                // Gece yarisi tarih degisimi kontrolu
+                // Handle midnight date rollover
                 let today = TimeUtil.getTodayString(date: now)
                 if today != currentDayString {
                     self.currentDayString = today
@@ -103,13 +119,16 @@ struct PyVakitciApp: App {
                         self.prayerTimes = todayCached
                         self.activePrayerInfo = TimeUtil.calculateActivePrayer(prayerTimes: todayCached, date: now)
                     }
-                    // Yeni gun baslayinca 6 gunluk bildirim kuyrugunu guncelle
+                    // Refresh 6-day notification queue on new day
                     NotificationService.shared.schedulePrayerNotifications(
                         timesList: cached,
                         locationText: "\(location.cityName) / \(location.districtName)"
                     )
                     if let cachedWeather = LocalStorageService.shared.loadWeather(districtId: location.districtId)?.resolvedForDate(today) {
                         self.weatherData = cachedWeather
+                    }
+                    if self.weatherData.remainingDaysCount(from: today) <= 4 {
+                        self.refreshWeatherOnly()
                     }
                 }
             }
@@ -127,7 +146,7 @@ struct PyVakitciApp: App {
         compassService.currentLatitude = location.latitude
         compassService.currentLongitude = location.longitude
 
-        // Once onbellekteki vakitleri yukle ve bildirimleri hemen kur
+        // Load cached prayer times first and schedule notifications immediately
         let cached = LocalStorageService.shared.loadPrayerTimes(districtId: location.districtId)
         let today = TimeUtil.getTodayString()
         if let todayCached = cached.first(where: { $0.date == today }) {
@@ -145,18 +164,18 @@ struct PyVakitciApp: App {
         }
 
         Task {
-            // Bolgesel hiyerarsiyi yukle
-            let cList = await DiyanetApiService.shared.getCountries()
-            let ciList = await DiyanetApiService.shared.getCities(countryId: location.countryId)
-            let dList = await DiyanetApiService.shared.getDistricts(countryId: location.countryId, cityId: location.cityId, cityName: location.cityName)
+            // Load regional hierarchy
+            let fetchedCountries = await DiyanetApiService.shared.getCountries()
+            let fetchedCities = await DiyanetApiService.shared.getCities(countryId: location.countryId)
+            let fetchedDistricts = await DiyanetApiService.shared.getDistricts(countryId: location.countryId, cityId: location.cityId, cityName: location.cityName)
 
             await MainActor.run {
-                self.countries = cList
-                self.cities = ciList
-                self.districts = dList
+                self.countries = fetchedCountries
+                self.cities = fetchedCities
+                self.districts = fetchedDistricts
             }
 
-            // Guncel aylik vakitleri cek
+            // Fetch monthly prayer times
             let times = await DiyanetApiService.shared.fetchMonthlyPrayerTimes(districtId: location.districtId)
             if !times.isEmpty {
                 LocalStorageService.shared.savePrayerTimes(districtId: location.districtId, times: times)
@@ -164,7 +183,7 @@ struct PyVakitciApp: App {
                     await MainActor.run {
                         self.prayerTimes = todayTime
                         self.activePrayerInfo = TimeUtil.calculateActivePrayer(prayerTimes: todayTime)
-                        // Cok gunluk bildirimleri kur
+                        // Schedule multi-day notifications
                         NotificationService.shared.schedulePrayerNotifications(
                             timesList: times,
                             locationText: "\(location.cityName) / \(location.districtName)"
@@ -173,13 +192,53 @@ struct PyVakitciApp: App {
                 }
             }
 
-            // Hava durumunu cek
-            if let w = await WeatherApiService.shared.fetchWeather(latitude: location.latitude, longitude: location.longitude) {
-                LocalStorageService.shared.saveWeather(districtId: location.districtId, weather: w)
-                let displayWeather = w.resolvedForDate(today) ?? w
+            // Resolve coordinates and fetch weather
+            let (lat, lon) = await WeatherApiService.shared.resolveCoordinates(
+                country: location.countryName,
+                city: location.cityName,
+                district: location.districtName
+            )
+            if location.latitude != lat || location.longitude != lon {
+                await MainActor.run {
+                    var updated = self.location
+                    updated.latitude = lat
+                    updated.longitude = lon
+                    self.location = updated
+                    LocalStorageService.shared.saveLocation(updated)
+                    self.compassService.currentLatitude = lat
+                    self.compassService.currentLongitude = lon
+                }
+            }
+            if let weather = await WeatherApiService.shared.fetchWeather(latitude: lat, longitude: lon) {
+                LocalStorageService.shared.saveWeather(districtId: location.districtId, weather: weather)
+                let displayWeather = weather.resolvedForDate(today) ?? weather
                 await MainActor.run {
                     self.weatherData = displayWeather
                 }
+            }
+        }
+    }
+
+    private func refreshWeatherOnly() {
+        guard !isWeatherRefreshing else { return }
+        isWeatherRefreshing = true
+        let locationSnapshot = location
+        let today = TimeUtil.getTodayString()
+        Task {
+            let (lat, lon) = await WeatherApiService.shared.resolveCoordinates(
+                country: locationSnapshot.countryName,
+                city: locationSnapshot.cityName,
+                district: locationSnapshot.districtName
+            )
+            if let weather = await WeatherApiService.shared.fetchWeather(latitude: lat, longitude: lon) {
+                LocalStorageService.shared.saveWeather(districtId: locationSnapshot.districtId, weather: weather)
+                let displayWeather = weather.resolvedForDate(today) ?? weather
+                await MainActor.run {
+                    self.weatherData = displayWeather
+                }
+            }
+            await MainActor.run {
+                self.isWeatherRefreshing = false
             }
         }
     }
