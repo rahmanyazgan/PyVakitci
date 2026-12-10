@@ -34,136 +34,116 @@ public struct QiblaScreen: View {
         self.onRefreshLocation = onRefreshLocation
     }
 
-    private let alignedGreen = Color(red: 0.18, green: 0.55, blue: 0.22)
+    private let alignedGreen = Color(hex: 0x2E7D32)
 
     public var body: some View {
         GeometryReader { proxy in
             let viewportHeight = max(proxy.size.height, 560)
-            let compassSize = max(180, min(proxy.size.width - 72, max(230, min(310, viewportHeight * 0.42))))
-            let tickOffset = -(compassSize / 2.0 - 10.0)
-            let needleLength = compassSize * 0.37
+            let uiScale = min(1.65, max(1.0, min(proxy.size.width / 340.0, viewportHeight / 560.0)))
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
+                VStack(spacing: 12) {
                     // Header Location Card
                     VStack(spacing: 6) {
-                        HStack {
+                        HStack(alignment: .center, spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(loc.tr("q_title"))
-                                    .font(.system(size: 18, weight: .bold))
+                                    .font(.system(size: 20.0 * uiScale, weight: .bold))
                                     .foregroundColor(colors.text)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
 
                                 Text(locationName)
-                                    .font(.system(size: 13))
+                                    .font(.system(size: 15.0 * uiScale))
                                     .foregroundColor(colors.text.opacity(0.65))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                             }
 
-                            Spacer()
+                            Spacer(minLength: 8)
 
-                            HStack(spacing: 4) {
+                            HStack(spacing: 6) {
                                 Image(systemName: hasGps ? "location.fill" : "location")
-                                    .font(.system(size: 14))
+                                    .font(.system(size: 17.0 * uiScale))
                                     .foregroundColor(hasGps ? alignedGreen : colors.primary)
+
                                 Text(hasGps ? loc.tr("q_live_gps") : loc.tr("q_saved_loc"))
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.system(size: 13.0 * uiScale, weight: .semibold))
                                     .foregroundColor(hasGps ? alignedGreen : colors.primary)
+                                    .lineLimit(1)
                             }
                         }
 
                         Text(loc.f("q_coord", latitude, longitude))
-                            .font(.system(size: 11))
-                            .foregroundColor(colors.text.opacity(0.45))
+                            .font(.system(size: 12.5 * uiScale))
+                            .foregroundColor(colors.text.opacity(0.55))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(14)
+                    .padding(14.0 * uiScale)
                     .background(colors.surface)
                     .cornerRadius(16)
                     .shadow(color: Color.black.opacity(0.03), radius: 3, y: 1)
 
-                    // Aligned Badge
+                    // Aligned Status Banner
                     if isAligned {
                         HStack {
                             Text(loc.tr("q_banner"))
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.system(size: 16.0 * uiScale, weight: .bold))
                                 .foregroundColor(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 9.0 * uiScale)
+                        .padding(.horizontal, 12)
                         .background(alignedGreen)
                         .cornerRadius(12)
+                        .padding(.horizontal, 8)
                         .transition(.scale)
                     }
 
-                    Spacer(minLength: 4)
+                    // Responsive Compass filling available middle space (up to 460pt on iPad)
+                    GeometryReader { compassGeo in
+                        let compassSize = min(460.0, max(200.0, min(compassGeo.size.width, compassGeo.size.height)))
+                        let cs = min(1.7, max(0.85, compassSize / 280.0))
 
-                    // Compass View
-                    ZStack {
-                        // Compass Dial
-                        Circle()
-                            .stroke(isAligned ? alignedGreen : colors.cardBorder, lineWidth: isAligned ? 4 : 2.5)
-                            .frame(width: compassSize, height: compassSize)
-                            .background(Circle().fill(colors.surface))
-
-                        // Compass Rose Ticks (Rotates with device heading)
-                        ForEach(0..<12, id: \.self) { i in
-                            Rectangle()
-                                .fill(i == 0 ? Color.red : colors.text.opacity(0.35))
-                                .frame(width: i % 3 == 0 ? 3 : 1.5, height: i % 3 == 0 ? 14 : 8)
-                                .offset(y: tickOffset)
-                                .rotationEffect(.degrees(Double(i) * 30.0 - heading))
-                        }
-
-                        // Kaaba Needle (Always points to Kaaba in real world)
-                        VStack(spacing: 0) {
-                            Circle()
-                                .fill(isAligned ? alignedGreen : Color(red: 0.18, green: 0.55, blue: 0.22))
-                                .frame(width: 20, height: 20)
-                                .overlay(Circle().fill(Color.yellow).frame(width: 10, height: 10))
-
-                            Rectangle()
-                                .fill(isAligned ? alignedGreen : Color.yellow)
-                                .frame(width: 4.5, height: needleLength)
-
-                            Spacer().frame(height: needleLength)
-                        }
-                        .rotationEffect(.degrees(relativeQiblaAngle))
-                        .animation(.easeOut(duration: 0.15), value: relativeQiblaAngle)
-
-                        // Center Pin
-                        Circle()
-                            .fill(isAligned ? alignedGreen : colors.primary)
-                            .frame(width: 14, height: 14)
+                        compassView(size: compassSize, cs: cs)
+                            .frame(width: compassGeo.size.width, height: compassGeo.size.height)
                     }
-                    .frame(width: compassSize, height: compassSize)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    Spacer(minLength: 4)
-
-                    // Direction Guidance Card
-                    VStack(spacing: 4) {
+                    // Angle & Guidance Card
+                    VStack(spacing: 6) {
                         Text(isAligned ? loc.tr("q_on_dir") : loc.f("q_angle", Int(relativeQiblaAngle)))
-                            .font(.system(size: 20, weight: .black))
+                            .font(.system(size: 23.0 * uiScale, weight: .heavy))
                             .foregroundColor(isAligned ? alignedGreen : colors.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
 
                         Text(isAligned ? loc.tr("q_desc_aligned") : loc.tr("q_desc_turn"))
-                            .font(.system(size: 12))
-                            .foregroundColor(colors.text.opacity(0.7))
+                            .font(.system(size: 14.5 * uiScale))
+                            .foregroundColor(colors.text.opacity(0.72))
+                            .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(14)
-                    .background(isAligned ? Color(red: 0.93, green: 0.98, blue: 0.93) : colors.surface)
+                    .padding(14.0 * uiScale)
+                    .background(isAligned ? Color(hex: 0xE8F5E9) : colors.surface)
                     .cornerRadius(16)
                     .shadow(color: Color.black.opacity(0.03), radius: 3, y: 1)
 
                     // Refresh GPS Button
                     Button(action: onRefreshLocation) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Image(systemName: "location.fill")
+                                .font(.system(size: 16.0 * uiScale))
                             Text(loc.tr("q_verify_gps"))
+                                .font(.system(size: 15.5 * uiScale, weight: .semibold))
                         }
-                        .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(colors.primary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, 10.0 * uiScale)
                         .background(colors.surface)
                         .cornerRadius(12)
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(colors.cardBorder, lineWidth: 1))
@@ -174,5 +154,95 @@ public struct QiblaScreen: View {
             }
         }
         .background(colors.background.ignoresSafeArea())
+    }
+
+    private func compassView(size compassSize: CGFloat, cs: CGFloat) -> some View {
+        let radius = (compassSize / 2.0) - (18.0 * cs)
+        let needleLen = max(24.0, radius - (42.0 * cs))
+
+        return ZStack {
+            // Outer ring, ticks & rotating N / E / S / W cardinal letters
+            Canvas { context, size in
+                let center = CGPoint(x: size.width / 2.0, y: size.height / 2.0)
+                let ringRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+                let ringPath = Path(ellipseIn: ringRect)
+
+                context.fill(ringPath, with: .color(colors.surface))
+                context.stroke(
+                    ringPath,
+                    with: .color(isAligned ? alignedGreen : colors.cardBorder),
+                    lineWidth: (isAligned ? 4.0 : 2.5) * cs
+                )
+
+                // Compass Rose Ticks (rotates with device heading)
+                for i in stride(from: 0, to: 360, by: 30) {
+                    let rad = (Double(i) - heading - 90.0) * .pi / 180.0
+                    let tickLen = (i % 90 == 0 ? 14.0 : 8.0) * cs
+                    let start = CGPoint(
+                        x: center.x + (radius - tickLen) * CGFloat(cos(rad)),
+                        y: center.y + (radius - tickLen) * CGFloat(sin(rad))
+                    )
+                    let end = CGPoint(
+                        x: center.x + radius * CGFloat(cos(rad)),
+                        y: center.y + radius * CGFloat(sin(rad))
+                    )
+                    let tickPath = Path { p in
+                        p.move(to: start)
+                        p.addLine(to: end)
+                    }
+                    context.stroke(
+                        tickPath,
+                        with: .color(i == 0 ? Color(hex: 0xE53935) : colors.text.opacity(0.35)),
+                        style: StrokeStyle(lineWidth: (i == 0 ? 3.5 : 1.5) * cs, lineCap: .round)
+                    )
+                }
+
+                // Rotating Bold Cardinal Letters N / E / S / W inside ring
+                let cardinals: [(deg: Double, letter: String)] = [
+                    (0, "N"), (90, "E"), (180, "S"), (270, "W")
+                ]
+                let labelRadius = radius - (28.0 * cs)
+                for item in cardinals {
+                    let rad = (item.deg - heading - 90.0) * .pi / 180.0
+                    let pt = CGPoint(
+                        x: center.x + labelRadius * CGFloat(cos(rad)),
+                        y: center.y + labelRadius * CGFloat(sin(rad))
+                    )
+                    let resolved = context.resolve(
+                        Text(item.letter)
+                            .font(.system(size: 15.0 * cs, weight: .heavy))
+                            .foregroundColor(item.deg == 0 ? Color(hex: 0xE53935) : colors.text.opacity(0.78))
+                    )
+                    context.draw(resolved, at: pt, anchor: .center)
+                }
+            }
+            .frame(width: compassSize, height: compassSize)
+
+            // Kaaba Direction Needle (points directly to Kaaba in real world)
+            ZStack {
+                RoundedRectangle(cornerRadius: 2.25 * cs)
+                    .fill(isAligned ? alignedGreen : Color(hex: 0xFFB300))
+                    .frame(width: 4.5 * cs, height: needleLen)
+                    .offset(y: -needleLen / 2.0)
+
+                Circle()
+                    .fill(isAligned ? alignedGreen : Color(hex: 0x2E7D32))
+                    .frame(width: 22.0 * cs, height: 22.0 * cs)
+                    .overlay(
+                        Circle()
+                            .fill(Color(hex: 0xFFD700))
+                            .frame(width: 12.0 * cs, height: 12.0 * cs)
+                    )
+                    .offset(y: -needleLen)
+            }
+            .rotationEffect(.degrees(relativeQiblaAngle))
+            .animation(.easeOut(duration: 0.15), value: relativeQiblaAngle)
+
+            // Center Pivot Pin
+            Circle()
+                .fill(isAligned ? alignedGreen : colors.primary)
+                .frame(width: 14.0 * cs, height: 14.0 * cs)
+        }
+        .frame(width: compassSize, height: compassSize)
     }
 }

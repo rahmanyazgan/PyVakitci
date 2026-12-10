@@ -4,6 +4,7 @@ import com.rahmanyazgan.pyvakitci.data.model.City
 import com.rahmanyazgan.pyvakitci.data.model.Country
 import com.rahmanyazgan.pyvakitci.data.model.District
 import com.rahmanyazgan.pyvakitci.data.model.PrayerTimes
+import com.rahmanyazgan.pyvakitci.util.Calverter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -406,7 +407,7 @@ class DiyanetApiService {
                             if (seenDates.contains(formattedDate)) continue
                             seenDates.add(formattedDate)
 
-                            val hijri = cells[1]
+                            val hijri = cells[1].ifBlank { Calverter.getHijriDate(formattedDate) }
                             val imsak = cells[2]
                             val gunes = cells[3]
                             val ogle = cells[4]
@@ -434,7 +435,7 @@ class DiyanetApiService {
                             result.add(
                                 PrayerTimes(
                                     date = formattedDate,
-                                    hijriDate = "",
+                                    hijriDate = Calverter.getHijriDate(formattedDate),
                                     imsak = cells[1],
                                     gunes = cells[2],
                                     ogle = cells[3],

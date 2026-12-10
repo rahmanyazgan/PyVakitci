@@ -371,7 +371,14 @@ public class DiyanetApiService {
 
     private func stripHtmlTags(_ text: String) -> String {
         text.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&nbsp;", with: " ", options: .caseInsensitive)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func normalizeWhitespace(_ text: String) -> String {
+        text.components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     private func parseHtml(_ html: String) -> [PrayerTimes] {
@@ -413,10 +420,15 @@ public class DiyanetApiService {
             guard let dateStr = formattedDate, !seenDates.contains(dateStr) else { continue }
             seenDates.insert(dateStr)
 
+            let parsedHijri = cells.count >= 8 ? normalizeWhitespace(cells[1]) : ""
+            let hijriDate = parsedHijri.isEmpty
+                ? Calverter.getHijriDate(date: TimeUtil.parseDate(dateStr) ?? Date(), language: "tr")
+                : parsedHijri
+
             if cells.count >= 8 {
                 results.append(PrayerTimes(
                     date: dateStr,
-                    hijriDate: cells[1],
+                    hijriDate: hijriDate,
                     imsak: cells[2],
                     gunes: cells[3],
                     ogle: cells[4],
@@ -427,7 +439,7 @@ public class DiyanetApiService {
             } else {
                 results.append(PrayerTimes(
                     date: dateStr,
-                    hijriDate: "",
+                    hijriDate: hijriDate,
                     imsak: cells[1],
                     gunes: cells[2],
                     ogle: cells[3],

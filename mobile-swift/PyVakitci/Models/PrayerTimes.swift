@@ -44,7 +44,7 @@ public struct PrayerTimes: Codable, Identifiable, Equatable {
     public let aksam: String
     public let yatsi: String
 
-    public init(date: String, hijriDate: String, imsak: String, gunes: String, ogle: String, ikindi: String, aksam: String, yatsi: String) {
+    public init(date: String, hijriDate: String = "", imsak: String, gunes: String, ogle: String, ikindi: String, aksam: String, yatsi: String) {
         self.date = date
         self.hijriDate = hijriDate
         self.imsak = imsak
@@ -53,6 +53,22 @@ public struct PrayerTimes: Codable, Identifiable, Equatable {
         self.ikindi = ikindi
         self.aksam = aksam
         self.yatsi = yatsi
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case date, hijriDate, imsak, gunes, ogle, ikindi, aksam, yatsi
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.date = try container.decode(String.self, forKey: .date)
+        self.hijriDate = try container.decodeIfPresent(String.self, forKey: .hijriDate) ?? ""
+        self.imsak = try container.decode(String.self, forKey: .imsak)
+        self.gunes = try container.decode(String.self, forKey: .gunes)
+        self.ogle = try container.decode(String.self, forKey: .ogle)
+        self.ikindi = try container.decode(String.self, forKey: .ikindi)
+        self.aksam = try container.decode(String.self, forKey: .aksam)
+        self.yatsi = try container.decode(String.self, forKey: .yatsi)
     }
 
     public var asList: [(name: String, time: String)] {

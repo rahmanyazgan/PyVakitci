@@ -1,5 +1,13 @@
 import SwiftUI
 
+internal func isMatchingPrayer(_ cardName: String, _ prayer: PrayerKind) -> Bool {
+    if cardName.caseInsensitiveCompare(prayer.rawValue) == .orderedSame { return true }
+    if prayer == .imsak && (cardName.caseInsensitiveCompare("İmsak") == .orderedSame || cardName.caseInsensitiveCompare("Sabah") == .orderedSame) {
+        return true
+    }
+    return false
+}
+
 public struct PrayerGrid: View {
     public let times: [(name: String, time: String)]
     public let activePrayer: PrayerKind
@@ -21,7 +29,7 @@ public struct PrayerGrid: View {
                     PrayerCard(
                         title: item.name,
                         time: item.time,
-                        isActive: item.name == activePrayer.rawValue,
+                        isActive: isMatchingPrayer(item.name, activePrayer),
                         colors: colors,
                         expand: expandCards
                     )
@@ -35,7 +43,7 @@ public struct PrayerGrid: View {
                     PrayerCard(
                         title: item.name,
                         time: item.time,
-                        isActive: item.name == activePrayer.rawValue,
+                        isActive: isMatchingPrayer(item.name, activePrayer),
                         colors: colors,
                         expand: expandCards
                     )
@@ -61,27 +69,53 @@ public struct PrayerCard: View {
         self.expand = expand
     }
 
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(LocalizationManager.shared.localizedPrayerName(from: title))
-                .font(.system(size: 12, weight: isActive ? .bold : .medium))
-                .foregroundColor(isActive ? colors.activeCardBorder : colors.subtleText)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private var cardBackground: Color {
+        if isActive { return colors.activeCardBg }
+        return colors.isDark ? colors.surface : Color(hex: 0xF8FAFC)
+    }
 
-            Text(time)
-                .font(.system(size: 16, weight: .bold, design: .rounded))
-                .foregroundColor(isActive ? colors.activeTimeColor : colors.text)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+    public var body: some View {
+        Group {
+            if expand {
+                GeometryReader { geo in
+                    let cardScale = min(1.85, max(0.95, min(geo.size.width / 100.0, geo.size.height / 62.0)))
+                    cardContent(scale: cardScale, stretch: true)
+                }
+            } else {
+                cardContent(scale: 1.0, stretch: false)
+            }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, maxHeight: expand ? .infinity : nil)
-        .background(isActive ? colors.activeCardBg : colors.surface)
+        .background(cardBackground)
         .cornerRadius(10)
         .overlay(
             RoundedRectangle(cornerRadius: 10)
                 .stroke(isActive ? colors.activeCardBorder : colors.cardBorder, lineWidth: isActive ? 1.8 : 1.0)
         )
+    }
+
+    private func cardContent(scale: CGFloat, stretch: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4 * scale) {
+            Text(LocalizationManager.shared.localizedPrayerName(from: title))
+                .font(.system(size: 14.5 * scale, weight: isActive ? .bold : .medium))
+                .foregroundColor(isActive ? colors.activeCardBorder : colors.subtleText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if stretch {
+                Spacer(minLength: 2)
+            }
+
+            Text(time)
+                .font(.system(size: 21.0 * scale, weight: .bold, design: .rounded))
+                .foregroundColor(isActive ? colors.activeTimeColor : colors.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 11.0 * scale)
+        .padding(.vertical, 9.0 * scale)
+        .frame(maxWidth: .infinity, maxHeight: stretch ? .infinity : nil, alignment: .topLeading)
     }
 }
