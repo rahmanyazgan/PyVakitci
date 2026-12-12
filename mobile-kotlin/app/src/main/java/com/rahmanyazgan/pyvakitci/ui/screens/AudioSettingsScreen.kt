@@ -10,6 +10,7 @@ import androidx.compose.material3.ButtonDefaults
 
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -116,6 +117,10 @@ fun AudioSettingsScreen(
     }
 
     fun playOrStopKey(soundKey: String) {
+        if (AudioPlayerManager.isEzanPlaying) {
+            Toast.makeText(context, L10n.t("ezan_close_blocked"), Toast.LENGTH_SHORT).show()
+            return
+        }
         if (currentPlayingSound == soundKey) {
             audioPlayer.stopSound()
             currentPlayingSound = null

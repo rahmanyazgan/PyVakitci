@@ -85,9 +85,15 @@ fun SettingsScreen(
     var currentDistricts by remember(districts) { mutableStateOf(districts) }
     var isLoadingLocation by remember { mutableStateOf(false) }
 
-    var selectedCountry by remember { mutableStateOf(countries.find { it.id == prefs.location.countryId } ?: Country("2", "TÜRKİYE")) }
-    var selectedCity by remember { mutableStateOf(currentCities.find { it.id == prefs.location.cityId } ?: (currentCities.firstOrNull() ?: City("539", "İSTANBUL"))) }
-    var selectedDistrict by remember { mutableStateOf(currentDistricts.find { it.id == prefs.location.districtId } ?: (currentDistricts.firstOrNull() ?: District("9541", "İSTANBUL"))) }
+    var selectedCountry by remember(countries) {
+        mutableStateOf(countries.find { it.id == prefs.location.countryId } ?: Country(prefs.location.countryId, prefs.location.countryName))
+    }
+    var selectedCity by remember(currentCities) {
+        mutableStateOf(currentCities.find { it.id == prefs.location.cityId } ?: City(prefs.location.cityId, prefs.location.cityName))
+    }
+    var selectedDistrict by remember(currentDistricts) {
+        mutableStateOf(currentDistricts.find { it.id == prefs.location.districtId } ?: District(prefs.location.districtId, prefs.location.districtName))
+    }
 
     var countryExpanded by remember { mutableStateOf(false) }
     var cityExpanded by remember { mutableStateOf(false) }

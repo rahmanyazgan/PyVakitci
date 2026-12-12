@@ -1,5 +1,6 @@
 package com.rahmanyazgan.pyvakitci.service
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -35,73 +36,73 @@ class PrayerNotificationHelper(private val context: Context) {
             ).apply {
                 description = L10n.t("n_channel_desc")
                 enableVibration(true)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 setSound(null, null)
             }
             notificationManager.createNotificationChannel(channel)
         }
     }
 
-    fun showPrayerNotification(prayerName: String, time: String, locationText: String) {
+    private fun contentPendingIntent(requestCode: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val pendingIntent = PendingIntent.getActivity(
-            context, 0, intent,
+        return PendingIntent.getActivity(
+            context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
 
+    private fun stopPendingIntent(requestCode: Int): PendingIntent {
         val stopIntent = Intent(context, AlarmReceiver::class.java).apply {
             action = AlarmReceiver.ACTION_STOP_AUDIO
         }
-        val stopPi = PendingIntent.getBroadcast(
-            context, 999, stopIntent,
+        return PendingIntent.getBroadcast(
+            context, requestCode, stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID_PRAYER)
+    fun buildPrayerNotification(prayerName: String, time: String, locationText: String): Notification =
+        NotificationCompat.Builder(context, CHANNEL_ID_PRAYER)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(L10n.f("n_prayer_title", L10n.prayerName(prayerName)))
             .setContentText(L10n.f("n_prayer_text", locationText, time))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .addAction(android.R.drawable.ic_media_pause, L10n.t("n_stop"), stopPi)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(contentPendingIntent(0))
+            .addAction(android.R.drawable.ic_media_pause, L10n.t("n_stop_ezan"), stopPendingIntent(999))
             .build()
 
-        notificationManager.notify(NOTIFICATION_ID_PRAYER, notification)
-    }
-
-    fun showWarningNotification(prayerName: String, minutesLeft: Int) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context, 1, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val stopIntent = Intent(context, AlarmReceiver::class.java).apply {
-            action = AlarmReceiver.ACTION_STOP_AUDIO
-        }
-        val stopPi = PendingIntent.getBroadcast(
-            context, 998, stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID_PRAYER)
+    fun buildWarningNotification(prayerName: String, minutesLeft: Int): Notification =
+        NotificationCompat.Builder(context, CHANNEL_ID_PRAYER)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(L10n.t("n_warn_title"))
             .setContentText(L10n.f("n_warn_text", L10n.prayerName(prayerName), minutesLeft))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .addAction(android.R.drawable.ic_media_pause, L10n.t("n_stop"), stopPi)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(contentPendingIntent(1))
+            .addAction(android.R.drawable.ic_media_pause, L10n.t("n_stop"), stopPendingIntent(998))
             .build()
 
-        notificationManager.notify(NOTIFICATION_ID_WARNING, notification)
+    fun showPrayerNotification(prayerName: String, time: String, locationText: String) {
+        notificationManager.notify(
+            NOTIFICATION_ID_PRAYER,
+            buildPrayerNotification(prayerName, time, locationText)
+        )
+    }
+
+    fun showWarningNotification(prayerName: String, minutesLeft: Int) {
+        notificationManager.notify(
+            NOTIFICATION_ID_WARNING,
+            buildWarningNotification(prayerName, minutesLeft)
+        )
     }
 
     fun cancelAll() {

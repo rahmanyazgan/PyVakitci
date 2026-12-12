@@ -23,6 +23,10 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,8 +43,13 @@ import com.rahmanyazgan.pyvakitci.data.model.ActivePrayerInfo
 import com.rahmanyazgan.pyvakitci.data.model.PrayerKind
 import com.rahmanyazgan.pyvakitci.data.model.PrayerTimes
 import com.rahmanyazgan.pyvakitci.data.model.SelectedLocation
+import com.rahmanyazgan.pyvakitci.ui.components.ClassicMonthlyButton
+import com.rahmanyazgan.pyvakitci.ui.components.ClockMonthlyButton
+import com.rahmanyazgan.pyvakitci.ui.components.ModernMonthlyButton
+import com.rahmanyazgan.pyvakitci.ui.components.ModernMonthlyDialog
 import com.rahmanyazgan.pyvakitci.ui.components.PrayerClockDial
 import com.rahmanyazgan.pyvakitci.ui.components.PrayerGrid
+import com.rahmanyazgan.pyvakitci.ui.components.SkyMonthlyButton
 import com.rahmanyazgan.pyvakitci.ui.components.isMatchingPrayer
 import com.rahmanyazgan.pyvakitci.ui.theme.AppColors
 import com.rahmanyazgan.pyvakitci.util.Calverter
@@ -125,9 +134,11 @@ fun HomeScreen(
     currentTimeStr: String,
     interfaceMode: String,
     colors: AppColors,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    monthlyPrayerTimes: List<PrayerTimes> = emptyList()
 ) {
     val scrollState = rememberScrollState()
+    var showMonthlyDialog by remember { mutableStateOf(false) }
     val displayDate = TimeUtil.getDisplayDate()
     val resolvedPrayerTimes = if (prayerTimes.hijriDate.isBlank()) {
         prayerTimes.copy(hijriDate = Calverter.getHijriDate(prayerTimes.date))
@@ -166,6 +177,7 @@ fun HomeScreen(
                         currentTimeStr = currentTimeStr,
                         colors = colors,
                         uiScale = uiScale,
+                        onShowMonthly = { showMonthlyDialog = true },
                         modifier = contentModifier
                     )
                     "kartlar", "modern" -> ModernCardsView(
@@ -176,6 +188,7 @@ fun HomeScreen(
                         currentTimeStr = currentTimeStr,
                         colors = colors,
                         uiScale = uiScale,
+                        onShowMonthly = { showMonthlyDialog = true },
                         modifier = contentModifier
                     )
                     "klasik" -> ClassicView(
@@ -186,6 +199,7 @@ fun HomeScreen(
                         currentTimeStr = currentTimeStr,
                         colors = colors,
                         uiScale = uiScale,
+                        onShowMonthly = { showMonthlyDialog = true },
                         modifier = contentModifier
                     )
                     else -> PrayerClockView(
@@ -196,19 +210,22 @@ fun HomeScreen(
                         currentTimeStr = currentTimeStr,
                         colors = colors,
                         uiScale = uiScale,
+                        onShowMonthly = { showMonthlyDialog = true },
                         modifier = contentModifier
                     )
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = L10n.t("h_source"),
-                    fontSize = (12f * uiScale).sp,
-                    color = colors.subtleText.copy(alpha = 0.75f)
-                )
             }
         }
+    }
+
+    if (showMonthlyDialog) {
+        ModernMonthlyDialog(
+            monthlyTimes = monthlyPrayerTimes,
+            todayDate = resolvedPrayerTimes.date,
+            location = location,
+            colors = colors,
+            onDismiss = { showMonthlyDialog = false }
+        )
     }
 }
 
@@ -284,6 +301,7 @@ private fun PrayerClockView(
     currentTimeStr: String,
     colors: AppColors,
     uiScale: Float,
+    onShowMonthly: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -331,6 +349,13 @@ private fun PrayerClockView(
                     .fillMaxWidth()
                     .weight(0.70f)
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            ClockMonthlyButton(
+                colors = colors,
+                uiScale = uiScale,
+                onClick = onShowMonthly,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -345,6 +370,7 @@ private fun SkyGlassView(
     currentTimeStr: String,
     colors: AppColors,
     uiScale: Float,
+    onShowMonthly: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val pal = skyPaletteFor(colors.themeKey)
@@ -395,7 +421,7 @@ private fun SkyGlassView(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Top location glass capsule
             Surface(
@@ -529,6 +555,12 @@ private fun SkyGlassView(
                     }
                 }
             }
+            SkyMonthlyButton(
+                colors = colors,
+                uiScale = uiScale,
+                onClick = onShowMonthly,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -543,6 +575,7 @@ private fun ModernCardsView(
     currentTimeStr: String,
     colors: AppColors,
     uiScale: Float,
+    onShowMonthly: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -669,6 +702,12 @@ private fun ModernCardsView(
                 }
             }
         }
+        ModernMonthlyButton(
+            colors = colors,
+            uiScale = uiScale,
+            onClick = onShowMonthly,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -682,6 +721,7 @@ private fun ClassicView(
     currentTimeStr: String,
     colors: AppColors,
     uiScale: Float,
+    onShowMonthly: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -783,5 +823,11 @@ private fun ClassicView(
                 }
             }
         }
+        ClassicMonthlyButton(
+            colors = colors,
+            uiScale = uiScale,
+            onClick = onShowMonthly,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

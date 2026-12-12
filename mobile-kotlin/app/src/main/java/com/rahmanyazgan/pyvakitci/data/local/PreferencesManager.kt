@@ -2,6 +2,7 @@ package com.rahmanyazgan.pyvakitci.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.rahmanyazgan.pyvakitci.data.model.PrayerTimes
 import com.rahmanyazgan.pyvakitci.data.model.SelectedLocation
 import com.rahmanyazgan.pyvakitci.util.L10n
 
@@ -31,6 +32,8 @@ class PreferencesManager(context: Context) {
         private const val PREFIX_AZAN_ENABLED = "azan_enabled_"
         private const val PREFIX_AZAN_SOUND = "azan_sound_"
         private const val PREFIX_AZAN_DISPLAY_NAME = "azan_display_name_"
+
+        private const val KEY_TODAY_CACHE = "today_prayer_cache"
     }
 
     var location: SelectedLocation
@@ -174,6 +177,25 @@ class PreferencesManager(context: Context) {
     fun isCustomSound(prayerName: String): Boolean {
         val key = normalizePrayerKey(prayerName)
         return prefs.contains(PREFIX_AZAN_DISPLAY_NAME + key)
+    }
+
+    fun cacheTodayPrayerTimes(districtId: String, times: PrayerTimes) {
+        val encoded = listOf(
+            districtId, times.date, times.hijriDate,
+            times.imsak, times.gunes, times.ogle, times.ikindi, times.aksam, times.yatsi
+        ).joinToString("|")
+        prefs.edit().putString(KEY_TODAY_CACHE, encoded).apply()
+    }
+
+    fun getCachedTodayPrayerTimes(districtId: String, today: String): PrayerTimes? {
+        val raw = prefs.getString(KEY_TODAY_CACHE, null) ?: return null
+        val p = raw.split("|")
+        if (p.size != 9 || p[0] != districtId || p[1] != today) return null
+        return PrayerTimes(
+            date = p[1], hijriDate = p[2],
+            imsak = p[3], gunes = p[4], ogle = p[5],
+            ikindi = p[6], aksam = p[7], yatsi = p[8]
+        )
     }
 }
 

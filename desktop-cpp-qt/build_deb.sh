@@ -10,6 +10,22 @@ STAGE_DIR="$(mktemp -d)"
 chmod 755 "$STAGE_DIR"
 trap 'rm -rf "$STAGE_DIR"' EXIT
 
+# Eksik derleme bagimliliklarini otomatik kur (Ubuntu/Debian)
+if ! command -v cmake >/dev/null 2>&1 || ! command -v g++ >/dev/null 2>&1 || \
+   ! find /usr/lib /usr/share -maxdepth 5 \( -name "Qt6Config.cmake" -o -name "Qt5Config.cmake" \) 2>/dev/null | grep -q . || \
+   ! find /usr/lib /usr/share -maxdepth 5 \( -name "Qt6MultimediaConfig.cmake" -o -name "Qt5MultimediaConfig.cmake" \) 2>/dev/null | grep -q .; then
+    echo "Eksik derleme bagimliliklari kuruluyor..."
+    SUDO=""
+    [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+    $SUDO apt-get update
+    $SUDO apt-get install -y build-essential cmake qt6-base-dev qt6-multimedia-dev libgl-dev
+fi
+
+# Farkli makineden/Windows'tan kopyalanmis eski CMake cache'ini temizle
+if [ -f "$SCRIPT_DIR/build/CMakeCache.txt" ] && ! grep -q "CMAKE_HOME_DIRECTORY:INTERNAL=$SCRIPT_DIR$" "$SCRIPT_DIR/build/CMakeCache.txt"; then
+    rm -rf "$SCRIPT_DIR/build"
+fi
+
 # Release derleme
 cmake -S "$SCRIPT_DIR" -B "$SCRIPT_DIR/build" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$SCRIPT_DIR/build" -j"$(nproc)"
@@ -45,7 +61,7 @@ for lic in GPLv3_TR.html GPLv3_EN.html; do
         install -m 644 "$SCRIPT_DIR/../$lic" "$STAGE_DIR/opt/$APP_NAME/"
     fi
 done
-install -m 644 "$SCRIPT_DIR/resources/images/cami.png" "$STAGE_DIR/usr/share/pixmaps/$APP_NAME.png"
+install -m 644 "$SCRIPT_DIR/resources/pyvakitci.png" "$STAGE_DIR/usr/share/pixmaps/$APP_NAME.png"
 
 # Baslatici komut (/usr/bin/pyvakitci)
 cat > "$STAGE_DIR/usr/bin/$APP_NAME" << 'EOF'

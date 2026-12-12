@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import com.rahmanyazgan.pyvakitci.R
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 
 class AudioPlayerManager(private val context: Context) {
@@ -17,6 +20,11 @@ class AudioPlayerManager(private val context: Context) {
 
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
+
+    private val playbackAudioAttributes: AudioAttributes = AudioAttributes.Builder()
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .build()
 
     companion object {
         @Volatile
@@ -28,9 +36,12 @@ class AudioPlayerManager(private val context: Context) {
         @Volatile
         var lastTriggeredKey: String? = null
 
-        fun isAnyAudioPlaying(): Boolean {
-            return activeInstance?.isPlaying() == true
-        }
+        private val _isEzanPlaying = MutableStateFlow(false)
+        val isEzanPlayingFlow: StateFlow<Boolean> = _isEzanPlaying.asStateFlow()
+        val isEzanPlaying: Boolean
+            get() = _isEzanPlaying.value
+
+        fun isAnyAudioPlaying(): Boolean = activeInstance?.isPlaying() == true
 
         fun stopActiveSound() {
             try {
@@ -38,35 +49,36 @@ class AudioPlayerManager(private val context: Context) {
             } catch (_: Exception) {}
             activeInstance = null
             currentPlayingTag = null
+            _isEzanPlaying.value = false
         }
     }
 
-    fun isInCall(): Boolean {
-        return try {
-            audioManager.mode == AudioManager.MODE_IN_CALL ||
+    fun isInCall(): Boolean = try {
+        audioManager.mode == AudioManager.MODE_IN_CALL ||
             audioManager.mode == AudioManager.MODE_IN_COMMUNICATION ||
             audioManager.mode == AudioManager.MODE_RINGTONE
-        } catch (_: Exception) {
-            false
-        }
+    } catch (_: Exception) {
+        false
     }
 
     private fun requestAudioFocus() {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .build()
-                    )
-                    .setOnAudioFocusChangeListener { /* No-op focus listener */ }
+                val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                    .setAudioAttributes(playbackAudioAttributes)
+                    .setWillPauseWhenDucked(false)
+                    .setAcceptsDelayedFocusGain(false)
+                    .setOnAudioFocusChangeListener { /* Exclusive alarm playback */ }
                     .build()
-                audioFocusRequest?.let { audioManager.requestAudioFocus(it) }
+                audioFocusRequest = request
+                audioManager.requestAudioFocus(request)
             } else {
                 @Suppress("DEPRECATION")
-                audioManager.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                audioManager.requestAudioFocus(
+                    null,
+                    AudioManager.STREAM_ALARM,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
+                )
             }
         } catch (_: Exception) {}
     }
@@ -83,15 +95,39 @@ class AudioPlayerManager(private val context: Context) {
         } catch (_: Exception) {}
     }
 
+    private fun invokeCompletion() {
+        val cb = onCompletionListener
+        onCompletionListener = null
+        cb?.invoke()
+    }
+
+    private fun configureAndStart(player: MediaPlayer, volumePercent: Int, tag: String) {
+        try {
+            player.setWakeMode(context.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
+        } catch (_: Exception) {}
+        val vol = volumePercent.coerceIn(0, 100) / 100f
+        player.setVolume(vol, vol)
+        player.setOnCompletionListener {
+            stopSound()
+            invokeCompletion()
+        }
+        player.setOnErrorListener { _, _, _ ->
+            stopSound()
+            invokeCompletion()
+            true
+        }
+        mediaPlayer = player
+        activeInstance = this
+        currentPlayingTag = tag
+        _isEzanPlaying.value = tag.startsWith("ezan_")
+        player.start()
+    }
+
     fun playSound(rawResId: Int, volumePercent: Int = 100, tag: String = "") {
         if (isInCall()) {
-            val cb = onCompletionListener
-            onCompletionListener = null
-            cb?.invoke()
+            invokeCompletion()
             return
         }
-
-        // Skip duplicate playback if the same tagged audio is already playing
         if (isAnyAudioPlaying() && tag.isNotEmpty() && tag == currentPlayingTag) {
             return
         }
@@ -99,49 +135,43 @@ class AudioPlayerManager(private val context: Context) {
         stopActiveSound()
         try {
             requestAudioFocus()
-            activeInstance = this
-            currentPlayingTag = tag
-            mediaPlayer = MediaPlayer.create(context, rawResId)?.apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .build()
-                )
-                try {
-                    setWakeMode(context.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-                } catch (_: Exception) {}
-                val vol = (volumePercent.coerceIn(0, 100) / 100f)
-                setVolume(vol, vol)
-                setOnCompletionListener {
-                    val cb = onCompletionListener
-                    onCompletionListener = null
-                    stopSound()
-                    cb?.invoke()
-                }
-                start()
+            val player = MediaPlayer.create(
+                context,
+                rawResId,
+                playbackAudioAttributes,
+                AudioManager.AUDIO_SESSION_ID_GENERATE
+            )
+            if (player == null) {
+                abandonAudioFocus()
+                invokeCompletion()
+                return
             }
+            configureAndStart(player, volumePercent, tag)
         } catch (_: Exception) {
-            abandonAudioFocus()
-            if (activeInstance === this) {
-                activeInstance = null
-                currentPlayingTag = null
-            }
-            val cb = onCompletionListener
-            onCompletionListener = null
-            cb?.invoke()
+            stopSound()
+            invokeCompletion()
         }
     }
 
     fun playAudio(soundSource: String, volumePercent: Int = 100, tag: String = "") {
-        if (isInCall()) {
-            val cb = onCompletionListener
-            onCompletionListener = null
-            cb?.invoke()
+        val isCustomFile = soundSource.startsWith("/") ||
+            soundSource.startsWith("content://") ||
+            File(soundSource).exists()
+
+        if (!isCustomFile) {
+            val resId = getRawResourceId(soundSource)
+            if (resId != 0) {
+                playSound(resId, volumePercent, tag)
+            } else {
+                invokeCompletion()
+            }
             return
         }
 
-        // Skip duplicate playback if the same tagged audio is already playing
+        if (isInCall()) {
+            invokeCompletion()
+            return
+        }
         if (isAnyAudioPlaying() && tag.isNotEmpty() && tag == currentPlayingTag) {
             return
         }
@@ -149,63 +179,19 @@ class AudioPlayerManager(private val context: Context) {
         stopActiveSound()
         try {
             requestAudioFocus()
-            activeInstance = this
-            currentPlayingTag = tag
-            val isCustomFile = soundSource.startsWith("/") ||
-                               soundSource.startsWith("content://") ||
-                               File(soundSource).exists()
-
-            if (isCustomFile) {
-                mediaPlayer = MediaPlayer().apply {
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .build()
-                    )
-                    try {
-                        setWakeMode(context.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-                    } catch (_: Exception) {}
-                    if (soundSource.startsWith("content://")) {
-                        setDataSource(context, Uri.parse(soundSource))
-                    } else {
-                        setDataSource(soundSource)
-                    }
-                    val vol = (volumePercent.coerceIn(0, 100) / 100f)
-                    setVolume(vol, vol)
-                    setOnCompletionListener {
-                        val cb = onCompletionListener
-                        onCompletionListener = null
-                        stopSound()
-                        cb?.invoke()
-                    }
-                    prepare()
-                    start()
-                }
-            } else {
-                val resId = getRawResourceId(soundSource)
-                if (resId != 0) {
-                    playSound(resId, volumePercent, tag)
+            val player = MediaPlayer().apply {
+                setAudioAttributes(playbackAudioAttributes)
+                if (soundSource.startsWith("content://")) {
+                    setDataSource(context, Uri.parse(soundSource))
                 } else {
-                    abandonAudioFocus()
-                    if (activeInstance === this) {
-                        activeInstance = null
-                        currentPlayingTag = null
-                    }
-                    val cb = onCompletionListener
-                    onCompletionListener = null
-                    cb?.invoke()
+                    setDataSource(soundSource)
                 }
+                prepare()
             }
+            configureAndStart(player, volumePercent, tag)
         } catch (_: Exception) {
-            abandonAudioFocus()
-            if (activeInstance === this) {
-                activeInstance = null
-                currentPlayingTag = null
-            }
-            val cb = onCompletionListener
-            onCompletionListener = null
-            cb?.invoke()
+            stopSound()
+            invokeCompletion()
         }
     }
 
@@ -227,6 +213,7 @@ class AudioPlayerManager(private val context: Context) {
         if (activeInstance === this) {
             activeInstance = null
             currentPlayingTag = null
+            _isEzanPlaying.value = false
         }
     }
 

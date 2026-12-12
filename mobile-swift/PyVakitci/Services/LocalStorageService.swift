@@ -42,12 +42,9 @@ public class LocalStorageService {
     private let keyVibration = "pyvakitci_vibration"
     private let keyAdhanSupplication = "pyvakitci_ezan_duasi"
     private let keyLanguage = "pyvakitci_language"
+    private let keyTodayPrayerCache = "pyvakitci_today_prayer_cache"
 
-    init() {
-        dbQueue.sync {
-            openDatabaseIfNeeded()
-        }
-    }
+    init() {}
 
     deinit {
         if let db = db {
@@ -159,6 +156,25 @@ public class LocalStorageService {
             return loc
         }
         return SelectedLocation() // Default: TÜRKİYE / İSTANBUL / İSTANBUL
+    }
+
+    public func cacheTodayPrayerTimes(districtId: String, times: PrayerTimes) {
+        let encoded = [
+            districtId, times.date, times.hijriDate,
+            times.imsak, times.gunes, times.ogle, times.ikindi, times.aksam, times.yatsi
+        ].joined(separator: "|")
+        userDefaults.set(encoded, forKey: keyTodayPrayerCache)
+    }
+
+    public func loadCachedTodayPrayerTimes(districtId: String, today: String) -> PrayerTimes? {
+        guard let raw = userDefaults.string(forKey: keyTodayPrayerCache) else { return nil }
+        let p = raw.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        guard p.count == 9, p[0] == districtId, p[1] == today else { return nil }
+        return PrayerTimes(
+            date: p[1], hijriDate: p[2],
+            imsak: p[3], gunes: p[4], ogle: p[5],
+            ikindi: p[6], aksam: p[7], yatsi: p[8]
+        )
     }
 
     public func savePrayerTimes(districtId: String, times: [PrayerTimes]) {

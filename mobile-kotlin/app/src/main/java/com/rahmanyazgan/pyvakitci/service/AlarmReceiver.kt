@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -44,85 +43,35 @@ class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_STOP_AUDIO) {
-            AudioPlayerManager.stopActiveSound()
-            PrayerNotificationHelper(context).cancelAll()
+            EzanPlaybackService.stop(context)
             return
         }
 
         val prayerName = intent.getStringExtra("PRAYER_NAME") ?: "Vakit"
         val prayerTime = intent.getStringExtra("PRAYER_TIME") ?: ""
         val isWarning = intent.getBooleanExtra("IS_WARNING", false)
-
         val prefs = PreferencesManager(context)
-        val notifHelper = PrayerNotificationHelper(context)
 
-        // Refresh home-screen widgets immediately
         PrayerWidgetProvider.updateAllWidgets(context)
 
-        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        val wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PyVakitci::AlarmReceiverWakeLock").apply {
-            setReferenceCounted(false)
-        }
-
-        // Trigger hardware vibration when enabled
         if (prefs.isVibrationEnabled) {
             triggerVibration(context, isWarning)
-        }
-
-        fun releaseAsync(pendingResult: PendingResult) {
-            try {
-                if (wakeLock.isHeld) wakeLock.release()
-            } catch (_: Exception) {}
-            try {
-                pendingResult.finish()
-            } catch (_: Exception) {}
         }
 
         if (isWarning) {
             if (prefs.isWarningSoundEnabled) {
                 AudioPlayerManager.lastTriggeredKey = "${TimeUtil.getTodayString()}_${prayerTime}_warn_$prayerName"
-                notifHelper.showWarningNotification(prayerName, prefs.warningMinutes)
-
-                val pendingResult = goAsync()
-                try {
-                    wakeLock.acquire(2 * 60 * 1000L) // 2 minutes
-                } catch (_: Exception) {}
-
-                val audioPlayer = AudioPlayerManager(context)
-                val warningSound = prefs.getPrayerSound("uyari")
-
-                audioPlayer.onCompletionListener = { releaseAsync(pendingResult) }
-                audioPlayer.playAudio(warningSound, prefs.volume, tag = "uyari_$prayerName")
+                EzanPlaybackService.startWarning(context, prayerName, prefs.warningMinutes)
             }
         } else {
             val prayerKey = prefs.normalizePrayerKey(prayerName)
             if (prefs.isPrayerSoundEnabled(prayerKey)) {
                 AudioPlayerManager.lastTriggeredKey = "${TimeUtil.getTodayString()}_${prayerTime}_$prayerName"
                 val loc = prefs.location
-                notifHelper.showPrayerNotification(prayerName, prayerTime, "${loc.cityName} / ${loc.districtName}")
-
-                val pendingResult = goAsync()
-                try {
-                    wakeLock.acquire(10 * 60 * 1000L) // 10 minutes
-                } catch (_: Exception) {}
-
-                val audioPlayer = AudioPlayerManager(context)
-                val selectedSound = prefs.getPrayerSound(prayerKey)
-
-                audioPlayer.onCompletionListener = {
-                    if (prefs.isPrayerSoundEnabled("dua")) {
-                        val duaSound = prefs.getPrayerSound("dua")
-                        audioPlayer.onCompletionListener = { releaseAsync(pendingResult) }
-                        audioPlayer.playAudio(duaSound, prefs.volume, tag = "ezan_duasi")
-                    } else {
-                        releaseAsync(pendingResult)
-                    }
-                }
-                audioPlayer.playAudio(selectedSound, prefs.volume, tag = "ezan_$prayerKey")
+                EzanPlaybackService.startEzan(context, prayerName, prayerTime, "${loc.cityName} / ${loc.districtName}")
             }
         }
 
-        // Reschedule upcoming prayer alarms
         try {
             BootReceiver.schedulePrayerAlarms(context)
         } catch (_: Exception) {}

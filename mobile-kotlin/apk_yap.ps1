@@ -4,7 +4,7 @@ $env:GRADLE_USER_HOME = "C:\Users\Rahman\source\apps\_cache\gradle"
 $env:JAVA_HOME        = "C:\Program Files\Android\Android Studio\jbr"
 $env:ANDROID_HOME     = "C:\Users\Rahman\AppData\Local\Android\Sdk"
 
-.\gradlew.bat assembleDebug
+.\gradlew.bat assembleRelease
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "`n==========================================" -ForegroundColor Red
@@ -15,7 +15,7 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-$apkPath = "app\build\outputs\apk\debug\app-debug.apk"
+$apkPath = "app\build\outputs\apk\release\app-release.apk"
 $destPath = "$PSScriptRoot\com.rahmanyazgan.pyvakitci.apk"
 
 if (Test-Path $apkPath) {

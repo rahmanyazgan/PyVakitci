@@ -10,7 +10,7 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 | :--- | :--- | :--- |
 | [`desktop-python-qt/`](desktop-python-qt/) | **Windows, Linux & macOS** (Python 3 + PyQt5) | Ana masaüstü Python sürümü (tek çapraz platform kod tabanı) |
 | [`desktop-cpp-qt/`](desktop-cpp-qt/) | **Windows, Linux & macOS** (C++17 / Qt 5–6) | Yerel derlenen çapraz platform C++ Qt masaüstü sürümü ([detay](desktop-cpp-qt/README.md)) |
-| [`mobile-kotlin/`](mobile-kotlin/) | **Android** (Kotlin / Jetpack Compose) | Android mobil sürümü |
+| [`mobile-kotlin/`](mobile-kotlin/) | **Android** (Kotlin / Jetpack Compose) | Android mobil sürümü ([detay](mobile-kotlin/README.md)) |
 | [`mobile-swift/`](mobile-swift/) | **iOS** (Swift / SwiftUI) | iOS mobil sürümü ([detay](mobile-swift/README.md)) |
 
 ---
@@ -23,7 +23,8 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 - **18 Dil Desteği:** Azərbaycan dili, Bahasa Indonesia, Deutsch, English, Español, Français, Italiano, Nederlands, Norsk, Português, Svenska, Türkçe, Русский, हिन्दी, বাংলা, 中文, 日本語, 한국어.
 - **Canlı Hava Durumu:** Open-Meteo üzerinden seçili konum için anlık hava durumu ve 5 günlük tahmin.
 - **Ezan, Dua, Sela ve Erken Uyarı:** Her vakit için ayrı ezan açma/kapama, ezan sonrası dua, Cuma selası dakika ayarı, vakit öncesi erken uyarı, özel ses dosyası seçimi, önizleme oynatma ve uygulamaya özel ses seviyesi kontrolü.
-- **Medya Duraklatma:** Ezan veya sela okunurken sistemde çalan medyayı (Spotify, tarayıcı, VLC, Winamp vb.) otomatik duraklatır.
+- **Medya Duraklatma ve Ezan Kontrolü:** Ezan veya sela okunurken sistemde çalan medyayı (Spotify, tarayıcı, VLC, Winamp vb.) sesini kısmak yerine otomatik duraklatır. Android sürümünde ezan ön plan servisiyle kesintisiz çalar; ezan okunurken uygulama kapatılamaz ve yalnızca bildirimdeki **"Ezanı Durdur"** düğmesinden susturulabilir.
+- **Mobil Özellikler (Android & iOS):** Ana ekran namaz vakti widget'ı ve sensör tabanlı kıble pusulası.
 - **Otomatik Başlatma:** Sistem açılışında otomatik çalışır (Windows Başlangıç kısayolu / Linux `~/.config/autostart/pyvakitci.desktop`).
 - **Sistem Tepsisi ve Hicri Takvim:** Görev çubuğu/sistem tepsisi simgesiyle arka planda gizli çalışma, Hicri tarih ve dini gün/gece hatırlatmaları.
 
@@ -173,6 +174,18 @@ Windows kurulum sihirbazı (`pyvakitci-1.8-kurulum.exe`) oluşturmak için:
 2. Önce derlenmiş uygulama dosyalarını hazırlayın (`desktop-cpp-qt/build.bat` ile C++ sürümünü veya `setup/build_exe_pyinstaller.py` / `setup/build_exe_cxfreeze.py` ile Python `.exe` çıktısını).
 3. [`setup/pyvakitci.iss`](setup/pyvakitci.iss) dosyasını **Inno Setup Compiler** ile açın; gerekirse `OutputDir`, `LicenseFile` ve `[Files]` altındaki dizin yollarını kendi bilgisayarınıza göre güncelleyin.
 4. **Build → Compile** (`Ctrl+F9`) ile derleyerek kurulum paketini oluşturun.
+
+---
+
+### Android (Kotlin / Jetpack Compose)
+
+- **Tek Tıkla Release APK (`apk_yap.bat`):**
+  ```powershell
+  cd mobile-kotlin
+  .\apk_yap.bat
+  ```
+  Çıktı: `mobile-kotlin/com.rahmanyazgan.pyvakitci.apk`
+- **Gradle / Android Studio:** `mobile-kotlin/` klasörünü Android Studio ile açabilir veya terminalden `./gradlew assembleDebug` / `./gradlew assembleRelease` ile derleyebilirsiniz. Detaylar için [`mobile-kotlin/README.md`](mobile-kotlin/README.md) dosyasına bakın.
 
 ---
 

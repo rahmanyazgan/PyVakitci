@@ -188,6 +188,36 @@ class AppDatabaseHelper(context: Context) :
         return null
     }
 
+    fun getMonthlyPrayerTimes(districtId: String): List<PrayerTimes> {
+        val result = mutableListOf<PrayerTimes>()
+        val db = readableDatabase
+        db.query(
+            TABLE_PRAYERS,
+            null,
+            "$COL_DISTRICT_ID = ?",
+            arrayOf(districtId),
+            null, null, "$COL_DATE ASC"
+        ).use {
+            while (it.moveToNext()) {
+                val rowDate = it.getString(it.getColumnIndexOrThrow(COL_DATE))
+                val dbHijri = it.getString(it.getColumnIndexOrThrow(COL_HIJRI))?.trim().orEmpty()
+                result.add(
+                    PrayerTimes(
+                        date = rowDate,
+                        hijriDate = dbHijri.ifEmpty { Calverter.getHijriDate(rowDate) },
+                        imsak = it.getString(it.getColumnIndexOrThrow(COL_IMSAK)) ?: "",
+                        gunes = it.getString(it.getColumnIndexOrThrow(COL_GUNES)) ?: "",
+                        ogle = it.getString(it.getColumnIndexOrThrow(COL_OGLE)) ?: "",
+                        ikindi = it.getString(it.getColumnIndexOrThrow(COL_IKINDI)) ?: "",
+                        aksam = it.getString(it.getColumnIndexOrThrow(COL_AKSAM)) ?: "",
+                        yatsi = it.getString(it.getColumnIndexOrThrow(COL_YATSI)) ?: ""
+                    )
+                )
+            }
+        }
+        return result
+    }
+
     fun getRemainingStoredDaysCount(districtId: String, fromDate: String): Int {
         val db = readableDatabase
         val cursor = db.rawQuery(

@@ -141,13 +141,6 @@ public struct HomeScreen: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    Text(loc.tr("h_source"))
-                        .font(.system(size: 12.0 * uiScale))
-                        .foregroundColor(colors.subtleText.opacity(0.75))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)

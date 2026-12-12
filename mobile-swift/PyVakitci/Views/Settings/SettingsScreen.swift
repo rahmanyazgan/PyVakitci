@@ -32,9 +32,9 @@ public struct SettingsScreen: View {
         self.onLocationSaved = onLocationSaved
 
         let currentLoc = LocalStorageService.shared.loadLocation()
-        let initCountry = countries.first(where: { $0.id == currentLoc.countryId }) ?? Country(id: "2", name: "TÜRKİYE")
-        let initCity = cities.first(where: { $0.id == currentLoc.cityId }) ?? (cities.first ?? City(id: "539", name: "İSTANBUL"))
-        let initDistrict = districts.first(where: { $0.id == currentLoc.districtId }) ?? (districts.first ?? District(id: "9541", name: "İSTANBUL"))
+        let initCountry = countries.first(where: { $0.id == currentLoc.countryId }) ?? Country(id: currentLoc.countryId, name: currentLoc.countryName)
+        let initCity = cities.first(where: { $0.id == currentLoc.cityId }) ?? (cities.first ?? City(id: currentLoc.cityId, name: currentLoc.cityName))
+        let initDistrict = districts.first(where: { $0.id == currentLoc.districtId }) ?? (districts.first ?? District(id: currentLoc.districtId, name: currentLoc.districtName))
 
         _selectedCountry = State(initialValue: initCountry)
         _selectedCity = State(initialValue: initCity)
@@ -322,6 +322,20 @@ public struct SettingsScreen: View {
             .padding(16)
         }
         .background(colors.background.ignoresSafeArea())
+        .onChange(of: cities) { newCities in
+            if currentCities.isEmpty && !newCities.isEmpty {
+                currentCities = newCities
+                let saved = LocalStorageService.shared.loadLocation()
+                selectedCity = newCities.first(where: { $0.id == saved.cityId }) ?? newCities[0]
+            }
+        }
+        .onChange(of: districts) { newDistricts in
+            if currentDistricts.isEmpty && !newDistricts.isEmpty {
+                currentDistricts = newDistricts
+                let saved = LocalStorageService.shared.loadLocation()
+                selectedDistrict = newDistricts.first(where: { $0.id == saved.districtId }) ?? newDistricts[0]
+            }
+        }
         .sheet(isPresented: $showLicenseSheet) {
             LicenseSheetView(colors: colors, licenseFileName: loc.getLicenseFileName())
         }
