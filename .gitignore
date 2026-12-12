@@ -92,3 +92,5 @@ scratch/
 
 # Release klasörünü takip et
 !release/**
+release/cpp-qt/
+release/python-qt/
