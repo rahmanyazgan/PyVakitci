@@ -151,6 +151,108 @@ bool PrayerTimes::ensureReligiousDaysSeeded(QSqlDatabase& db) {
     return db.commit();
 }
 
+static int parseTrReligiousMonth(const QString& rawMonth) {
+    static const QMap<QString, int> trMonths = {
+        {"OCAK", 1}, {"ŞUBAT", 2}, {"MART", 3}, {"NİSAN", 4},
+        {"MAYIS", 5}, {"HAZİRAN", 6}, {"TEMMUZ", 7}, {"AĞUSTOS", 8},
+        {"EYLÜL", 9}, {"EKİM", 10}, {"KASIM", 11}, {"ARALIK", 12}
+    };
+    QString upper = rawMonth.trimmed();
+    upper.replace(QLatin1Char('i'), QChar(0x0130));
+    upper = upper.toUpper();
+    return trMonths.value(upper, 0);
+}
+
+static QString formatReligiousDayDisplay(const QString& raw) {
+    static const QMap<QString, QString> displayMap = {
+        {"ÜÇ AYLARIN BAŞLANGICI", "Üç Aylar'ın Başlangıcı"},
+        {"REGAİB KANDİLİ", "Regaib Kandili"},
+        {"MİRAC KANDİLİ", "Miraç Kandili"},
+        {"BERAT KANDİLİ", "Berat Kandili"},
+        {"MEVLİD KANDİLİ", "Mevlid Kandili"},
+        {"MEVLİT KANDİLİ", "Mevlid Kandili"},
+        {"RAMAZAN BAŞLANGICI", "Ramazan'ın Başlangıcı"},
+        {"KADİR GECESİ", "Kadir Gecesi"},
+        {"AREFE", "Arefe"},
+        {"RAMAZAN BAY. AREFESİ", "Arefe"},
+        {"KURBAN BAY. AREFESİ", "Arefe"},
+        {"HİCRİ YILBAŞI", "Hicri Yılbaşı"},
+        {"AŞURE GÜNÜ", "Aşure Günü"},
+        {"RAMAZAN BAYRAMI (1. Gün)", "Ramazan Bayramı (1. gün)"},
+        {"RAMAZAN BAYRAMI (2. Gün)", "Ramazan Bayramı (2. gün)"},
+        {"RAMAZAN BAYRAMI (3. Gün)", "Ramazan Bayramı (3. gün)"},
+        {"RAMAZAN BAYRAMI 1. Gün", "Ramazan Bayramı (1. gün)"},
+        {"RAMAZAN BAYRAMI 2. Gün", "Ramazan Bayramı (2. gün)"},
+        {"RAMAZAN BAYRAMI 3. Gün", "Ramazan Bayramı (3. gün)"},
+        {"KURBAN BAYRAMI (1. Gün)", "Kurban Bayramı (1. gün)"},
+        {"KURBAN BAYRAMI (2. Gün)", "Kurban Bayramı (2. gün)"},
+        {"KURBAN BAYRAMI (3. Gün)", "Kurban Bayramı (3. gün)"},
+        {"KURBAN BAYRAMI (4. Gün)", "Kurban Bayramı (4. gün)"},
+        {"KURBAN BAYRAMI 1. Gün", "Kurban Bayramı (1. gün)"},
+        {"KURBAN BAYRAMI 2. Gün", "Kurban Bayramı (2. gün)"},
+        {"KURBAN BAYRAMI 3. Gün", "Kurban Bayramı (3. gün)"},
+        {"KURBAN BAYRAMI 4. Gün", "Kurban Bayramı (4. gün)"}
+    };
+    const QString trimmed = raw.trimmed();
+    return displayMap.value(trimmed, trimmed);
+}
+
+QString PrayerTimes::religiousDayForDate(const QDate& targetDate, bool* yearCovered) {
+    if (!m_db.isOpen()) {
+        initDatabase();
+    }
+    return religiousDayForDate(m_db, targetDate, yearCovered);
+}
+
+QString PrayerTimes::religiousDayForDate(QSqlDatabase& db, const QDate& targetDate, bool* yearCovered) {
+    if (yearCovered) *yearCovered = false;
+    if (!targetDate.isValid()) return QString();
+    if (!db.isOpen() && !db.open()) return QString();
+
+    ensureReligiousDaysSeeded(db);
+
+    QSqlQuery checkQ(db);
+    checkQ.prepare("SELECT 1 FROM religious_days WHERE year = :year LIMIT 1");
+    checkQ.bindValue(":year", targetDate.year());
+    if (!checkQ.exec() || !checkQ.next()) {
+        return QString();
+    }
+    if (yearCovered) *yearCovered = true;
+
+    QSqlQuery q(db);
+    q.prepare("SELECT gregorian_day, gregorian_month_year, religious_day "
+              "FROM religious_days WHERE year = :year AND TRIM(religious_day) != '' ORDER BY id");
+    q.bindValue(":year", targetDate.year());
+    if (!q.exec()) return QString();
+
+    QStringList matches;
+    while (q.next()) {
+        const QString gDayStr = q.value(0).toString();
+        const QString gMonthYear = q.value(1).toString();
+        const QString relRaw = q.value(2).toString().trimmed();
+
+        const int dashIdx = gMonthYear.lastIndexOf('-');
+        if (dashIdx <= 0) continue;
+        bool yOk = false;
+        const int rowYear = gMonthYear.mid(dashIdx + 1).trimmed().toInt(&yOk);
+        const QString primaryMonth = gMonthYear.left(dashIdx).split('/').value(0);
+        const int rowMonth = parseTrReligiousMonth(primaryMonth);
+        bool dOk = false;
+        const int rowDay = gDayStr.split('/').value(0).trimmed().toInt(&dOk);
+
+        if (yOk && dOk && rowMonth > 0 &&
+            rowYear == targetDate.year() &&
+            rowMonth == targetDate.month() &&
+            rowDay == targetDate.day()) {
+            const QString formatted = formatReligiousDayDisplay(relRaw);
+            if (!matches.contains(formatted)) {
+                matches.append(formatted);
+            }
+        }
+    }
+    return matches.join(" / ");
+}
+
 QMap<QString, QString> PrayerTimes::asMap() const {
     return {
         {"imsak", fajr},

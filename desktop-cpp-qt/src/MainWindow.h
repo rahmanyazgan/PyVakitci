@@ -148,6 +148,7 @@ private:
     QString m_hijriDay;
     QString m_hijriMonth;
     QString m_hijriYear;
+    int m_hijriMonthNum = 0;
     QString m_currentTimeStr;
     bool m_notificationShown = false;
     bool m_religiousDayNotified = false;

@@ -62,6 +62,102 @@ def ensure_religious_days_table(db_path):
                 conn.executemany(_INSERT_SQL, rows)
 
 
+_TR_MONTHS = {
+    "OCAK": 1, "ŞUBAT": 2, "MART": 3, "NİSAN": 4,
+    "MAYIS": 5, "HAZİRAN": 6, "TEMMUZ": 7, "AĞUSTOS": 8,
+    "EYLÜL": 9, "EKİM": 10, "KASIM": 11, "ARALIK": 12,
+}
+
+_RELIGIOUS_DISPLAY_MAP = {
+    "ÜÇ AYLARIN BAŞLANGICI": "Üç Aylar'ın Başlangıcı",
+    "REGAİB KANDİLİ": "Regaib Kandili",
+    "MİRAC KANDİLİ": "Miraç Kandili",
+    "BERAT KANDİLİ": "Berat Kandili",
+    "MEVLİD KANDİLİ": "Mevlid Kandili",
+    "MEVLİT KANDİLİ": "Mevlid Kandili",
+    "RAMAZAN BAŞLANGICI": "Ramazan'ın Başlangıcı",
+    "KADİR GECESİ": "Kadir Gecesi",
+    "AREFE": "Arefe",
+    "RAMAZAN BAY. AREFESİ": "Arefe",
+    "KURBAN BAY. AREFESİ": "Arefe",
+    "HİCRİ YILBAŞI": "Hicri Yılbaşı",
+    "AŞURE GÜNÜ": "Aşure Günü",
+    "RAMAZAN BAYRAMI (1. Gün)": "Ramazan Bayramı (1. gün)",
+    "RAMAZAN BAYRAMI (2. Gün)": "Ramazan Bayramı (2. gün)",
+    "RAMAZAN BAYRAMI (3. Gün)": "Ramazan Bayramı (3. gün)",
+    "RAMAZAN BAYRAMI 1. Gün": "Ramazan Bayramı (1. gün)",
+    "RAMAZAN BAYRAMI 2. Gün": "Ramazan Bayramı (2. gün)",
+    "RAMAZAN BAYRAMI 3. Gün": "Ramazan Bayramı (3. gün)",
+    "KURBAN BAYRAMI (1. Gün)": "Kurban Bayramı (1. gün)",
+    "KURBAN BAYRAMI (2. Gün)": "Kurban Bayramı (2. gün)",
+    "KURBAN BAYRAMI (3. Gün)": "Kurban Bayramı (3. gün)",
+    "KURBAN BAYRAMI (4. Gün)": "Kurban Bayramı (4. gün)",
+    "KURBAN BAYRAMI 1. Gün": "Kurban Bayramı (1. gün)",
+    "KURBAN BAYRAMI 2. Gün": "Kurban Bayramı (2. gün)",
+    "KURBAN BAYRAMI 3. Gün": "Kurban Bayramı (3. gün)",
+    "KURBAN BAYRAMI 4. Gün": "Kurban Bayramı (4. gün)",
+}
+
+
+def _parse_primary_gregorian_date(gregorian_day, gregorian_month_year):
+    """Parse primary (year, month, day) from Diyanet table fields like '31/01' and 'EKİM/KASIM-2030'."""
+    try:
+        day_num = int(str(gregorian_day).split("/", 1)[0].strip())
+        months_part, year_part = str(gregorian_month_year).rsplit("-", 1)
+        month_name = months_part.split("/", 1)[0].strip().upper()
+        month_num = _TR_MONTHS.get(month_name)
+        if not month_num:
+            return None
+        return (int(year_part.strip()), month_num, day_num)
+    except (ValueError, TypeError):
+        return None
+
+
+def get_religious_day_for_date(db_path, target_date):
+    """Return formatted religious day name(s) for target_date if its year is in religious_days, else None."""
+    target_key = (target_date.year, target_date.month, target_date.day)
+    rows = None
+    year_covered = False
+
+    if db_path:
+        try:
+            ensure_religious_days_table(db_path)
+            with closing(sqlite3.connect(db_path)) as conn:
+                year_covered = conn.execute(
+                    "SELECT 1 FROM religious_days WHERE year = ? LIMIT 1",
+                    (target_date.year,),
+                ).fetchone() is not None
+                if year_covered:
+                    rows = conn.execute(
+                        "SELECT gregorian_day, gregorian_month_year, religious_day "
+                        "FROM religious_days WHERE year = ? AND TRIM(religious_day) != '' ORDER BY id",
+                        (target_date.year,),
+                    ).fetchall()
+        except sqlite3.Error:
+            rows = None
+            year_covered = False
+
+    if not year_covered:
+        from modules.ReligiousDaysData import RELIGIOUS_DAYS_DATA
+        year_rows = [r for r in RELIGIOUS_DAYS_DATA if int(r["year"]) == target_date.year]
+        if not year_rows:
+            return None
+        rows = [
+            (r["gregorian_day"], r["gregorian_month_year"], r["religious_day"])
+            for r in year_rows
+            if r["religious_day"].strip()
+        ]
+
+    matches = []
+    for g_day, g_my, rel_day in rows or []:
+        if _parse_primary_gregorian_date(g_day, g_my) == target_key:
+            raw = rel_day.strip()
+            formatted = _RELIGIOUS_DISPLAY_MAP.get(raw, raw)
+            if formatted not in matches:
+                matches.append(formatted)
+    return " / ".join(matches)
+
+
 def _upper_localized(text):
     return text.replace("i", "İ").upper() if get_language() == "tr" else text.upper()
 

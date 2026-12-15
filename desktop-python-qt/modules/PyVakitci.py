@@ -37,7 +37,11 @@ from modules.MonthlyPrayerTimes import MonthlyPrayerTimes
 from modules.NetworkClient import NetworkClient
 from modules.PrayerTimes import PrayerTimes
 from modules.PrayerVisuals import PrayerClockWidget, SkyWidget
-from modules.ReligiousDays import ReligiousDaysDialog, ensure_religious_days_table
+from modules.ReligiousDays import (
+    ReligiousDaysDialog,
+    ensure_religious_days_table,
+    get_religious_day_for_date,
+)
 from modules.Themes import THEMES
 from modules.Ui_PyVakitci import Ui_MainWindow
 from modules.Weather import WeatherWidget
@@ -81,25 +85,24 @@ HIJRI_MONTHS_MAP = {
            "라잡", "샤반", "라마단", "샤왈", "둘카다", "둘히자"],
 }
 
-RELIGIOUS_DAYS = {
-    "11 Rebiülevvel": "Mevlid Kandili",
-    "1 Recep": "Üç Aylar'ın Başlangıcı",
-    "6 Recep": "Regaib Kandili",
-    "26 Recep": "Miraç Kandili",
-    "14 Şaban": "Beraat Kandili",
-    "1 Ramazan": "Ramazan'ın Başlangıcı",
-    "27 Ramazan": "Kadir Gecesi",
-    "30 Ramazan": "Arefe",
-    "1 Şevval": "Ramazan Bayramı (1. gün)",
-    "2 Şevval": "Ramazan Bayramı (2. gün)",
-    "3 Şevval": "Ramazan Bayramı (3. gün)",
-    "9 Zilhicce": "Arefe",
-    "10 Zilhicce": "Kurban Bayramı (1. gün)",
-    "11 Zilhicce": "Kurban Bayramı (2. gün)",
-    "12 Zilhicce": "Kurban Bayramı (3. gün)",
-    "13 Zilhicce": "Kurban Bayramı (4. gün)",
-    "1 Muharrem": "Hicri Yılbaşı",
-    "10 Muharrem": "Aşure Günü",
+_FIXED_HIJRI_RELIGIOUS_DAYS = {
+    (3, 11): "Mevlid Kandili",
+    (7, 1): "Üç Aylar'ın Başlangıcı",
+    (7, 26): "Miraç Kandili",
+    (8, 14): "Berat Kandili",
+    (9, 1): "Ramazan'ın Başlangıcı",
+    (9, 26): "Kadir Gecesi",
+    (9, 29): "Arefe",
+    (10, 1): "Ramazan Bayramı (1. gün)",
+    (10, 2): "Ramazan Bayramı (2. gün)",
+    (10, 3): "Ramazan Bayramı (3. gün)",
+    (12, 9): "Arefe",
+    (12, 10): "Kurban Bayramı (1. gün)",
+    (12, 11): "Kurban Bayramı (2. gün)",
+    (12, 12): "Kurban Bayramı (3. gün)",
+    (12, 13): "Kurban Bayramı (4. gün)",
+    (1, 1): "Hicri Yılbaşı",
+    (1, 10): "Aşure Günü",
 }
 
 
@@ -1159,6 +1162,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
         if self.current_date_str != self.display_date:
             self.current_date_str = self.display_date
+            self.religious_day_notified = False
             self.update_hijri_date()
             self.fetch_prayer_times()
 
@@ -1198,14 +1202,46 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.modern_hijri_label.setText(self.hijri_date)
         self.check_religious_days()
 
+    def _resolve_hijri_month_number(self, month_name):
+        norm = (month_name or "").strip().lower()
+        if not norm:
+            return None
+        if norm == "recep":
+            return 7
+        for months in HIJRI_MONTHS_MAP.values():
+            for idx, m in enumerate(months, 1):
+                if m.lower() == norm:
+                    return idx
+        return None
+
     def check_religious_days(self):
-        day_month = f"{self.hijri_day} {self.hijri_month}"
-        religious_day = RELIGIOUS_DAYS.get(day_month)
+        extra_days = self.hicri_tarih_gun_ekle_spinBox.value() if self.hicri_gun_ekle_checkBox.isChecked() else 0
+        target_qdate = QtCore.QDate.currentDate().addDays(extra_days)
+        target_date = datetime.date(target_qdate.year(), target_qdate.month(), target_qdate.day())
+
+        religious_day = get_religious_day_for_date(self.database_file, target_date)
+        if religious_day is None:
+            # Fallback only for years outside the 2026-2035 Diyanet table
+            try:
+                h_day = int(self.hijri_day)
+                h_year = int(self.hijri_year)
+            except (TypeError, ValueError):
+                h_day, h_year = None, None
+            h_month = self._resolve_hijri_month_number(self.hijri_month)
+            matches = []
+            if h_day and h_month and h_year:
+                fixed = _FIXED_HIJRI_RELIGIOUS_DAYS.get((h_month, h_day))
+                if fixed:
+                    matches.append(fixed)
+                if h_month == 7 and 1 <= h_day <= 7 and target_date.weekday() == 3:
+                    matches.append("Regaib Kandili")
+            religious_day = " / ".join(matches)
+
         if religious_day:
             self.dini_gun_label.setText(f"<font color='#0174DF' size='3'>{religious_day}</font>")
             self.modern_religious_day_label.setText("✦ " + religious_day)
             if not self.religious_day_notified:
-                self.show_notification("Dini Günler ve Geceler", f"\n{day_month} - {religious_day}")
+                self.show_notification("Dini Günler ve Geceler", f"\n{self.hijri_date} - {religious_day}")
                 self.religious_day_notified = True
         else:
             self.dini_gun_label.clear()

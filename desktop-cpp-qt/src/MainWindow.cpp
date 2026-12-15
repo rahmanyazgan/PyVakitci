@@ -1475,6 +1475,15 @@ void MainWindow::onAnimationTick() {
     }
 }
 
+static int resolveTurkishHijriMonth(const QString& monthName) {
+    static const QMap<QString, int> trMonths = {
+        {"muharrem", 1}, {"safer", 2}, {"rebiülevvel", 3}, {"rebiülahir", 4},
+        {"cemaziyelevvel", 5}, {"cemaziyelahir", 6}, {"receb", 7}, {"recep", 7},
+        {"şaban", 8}, {"ramazan", 9}, {"şevval", 10}, {"zilkade", 11}, {"zilhicce", 12}
+    };
+    return trMonths.value(monthName.trimmed().toLower(), 0);
+}
+
 void MainWindow::updateHijriDate() {
     int dayOffset = m_chkHijriDayOffset->isChecked() ? m_spnHijriDayOffset->value() : 0;
     const QString dbHijri = m_prayerTimes ? m_prayerTimes->hijriDate.trimmed() : QString();
@@ -1488,10 +1497,12 @@ void MainWindow::updateHijriDate() {
             m_hijriDay = dayOk ? QString::number(dayNum) : parts[0];
             m_hijriYear = parts.last();
             m_hijriMonth = parts.mid(1, parts.size() - 2).join(" ");
+            m_hijriMonthNum = resolveTurkishHijriMonth(m_hijriMonth);
         } else {
             m_hijriDay.clear();
             m_hijriMonth.clear();
             m_hijriYear.clear();
+            m_hijriMonthNum = 0;
         }
     } else {
         QDate targetDate = QDate::currentDate().addDays(dayOffset);
@@ -1543,6 +1554,7 @@ void MainWindow::updateHijriDate() {
         int hYear = std::get<0>(hijriTuple);
         m_hijriDay = QString::number(hDay);
         m_hijriMonth = (hMonthIdx >= 0 && hMonthIdx < 12) ? hijriMonths[hMonthIdx] : "";
+        m_hijriMonthNum = (hMonthIdx >= 0 && hMonthIdx < 12) ? (hMonthIdx + 1) : 0;
         m_hijriYear = QString::number(hYear);
         m_hijriDate = QString("%1 %2 %3").arg(m_hijriDay, m_hijriMonth, m_hijriYear);
     }
@@ -1553,29 +1565,55 @@ void MainWindow::updateHijriDate() {
 }
 
 void MainWindow::checkReligiousDays() {
-    static const QStringList religiousDates = {
-        "11 Rebiülevvel", "1 Recep", "6 Recep", "26 Recep", "14 Şaban",
-        "1 Ramazan", "27 Ramazan", "30 Ramazan", "1 Şevval", "2 Şevval",
-        "3 Şevval", "9 Zilhicce", "10 Zilhicce", "11 Zilhicce",
-        "12 Zilhicce", "13 Zilhicce", "1 Muharrem", "10 Muharrem"
-    };
-    static const QStringList religiousNames = {
-        "Mevlid Kandili", "Üç Aylar'ın Başlangıcı", "Regaib Kandili",
-        "Miraç Kandili", "Beraat Kandili", "Ramazan'ın Başlangıcı",
-        "Kadir Gecesi", "Arefe", "Ramazan Bayramı (1. gün)", "Ramazan Bayramı (2. gün)",
-        "Ramazan Bayramı (3. gün)", "Arefe", "Kurban Bayramı (1. gün)",
-        "Kurban Bayramı (2. gün)", "Kurban Bayramı (3. gün)",
-        "Kurban Bayramı (4. gün)", "Hicri Yılbaşı", "Aşure Günü"
-    };
+    int dayOffset = m_chkHijriDayOffset->isChecked() ? m_spnHijriDayOffset->value() : 0;
+    QDate targetDate = QDate::currentDate().addDays(dayOffset);
 
-    QString hijriDayMonth = m_hijriDay + " " + m_hijriMonth;
-    int idx = religiousDates.indexOf(hijriDayMonth);
-    if (idx >= 0) {
-        QString religiousDay = religiousNames[idx];
+    bool yearCovered = false;
+    QString religiousDay;
+    if (m_prayerTimes) {
+        religiousDay = m_prayerTimes->religiousDayForDate(targetDate, &yearCovered);
+    }
+
+    if (!yearCovered) {
+        // Fallback only for years outside the 2026-2035 Diyanet table
+        static const QMap<QPair<int, int>, QString> fixedHijriDays = {
+            {{3, 11}, "Mevlid Kandili"},
+            {{7, 1}, "Üç Aylar'ın Başlangıcı"},
+            {{7, 26}, "Miraç Kandili"},
+            {{8, 14}, "Berat Kandili"},
+            {{9, 1}, "Ramazan'ın Başlangıcı"},
+            {{9, 26}, "Kadir Gecesi"},
+            {{9, 29}, "Arefe"},
+            {{10, 1}, "Ramazan Bayramı (1. gün)"},
+            {{10, 2}, "Ramazan Bayramı (2. gün)"},
+            {{10, 3}, "Ramazan Bayramı (3. gün)"},
+            {{12, 9}, "Arefe"},
+            {{12, 10}, "Kurban Bayramı (1. gün)"},
+            {{12, 11}, "Kurban Bayramı (2. gün)"},
+            {{12, 12}, "Kurban Bayramı (3. gün)"},
+            {{12, 13}, "Kurban Bayramı (4. gün)"},
+            {{1, 1}, "Hicri Yılbaşı"},
+            {{1, 10}, "Aşure Günü"}
+        };
+        bool dOk = false, yOk = false;
+        int hDay = m_hijriDay.toInt(&dOk);
+        int hYear = m_hijriYear.toInt(&yOk);
+        QStringList matches;
+        if (dOk && yOk && m_hijriMonthNum > 0) {
+            const QString fixed = fixedHijriDays.value({m_hijriMonthNum, hDay});
+            if (!fixed.isEmpty()) matches.append(fixed);
+            if (m_hijriMonthNum == 7 && hDay >= 1 && hDay <= 7 && targetDate.dayOfWeek() == Qt::Thursday) {
+                matches.append("Regaib Kandili");
+            }
+        }
+        religiousDay = matches.join(" / ");
+    }
+
+    if (!religiousDay.isEmpty()) {
         m_classicReligiousDayLabel->setText("<font color='#0174DF' size='3'>" + religiousDay + "</font>");
         m_modernReligiousDayLabel->setText("✦ " + religiousDay);
         if (!m_religiousDayNotified && m_trayIcon) {
-            m_trayIcon->showMessage("Dini Günler ve Geceler", "\n" + hijriDayMonth + " - " + religiousDay, QSystemTrayIcon::Information, 20000);
+            m_trayIcon->showMessage("Dini Günler ve Geceler", "\n" + m_hijriDate + " - " + religiousDay, QSystemTrayIcon::Information, 20000);
             m_religiousDayNotified = true;
         }
     } else {
@@ -1600,6 +1638,7 @@ void MainWindow::onClockTick() {
     QString todayIso = curDate.toString(Qt::ISODate);
     if (m_currentIsoDate != todayIso) {
         m_currentIsoDate = todayIso;
+        m_religiousDayNotified = false;
         loadPrayerTimes();
         updateHijriDate();
     }

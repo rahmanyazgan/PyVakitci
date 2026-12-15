@@ -15,6 +15,8 @@ public:
 
     bool initDatabase();
     static bool ensureReligiousDaysSeeded(QSqlDatabase& db);
+    QString religiousDayForDate(const QDate& targetDate, bool* yearCovered = nullptr);
+    static QString religiousDayForDate(QSqlDatabase& db, const QDate& targetDate, bool* yearCovered = nullptr);
     bool loadDailyTimes(const QString& selectedLocation, const QDate& date = QDate::currentDate(), bool requireLocationMatch = true);
     bool fetchAndSaveMonthlyTimes(const QString& selectedLocation, const QString& link);
 
