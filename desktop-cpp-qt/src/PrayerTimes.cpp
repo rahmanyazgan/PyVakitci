@@ -391,13 +391,9 @@ bool PrayerTimes::fetchAndSaveMonthlyTimes(const QString& selectedLocation, cons
 
     QString html = QString::fromUtf8(raw);
 
-    // On the Diyanet page, the 1st vakit-table is weekly (7 days) and the 2nd is monthly (30 days)
-    int tblIdx = html.indexOf("vakit-table");
+    // On the Diyanet page, the 1st vakit-table is weekly (7 days), 2nd is monthly (30 days), and 3rd is yearly (365 days)
+    int tblIdx = html.lastIndexOf("vakit-table");
     if (tblIdx >= 0) {
-        int secondIdx = html.indexOf("vakit-table", tblIdx + 11);
-        if (secondIdx >= 0) {
-            tblIdx = secondIdx;
-        }
         int endTbl = html.indexOf("</table>", tblIdx);
         if (endTbl > tblIdx) {
             html = html.mid(tblIdx, endTbl - tblIdx);

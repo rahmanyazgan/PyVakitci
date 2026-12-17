@@ -1187,7 +1187,7 @@ hatırlanması için buraya tıklayın.</string>
         </font>
        </property>
        <property name="text">
-        <string> Vakitleri aylık olarak göster</string>
+        <string> Vakitleri yıllık olarak göster</string>
        </property>
       </widget>
       <widget class="QPushButton" name="vakitleri_guncelle_pushButton">
@@ -1206,7 +1206,7 @@ hatırlanması için buraya tıklayın.</string>
         </font>
        </property>
        <property name="text">
-        <string>Aylık vakitleri şimdi güncelle</string>
+        <string>Yıllık vakitleri şimdi güncelle</string>
        </property>
       </widget>
       <widget class="QCheckBox" name="erken_uyari_sela_checkBox">

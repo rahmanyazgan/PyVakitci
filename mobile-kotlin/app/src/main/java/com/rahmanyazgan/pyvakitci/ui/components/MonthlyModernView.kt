@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +31,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +52,7 @@ import com.rahmanyazgan.pyvakitci.ui.theme.AppColors
 import com.rahmanyazgan.pyvakitci.util.Calverter
 import com.rahmanyazgan.pyvakitci.util.L10n
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -98,17 +103,56 @@ fun ModernMonthlyDialog(
     colors: AppColors,
     onDismiss: () -> Unit
 ) {
-    val todayIndex = remember(monthlyTimes, todayDate) {
-        monthlyTimes.indexOfFirst { it.date == todayDate }
+    val availableMonths = remember(monthlyTimes) {
+        monthlyTimes
+            .mapNotNull { item ->
+                val key = item.date.trim().take(7)
+                if (key.length == 7 && key[4] == '-') key else null
+            }
+            .distinct()
+            .sorted()
+    }
+
+    val currentYearMonth = remember(todayDate) {
+        val trimmed = todayDate.trim()
+        if (trimmed.length >= 7 && trimmed[4] == '-') trimmed.take(7)
+        else SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+    }
+
+    val defaultMonthKey = remember(availableMonths, currentYearMonth) {
+        when {
+            availableMonths.contains(currentYearMonth) -> currentYearMonth
+            else -> {
+                val monthSuffix = currentYearMonth.takeLast(3) // "-MM"
+                availableMonths.firstOrNull { it.endsWith(monthSuffix) } ?: availableMonths.firstOrNull().orEmpty()
+            }
+        }
+    }
+
+    var selectedMonthKey by remember(defaultMonthKey) { mutableStateOf(defaultMonthKey) }
+
+    val filteredTimes = remember(monthlyTimes, selectedMonthKey) {
+        if (selectedMonthKey.isEmpty()) monthlyTimes
+        else monthlyTimes.filter { it.date.startsWith(selectedMonthKey) }
+    }
+
+    val todayIndex = remember(filteredTimes, todayDate) {
+        filteredTimes.indexOfFirst { it.date == todayDate }
     }
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = if (todayIndex > 0) todayIndex else 0
     )
+    val monthRowState = rememberLazyListState()
 
-    LaunchedEffect(todayIndex) {
-        if (todayIndex >= 0) {
-            listState.scrollToItem(todayIndex)
+    LaunchedEffect(availableMonths, selectedMonthKey) {
+        val selIdx = availableMonths.indexOf(selectedMonthKey)
+        if (selIdx >= 0) {
+            monthRowState.scrollToItem(selIdx)
         }
+    }
+
+    LaunchedEffect(selectedMonthKey, todayIndex) {
+        listState.scrollToItem(if (todayIndex >= 0) todayIndex else 0)
     }
 
     Dialog(
@@ -161,7 +205,44 @@ fun ModernMonthlyDialog(
                 }
                 Divider(thickness = 1.dp, color = colors.cardBorder)
 
-                if (monthlyTimes.isEmpty()) {
+                if (availableMonths.isNotEmpty()) {
+                    LazyRow(
+                        state = monthRowState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(colors.surface.copy(alpha = 0.7f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(items = availableMonths, key = { it }) { ymKey ->
+                            val isSelected = ymKey == selectedMonthKey
+                            val label = remember(ymKey, L10n.lang) { formatMonthChipLabel(ymKey) }
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = if (isSelected) colors.primary else colors.background,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (isSelected) colors.primary else colors.cardBorder
+                                ),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .clickable { selectedMonthKey = ymKey }
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else colors.text,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                    Divider(thickness = 1.dp, color = colors.cardBorder)
+                }
+
+                if (filteredTimes.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -182,7 +263,7 @@ fun ModernMonthlyDialog(
                         contentPadding = PaddingValues(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(items = monthlyTimes, key = { it.date }) { item ->
+                        items(items = filteredTimes, key = { it.date }) { item ->
                             ModernMonthlyDayCard(
                                 item = item,
                                 isToday = item.date == todayDate,
@@ -313,6 +394,17 @@ private fun ModernMonthlyDayCard(
                 }
             }
         }
+    }
+}
+
+private fun formatMonthChipLabel(ymKey: String): String {
+    return try {
+        val parsed = SimpleDateFormat("yyyy-MM", Locale.US).parse(ymKey) ?: return ymKey
+        val loc = L10n.locale()
+        val raw = SimpleDateFormat("LLLL yyyy", loc).format(parsed)
+        raw.replaceFirstChar { if (it.isLowerCase()) it.titlecase(loc) else it.toString() }
+    } catch (_: Exception) {
+        ymKey
     }
 }
 

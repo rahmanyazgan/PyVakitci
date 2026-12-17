@@ -15,9 +15,9 @@ Diyanet İşleri Başkanlığı namaz vakitlerini, makam ezan seslerini, 24 saat
 - **Tek Tıkla Release APK (Windows):**
   ```powershell
   cd mobile-kotlin
-  .\apk_yap.bat
+  .\build_apk.bat
   ```
-  Çıktı: `mobile-kotlin/com.rahmanyazgan.pyvakitci.apk`
+  Çıktı: `release/com.rahmanyazgan.pyvakitci.apk`
 - **Gradle CLI:**
   ```powershell
   cd mobile-kotlin

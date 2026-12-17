@@ -18,6 +18,11 @@ public:
     int rowCount = 0;
 
 private:
+    QSqlDatabase openDatabase();
+    void loadMonth(int year, int month);
+
+    QString m_dbPath;
+    QComboBox* m_monthCombo = nullptr;
     QTableView* m_tableView = nullptr;
     QStandardItemModel* m_model = nullptr;
 };

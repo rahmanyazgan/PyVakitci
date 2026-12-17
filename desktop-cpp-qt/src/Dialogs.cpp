@@ -18,20 +18,84 @@
 #include <QScreen>
 #include <QApplication>
 
+#include <QSet>
+#include <algorithm>
+
+namespace {
+bool parseYearMonth(const QString& dateStr, int& yearOut, int& monthOut) {
+    const QString text = dateStr.trimmed();
+    if (text.contains('.')) {
+        const QStringList parts = text.split('.');
+        if (parts.size() == 3) {
+            bool mOk = false, yOk = false;
+            int m = parts[1].toInt(&mOk);
+            int y = parts[2].toInt(&yOk);
+            if (mOk && yOk && m >= 1 && m <= 12) {
+                yearOut = y;
+                monthOut = m;
+                return true;
+            }
+        }
+    } else if (text.contains('-')) {
+        const QStringList parts = text.split('-');
+        if (parts.size() == 3) {
+            bool yOk = false, mOk = false;
+            int y = parts[0].toInt(&yOk);
+            int m = parts[1].toInt(&mOk);
+            if (yOk && mOk && m >= 1 && m <= 12) {
+                yearOut = y;
+                monthOut = m;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+QString formatMonthYearLabel(int year, int month) {
+    QLocale locale(Localization::currentLanguage());
+    QString name = locale.standaloneMonthName(month);
+    if (name.isEmpty()) {
+        name = QString::number(month);
+    } else {
+        name[0] = name[0].toUpper();
+    }
+    return QString("%1 %2").arg(name).arg(year);
+}
+}
+
 MonthlyPrayerTimesDialog::MonthlyPrayerTimesDialog(const QString& dbPath, QWidget* parent)
-    : QDialog(parent) {
+    : QDialog(parent), m_dbPath(dbPath) {
     setObjectName("Vakitler");
-    resize(720, 550);
-    setMinimumSize(720, 550);
-    setMaximumSize(720, 550);
+    resize(740, 560);
+    setMinimumSize(720, 520);
     setWindowTitle(Localization::tr("aylik_vakitler"));
     setWindowIcon(QIcon(":/resimler/cami.ico"));
 
     QFont font("Arial", 10);
     setFont(font);
 
+    const bool isDarkTheme = qApp && qApp->styleSheet().contains("QDialog");
+    const QString titleColor = isDarkTheme ? "#34d399" : "#0f766e";
+
     QVBoxLayout* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setContentsMargins(10, 10, 10, 10);
+    layout->setSpacing(8);
+
+    QHBoxLayout* topBar = new QHBoxLayout();
+    topBar->setSpacing(8);
+
+    QLabel* titleLabel = new QLabel(Localization::tr("aylik_vakitler"), this);
+    titleLabel->setFont(QFont("Arial", 12, QFont::Bold));
+    titleLabel->setStyleSheet("color: " + titleColor + ";");
+    topBar->addWidget(titleLabel);
+    topBar->addStretch(1);
+
+    m_monthCombo = new QComboBox(this);
+    m_monthCombo->setMinimumWidth(160);
+    m_monthCombo->setFont(QFont("Arial", 10, QFont::Bold));
+    topBar->addWidget(m_monthCombo);
+    layout->addLayout(topBar);
 
     m_tableView = new QTableView(this);
     m_tableView->setFont(font);
@@ -43,24 +107,134 @@ MonthlyPrayerTimesDialog::MonthlyPrayerTimesDialog(const QString& dbPath, QWidge
     m_tableView->setObjectName("vakitler_tableView");
     layout->addWidget(m_tableView);
 
+    QHeaderView* hh = m_tableView->horizontalHeader();
+    QHeaderView* vh = m_tableView->verticalHeader();
+    hh->setSectionResizeMode(QHeaderView::Stretch);
+    hh->setMinimumSectionSize(70);
+    vh->setSectionResizeMode(QHeaderView::Fixed);
+    vh->setDefaultSectionSize(26);
+
     QShortcut* esc = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     connect(esc, &QShortcut::activated, this, &QDialog::close);
 
+    QSqlDatabase db = openDatabase();
+    if (!db.isOpen()) {
+        hasDatabase = false;
+        return;
+    }
+
+    QSqlQuery ymQuery(db);
+    if (!ymQuery.exec("SELECT DISTINCT tarih FROM prayertimes")) {
+        hasDatabase = false;
+        return;
+    }
+
+    QSet<int> ymKeys;
+    while (ymQuery.next()) {
+        int y = 0, m = 0;
+        if (parseYearMonth(ymQuery.value(0).toString(), y, m)) {
+            ymKeys.insert(y * 100 + m);
+        }
+    }
+
+    if (ymKeys.isEmpty()) {
+        hasDatabase = false;
+        return;
+    }
+
+    QList<int> sortedKeys = ymKeys.values();
+    std::sort(sortedKeys.begin(), sortedKeys.end());
+
+    m_monthCombo->blockSignals(true);
+    for (int key : sortedKeys) {
+        int y = key / 100;
+        int m = key % 100;
+        m_monthCombo->addItem(formatMonthYearLabel(y, m), key);
+    }
+
+    const QDate today = QDate::currentDate();
+    const int currentKey = today.year() * 100 + today.month();
+    int targetIdx = m_monthCombo->findData(currentKey);
+    if (targetIdx < 0) {
+        for (int i = 0; i < m_monthCombo->count(); ++i) {
+            if (m_monthCombo->itemData(i).toInt() % 100 == today.month()) {
+                targetIdx = i;
+                break;
+            }
+        }
+    }
+    if (targetIdx < 0 && m_monthCombo->count() > 0) {
+        targetIdx = 0;
+    }
+
+    if (targetIdx >= 0) {
+        m_monthCombo->setCurrentIndex(targetIdx);
+        int selectedKey = m_monthCombo->currentData().toInt();
+        loadMonth(selectedKey / 100, selectedKey % 100);
+    }
+    m_monthCombo->blockSignals(false);
+
+    connect(m_monthCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
+        if (idx >= 0) {
+            int key = m_monthCombo->itemData(idx).toInt();
+            loadMonth(key / 100, key % 100);
+        }
+    });
+
+    if (QScreen* screen = QGuiApplication::primaryScreen()) {
+        QRect g = screen->geometry();
+        move((g.width() - width()) / 2, (g.height() - height()) / 2);
+    }
+}
+
+QSqlDatabase MonthlyPrayerTimesDialog::openDatabase() {
     QSqlDatabase db;
     if (QSqlDatabase::contains("PyVakitciConnection")) {
         db = QSqlDatabase::database("PyVakitciConnection");
+        if (db.databaseName() == m_dbPath) {
+            if (!db.isOpen()) db.open();
+            return db;
+        }
+    }
+    if (QSqlDatabase::contains("PyVakitciAylikConn")) {
+        db = QSqlDatabase::database("PyVakitciAylikConn");
+        if (db.databaseName() != m_dbPath) {
+            db.close();
+            db.setDatabaseName(m_dbPath);
+        }
     } else {
         db = QSqlDatabase::addDatabase("QSQLITE", "PyVakitciAylikConn");
-        db.setDatabaseName(dbPath);
-        db.open();
+        db.setDatabaseName(m_dbPath);
+    }
+    if (!db.isOpen()) db.open();
+    return db;
+}
+
+void MonthlyPrayerTimesDialog::loadMonth(int year, int month) {
+    QSqlDatabase db = openDatabase();
+    if (!db.isOpen()) {
+        hasDatabase = false;
+        return;
     }
 
+    const QString dotPadded = QString("%.%1.%2").arg(month, 2, 10, QChar('0')).arg(year);
+    const QString dotShort = QString("%.%1.%2").arg(month).arg(year);
+    const QString isoPadded = QString("%1-%2-%").arg(year).arg(month, 2, 10, QChar('0'));
+
     QSqlQuery query(db);
-    bool queryOk = query.exec("SELECT sehir, tarih, imsak, gunes, ogle, ikindi, aksam, yatsi FROM prayertimes");
+    query.prepare("SELECT sehir, tarih, imsak, gunes, ogle, ikindi, aksam, yatsi "
+                  "FROM prayertimes WHERE tarih LIKE :p1 OR tarih LIKE :p2 OR tarih LIKE :p3");
+    query.bindValue(":p1", dotPadded);
+    query.bindValue(":p2", dotShort);
+    query.bindValue(":p3", isoPadded);
+
     int colOffset = 0;
-    if (!queryOk) {
-        queryOk = query.exec("SELECT * FROM prayertimes");
-        if (!queryOk) {
+    if (!query.exec()) {
+        query.prepare("SELECT * FROM prayertimes WHERE tarih LIKE :p1 OR tarih LIKE :p2 OR tarih LIKE :p3");
+        query.bindValue(":p1", dotPadded);
+        query.bindValue(":p2", dotShort);
+        query.bindValue(":p3", isoPadded);
+        if (!query.exec()) {
             hasDatabase = false;
             return;
         }
@@ -90,28 +264,38 @@ MonthlyPrayerTimesDialog::MonthlyPrayerTimesDialog(const QString& dbPath, QWidge
         Localization::tr("gunes"), Localization::tr("ogle"), Localization::tr("ikindi"),
         Localization::tr("aksam"), Localization::tr("yatsi")
     };
+
+    if (m_model) {
+        m_model->deleteLater();
+    }
     m_model = new QStandardItemModel(rows.size(), 8, this);
     m_model->setHorizontalHeaderLabels(headers);
 
+    const QDate today = QDate::currentDate();
+    const QString todayDot = today.toString("dd.MM.yyyy");
+    const QString todayIso = today.toString("yyyy-MM-dd");
+    int todayRow = -1;
+
     for (int r = 0; r < rows.size(); ++r) {
+        const QString dateStr = rows[r][1].trimmed();
+        if (dateStr == todayDot || dateStr == todayIso) {
+            todayRow = r;
+        }
         for (int c = 0; c < 8; ++c) {
             QStandardItem* item = new QStandardItem(rows[r][c]);
             item->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            if (r == todayRow) {
+                QFont f = item->font();
+                f.setBold(true);
+                item->setFont(f);
+            }
             m_model->setItem(r, c, item);
         }
     }
 
     m_tableView->setModel(m_model);
-    QHeaderView* hh = m_tableView->horizontalHeader();
-    QHeaderView* vh = m_tableView->verticalHeader();
-    hh->setSectionResizeMode(QHeaderView::Stretch);
-    hh->setMinimumSectionSize(70);
-    vh->setSectionResizeMode(QHeaderView::Fixed);
-    vh->setDefaultSectionSize(28);
-
-    if (QScreen* screen = QGuiApplication::primaryScreen()) {
-        QRect g = screen->geometry();
-        move((g.width() - width()) / 2, (g.height() - height()) / 2);
+    if (todayRow >= 0) {
+        m_tableView->selectRow(todayRow);
     }
 }
 

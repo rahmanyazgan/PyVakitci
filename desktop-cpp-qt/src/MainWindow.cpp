@@ -520,7 +520,7 @@ void MainWindow::setupSettingsTab() {
     m_spnHijriDayOffset->setRange(-1, 1);
     m_spnHijriDayOffset->setObjectName("hicri_tarih_gun_ekle_spinBox");
 
-    m_btnShowMonthly = new QPushButton("Aylık Vakitler", m_generalSettingsBox);
+    m_btnShowMonthly = new QPushButton("Yıllık Vakitler", m_generalSettingsBox);
     m_btnShowMonthly->setGeometry(15, 254, 130, 25);
     m_btnShowMonthly->setFont(settingsFont);
     m_btnShowMonthly->setObjectName("vakitleri_goster_pushButton");
@@ -532,7 +532,7 @@ void MainWindow::setupSettingsTab() {
     m_btnReligiousDays->setObjectName("dini_gunler_pushButton");
     connect(m_btnReligiousDays, &QPushButton::clicked, this, &MainWindow::showReligiousDays);
 
-    m_btnUpdateNow = new QPushButton("Aylık vakitleri şimdi güncelle", m_generalSettingsBox);
+    m_btnUpdateNow = new QPushButton("Yıllık vakitleri şimdi güncelle", m_generalSettingsBox);
     m_btnUpdateNow->setGeometry(15, 283, 267, 25);
     m_btnUpdateNow->setFont(settingsFont);
     m_btnUpdateNow->setObjectName("vakitleri_guncelle_pushButton");
@@ -831,7 +831,7 @@ void MainWindow::setupMenuBar() {
     for (const auto& mode : modes) {
         QAction* act = m_menuView->addAction(mode.text);
         act->setCheckable(true);
-        if (mode.key == "gokyuzu") act->setChecked(true);
+        if (mode.key == "saat") act->setChecked(true);
         connect(act, &QAction::triggered, this, [this, k = mode.key]() { applyUiMode(k, true); });
         m_uiModeGroup->addAction(act);
         m_uiModeActions[mode.key] = act;
@@ -849,7 +849,7 @@ void MainWindow::setupMenuBar() {
         if (!themeMap.contains(key)) continue;
         QAction* tAct = m_menuTheme->addAction(themeMap[key].name);
         tAct->setCheckable(true);
-        if (key == "zumrut") tAct->setChecked(true);
+        if (key == "varsayilan") tAct->setChecked(true);
         connect(tAct, &QAction::triggered, this, [this, key]() { applyTheme(key, true); });
         m_themeGroup->addAction(tAct);
         m_themeActions[key] = tAct;
@@ -1106,14 +1106,14 @@ void MainWindow::loadAndApplySettings() {
     if (m_windowStyle.isEmpty()) m_windowStyle = "Fusion";
     applyWindowStyle(m_windowStyle, false);
 
-    QString savedTheme = m_settings->value("Ayarlar/tema", "zumrut").toString();
-    if (!Themes::themes().contains(savedTheme)) savedTheme = "zumrut";
+    QString savedTheme = m_settings->value("Ayarlar/tema", "varsayilan").toString();
+    if (!Themes::themes().contains(savedTheme)) savedTheme = "varsayilan";
     applyTheme(savedTheme, false);
 
-    QString savedMode = m_settings->value("Ayarlar/arayuz_modu", "gokyuzu").toString();
+    QString savedMode = m_settings->value("Ayarlar/arayuz_modu", "saat").toString();
     if (savedMode == "modern") savedMode = "kartlar";
     if (savedMode != "saat" && savedMode != "gokyuzu" && savedMode != "kartlar" && savedMode != "klasik") {
-        savedMode = "gokyuzu";
+        savedMode = "saat";
     }
     applyUiMode(savedMode, false);
 
@@ -2113,7 +2113,7 @@ void MainWindow::showAboutDialog() {
 void MainWindow::applyUiMode(const QString& mode, bool save) {
     QString m = mode;
     if (m == "modern") m = "kartlar";
-    if (m != "saat" && m != "gokyuzu" && m != "kartlar" && m != "klasik") m = "gokyuzu";
+    if (m != "saat" && m != "gokyuzu" && m != "kartlar" && m != "klasik") m = "saat";
     m_uiMode = m;
 
     m_infoGroupBox->hide();
@@ -2144,7 +2144,7 @@ void MainWindow::applyUiMode(const QString& mode, bool save) {
 }
 
 void MainWindow::applyTheme(const QString& themeKey, bool save) {
-    QString key = Themes::themes().contains(themeKey) ? themeKey : "zumrut";
+    QString key = Themes::themes().contains(themeKey) ? themeKey : "varsayilan";
     m_activeTheme = key;
     QString qss = Themes::themeQss(key);
     qApp->setStyleSheet(qss);

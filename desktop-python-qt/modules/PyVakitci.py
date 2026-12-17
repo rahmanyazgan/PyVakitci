@@ -213,9 +213,9 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.active_preview_btn = None
         self.preview_player.mediaStatusChanged.connect(self._on_preview_status_changed)
 
-        self.active_theme = "zumrut"
+        self.active_theme = "varsayilan"
         self.theme_actions = {}
-        self.ui_mode = "gokyuzu"
+        self.ui_mode = "saat"
         self._last_active_prayer = "imsak"
 
         self.rlock = threading.RLock()
@@ -258,7 +258,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         for theme_key, theme_data in THEMES.items():
             action = QtWidgets.QAction(theme_data["name"], self)
             action.setCheckable(True)
-            if theme_key == "zumrut":
+            if theme_key == "varsayilan":
                 action.setChecked(True)
             action.triggered.connect(lambda checked, k=theme_key: self.apply_theme(k, save=True))
             self.theme_action_group.addAction(action)
@@ -781,7 +781,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
     def apply_ui_mode(self, mode, save=False):
         if mode not in ("saat", "gokyuzu", "kartlar", "modern", "klasik"):
-            mode = "gokyuzu"
+            mode = "saat"
         if mode == "modern":
             mode = "kartlar"
         self.ui_mode = mode
@@ -845,7 +845,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         country = getattr(self, "country", "") or "TÜRKİYE"
         city = getattr(self, "city", "") or ""
         location = getattr(self, "selected_location", "") or getattr(self, "district", "") or city
-        theme = getattr(self, "active_theme", "zumrut")
+        theme = getattr(self, "active_theme", "varsayilan")
 
         if hasattr(self, "prayer_clock_widget"):
             self.prayer_clock_widget.update_data(
@@ -907,7 +907,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
     def apply_theme(self, theme_key, save=False):
         if theme_key not in THEMES:
-            theme_key = "zumrut"
+            theme_key = "varsayilan"
         self.active_theme = theme_key
         QtWidgets.QApplication.instance().setStyleSheet(THEMES[theme_key]["qss"])
 
@@ -1315,12 +1315,12 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
             saved_theme = self.settings.value("Ayarlar/tema")
             if not saved_theme or saved_theme not in THEMES:
-                saved_theme = "zumrut"
+                saved_theme = "varsayilan"
             self.apply_theme(saved_theme, save=False)
 
             saved_mode = self.settings.value("Ayarlar/arayuz_modu")
             if saved_mode not in ("saat", "gokyuzu", "kartlar", "modern", "klasik"):
-                saved_mode = "gokyuzu"
+                saved_mode = "saat"
             self.apply_ui_mode(saved_mode, save=False)
 
             country_idx = self._parse_int_setting(self.settings.value("Ayarlar/ulke"), 190)
@@ -1561,7 +1561,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         PrayerTimes.selected_city = self.selected_location
         if hasattr(self, "weather_widget"):
             self.weather_widget.set_location(
-                self.country, self.city, self.selected_location, getattr(self, "active_theme", "zumrut")
+                self.country, self.city, self.selected_location, getattr(self, "active_theme", "varsayilan")
             )
 
     def fetch_prayer_times(self):
@@ -1614,7 +1614,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                 self.modern_city_label.setText(db_loc)
                 if hasattr(self, "weather_widget"):
                     self.weather_widget.set_location(
-                        self.country, self.city or db_loc, db_loc, getattr(self, "active_theme", "zumrut")
+                        self.country, self.city or db_loc, db_loc, getattr(self, "active_theme", "varsayilan")
                     )
 
             self.statusbar.showMessage(tr("kaynak"))
@@ -1687,7 +1687,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                 QtWidgets.QMessageBox.warning(
                     self,
                     "Tarih Hatası",
-                    'Sisteminizin tarihi yanlış. Tarihi düzelttikten sonra veya "Vakitleri aylık olarak al." '
+                    'Sisteminizin tarihi yanlış. Tarihi düzelttikten sonra veya "Vakitleri yıllık olarak al." '
                     "seçeneğinin işaretini kaldırdıktan sonra Ayarlar sekmesindeki Kaydet butonuna tıklayın.",
                     "Tamam",
                 )
@@ -1970,7 +1970,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
                 QtWidgets.QMessageBox.warning(
                     self,
                     "Tarih Hatası",
-                    'Sisteminizin tarihi yanlış. Tarihi düzelttikten sonra veya "Vakitleri aylık olarak al." '
+                    'Sisteminizin tarihi yanlış. Tarihi düzelttikten sonra veya "Vakitleri yıllık olarak al." '
                     "seçeneğinin işaretini kaldırdıktan sonra Ayarlar sekmesindeki Kaydet butonuna tıklayın "
                     "veya programı tekrar çalıştırın.",
                     "Tamam",

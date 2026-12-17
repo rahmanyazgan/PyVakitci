@@ -179,12 +179,12 @@ Windows kurulum sihirbazı (`pyvakitci-1.8-kurulum.exe`) oluşturmak için:
 
 ### Android (Kotlin / Jetpack Compose)
 
-- **Tek Tıkla Release APK (`apk_yap.bat`):**
+- **Tek Tıkla Release APK (`build_apk.bat`):**
   ```powershell
   cd mobile-kotlin
-  .\apk_yap.bat
+  .\build_apk.bat
   ```
-  Çıktı: `mobile-kotlin/com.rahmanyazgan.pyvakitci.apk`
+  Çıktı: `release/com.rahmanyazgan.pyvakitci.apk`
 - **Gradle / Android Studio:** `mobile-kotlin/` klasörünü Android Studio ile açabilir veya terminalden `./gradlew assembleDebug` / `./gradlew assembleRelease` ile derleyebilirsiniz. Detaylar için [`mobile-kotlin/README.md`](mobile-kotlin/README.md) dosyasına bakın.
 
 ---

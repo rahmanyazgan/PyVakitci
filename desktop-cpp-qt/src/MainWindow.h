@@ -132,8 +132,8 @@ private:
     QString m_settingsFile;
     QString m_dbFile;
     QString m_windowStyle = "Fusion";
-    QString m_activeTheme = "zumrut";
-    QString m_uiMode = "gokyuzu";
+    QString m_activeTheme = "varsayilan";
+    QString m_uiMode = "saat";
     QString m_country = "TÜRKİYE";
     QString m_city = "İSTANBUL";
     QString m_district = "ESENYURT";

@@ -29,7 +29,7 @@
    </font>
   </property>
   <property name="windowTitle">
-   <string>Aylık Vakitler (diyanet.gov.tr)</string>
+   <string>Yıllık Vakitler (diyanet.gov.tr)</string>
   </property>
   <widget class="QWidget" name="horizontalLayoutWidget">
    <property name="geometry">

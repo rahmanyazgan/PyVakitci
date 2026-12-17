@@ -14,7 +14,7 @@ from modules.DiyanetCountries import DiyanetCountries
 
 
 class PrayerTimes(threading.Thread):
-    """Fetches, stores, and loads monthly prayer times from Diyanet and SQLite."""
+    """Fetches, stores, and loads yearly prayer times from Diyanet and SQLite."""
 
     connection_error = None
     current_date = None
@@ -236,7 +236,7 @@ class PrayerTimes(threading.Thread):
                     if not tables:
                         return
 
-                    target_table = tables[1] if len(tables) > 1 else tables[0]
+                    target_table = tables[-1]
                     monthly_rows = target_table.find_all("tr")
 
                     if len(monthly_rows) > 1:
