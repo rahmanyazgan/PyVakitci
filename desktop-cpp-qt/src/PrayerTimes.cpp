@@ -389,55 +389,112 @@ bool PrayerTimes::fetchAndSaveMonthlyTimes(const QString& selectedLocation, cons
         return false;
     }
 
-    QString html = QString::fromUtf8(raw);
+    const QString html = QString::fromUtf8(raw);
 
-    // On the Diyanet page, the 1st vakit-table is weekly (7 days), 2nd is monthly (30 days), and 3rd is yearly (365 days)
-    int tblIdx = html.lastIndexOf("vakit-table");
-    if (tblIdx >= 0) {
-        int endTbl = html.indexOf("</table>", tblIdx);
-        if (endTbl > tblIdx) {
-            html = html.mid(tblIdx, endTbl - tblIdx);
-        }
-    }
-
+    // Merge all vakit-table sections (weekly + monthly + yearly) so year-end transitions keep remaining days
+    static const QRegularExpression tblRe("<table[^>]*vakit-table[^>]*>(.*?)</table>",
+                                          QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression trRe("<tr[^>]*>(.*?)</tr>", QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression tdRe("<td[^>]*>(.*?)</td>", QRegularExpression::DotMatchesEverythingOption);
 
-    QVector<QStringList> rows;
-    QSet<QString> seenDates;
-    auto matchIt = trRe.globalMatch(html);
-    while (matchIt.hasNext()) {
-        auto m = matchIt.next();
-        QString trContent = m.captured(1);
-        auto tdIt = tdRe.globalMatch(trContent);
-        QStringList cells;
-        while (tdIt.hasNext()) {
-            QString cell = tdIt.next().captured(1);
-            cell.remove(QRegularExpression("<[^>]*>"));
-            cells.append(cell.trimmed());
-        }
-
-        // Diyanet table: [0] Gregorian Date, [1] Hijri Date, [2] Fajr, [3] Sunrise, [4] Dhuhr, [5] Asr, [6] Maghrib, [7] Isha
-        if (cells.size() >= 8) {
-            QString formattedDate = formatGregorianDate(cells[0]);
-            if (!formattedDate.isEmpty() && !seenDates.contains(formattedDate)) {
-                seenDates.insert(formattedDate);
-                rows.append({formattedDate, cells[2], cells[3], cells[4], cells[5], cells[6], cells[7], cells[1]});
+    QMap<QDate, QStringList> fetchedRows;
+    auto tblIt = tblRe.globalMatch(html);
+    while (tblIt.hasNext()) {
+        const QString tableHtml = tblIt.next().captured(1);
+        auto matchIt = trRe.globalMatch(tableHtml);
+        while (matchIt.hasNext()) {
+            const QString trContent = matchIt.next().captured(1);
+            auto tdIt = tdRe.globalMatch(trContent);
+            QStringList cells;
+            while (tdIt.hasNext()) {
+                QString cell = tdIt.next().captured(1);
+                cell.remove(QRegularExpression("<[^>]*>"));
+                cells.append(cell.trimmed());
             }
-        } else if (cells.size() == 7) {
-            QString formattedDate = formatGregorianDate(cells[0]);
-            if (!formattedDate.isEmpty() && !seenDates.contains(formattedDate)) {
-                seenDates.insert(formattedDate);
-                rows.append({formattedDate, cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], QString()});
+
+            // Diyanet table: [0] Gregorian Date, [1] Hijri Date, [2] Fajr, [3] Sunrise, [4] Dhuhr, [5] Asr, [6] Maghrib, [7] Isha
+            QString formattedDate;
+            QStringList rowData;
+            if (cells.size() >= 8) {
+                formattedDate = formatGregorianDate(cells[0]);
+                const QString hijri = cells[1].simplified();
+                rowData = {formattedDate, cells[2], cells[3], cells[4], cells[5], cells[6], cells[7], hijri};
+            } else if (cells.size() == 7) {
+                formattedDate = formatGregorianDate(cells[0]);
+                rowData = {formattedDate, cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], QString()};
+            } else {
+                continue;
+            }
+
+            const QDate parsedDate = QDate::fromString(formattedDate, "dd.MM.yyyy");
+            if (!parsedDate.isValid()) {
+                continue;
+            }
+            auto it = fetchedRows.find(parsedDate);
+            if (it == fetchedRows.end() || (it.value().value(7).isEmpty() && !rowData.value(7).isEmpty())) {
+                fetchedRows.insert(parsedDate, rowData);
             }
         }
     }
 
-    if (rows.isEmpty()) {
+    if (fetchedRows.isEmpty()) {
         return false;
     }
 
     if (!m_db.isOpen() && !initDatabase()) return false;
+
+    // Preserve existing dates for the same location so past months are not wiped
+    QMap<QDate, QStringList> mergedRows;
+    const QString targetNorm = normalizeLocationName(selectedLocation);
+    {
+        QSqlQuery existingQ(m_db);
+        if (existingQ.exec("SELECT * FROM prayertimes")) {
+            QSqlRecord rec = existingQ.record();
+            if (rec.count() >= 8) {
+                int colOffset = (rec.indexOf("id") == 0) ? 1 : 0;
+                auto colIdx = [&](const char* name, int fallback) {
+                    int idx = rec.indexOf(name);
+                    return (idx >= 0) ? idx : fallback;
+                };
+                int sehirIdx = colIdx("sehir", colOffset);
+                int tarihIdx = colIdx("tarih", colOffset + 1);
+                int imsakIdx = colIdx("imsak", colOffset + 2);
+                int gunesIdx = colIdx("gunes", colOffset + 3);
+                int ogleIdx = colIdx("ogle", colOffset + 4);
+                int ikindiIdx = colIdx("ikindi", colOffset + 5);
+                int aksamIdx = colIdx("aksam", colOffset + 6);
+                int yatsiIdx = colIdx("yatsi", colOffset + 7);
+                int hijriIdx = rec.indexOf("hicri_tarih");
+                if (hijriIdx < 0) hijriIdx = rec.indexOf("hicri");
+                if (hijriIdx < 0) hijriIdx = rec.indexOf("hijri_date");
+
+                while (existingQ.next()) {
+                    const QString rowCity = existingQ.value(sehirIdx).toString().trimmed();
+                    if (normalizeLocationName(rowCity) != targetNorm) {
+                        mergedRows.clear();
+                        break;
+                    }
+                    const QString formattedDate = formatGregorianDate(existingQ.value(tarihIdx).toString());
+                    const QDate parsedDate = QDate::fromString(formattedDate, "dd.MM.yyyy");
+                    if (!parsedDate.isValid()) continue;
+                    mergedRows.insert(parsedDate, {
+                        formattedDate,
+                        existingQ.value(imsakIdx).toString().trimmed(),
+                        existingQ.value(gunesIdx).toString().trimmed(),
+                        existingQ.value(ogleIdx).toString().trimmed(),
+                        existingQ.value(ikindiIdx).toString().trimmed(),
+                        existingQ.value(aksamIdx).toString().trimmed(),
+                        existingQ.value(yatsiIdx).toString().trimmed(),
+                        (hijriIdx >= 0) ? existingQ.value(hijriIdx).toString().trimmed() : QString()
+                    });
+                }
+            }
+        }
+    }
+
+    for (auto it = fetchedRows.cbegin(); it != fetchedRows.cend(); ++it) {
+        mergedRows.insert(it.key(), it.value());
+    }
 
     m_db.transaction();
     QSqlQuery dropQ(m_db);
@@ -449,7 +506,8 @@ bool PrayerTimes::fetchAndSaveMonthlyTimes(const QString& selectedLocation, cons
                "ikindi TEXT, aksam TEXT, yatsi TEXT, hicri_tarih TEXT DEFAULT '')");
 
     int idCounter = 1;
-    for (const QStringList& row : rows) {
+    for (auto it = mergedRows.cbegin(); it != mergedRows.cend(); ++it) {
+        const QStringList& row = it.value();
         QSqlQuery insQ(m_db);
         insQ.prepare("INSERT INTO prayertimes "
                      "(id, sehir, tarih, imsak, gunes, ogle, ikindi, aksam, yatsi, hicri_tarih) "

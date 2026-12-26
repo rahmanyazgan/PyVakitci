@@ -247,8 +247,10 @@ struct PyVakitciApp: App {
             }()
 
             let fetchedTimes = await prayerRefresh
-            let activeTimesList = (fetchedTimes?.isEmpty == false) ? fetchedTimes! : cached
-            if let todayTime = fetchedTimes?.first(where: { $0.date == today }) {
+            let activeTimesList = (fetchedTimes?.isEmpty == false)
+                ? LocalStorageService.shared.loadPrayerTimes(districtId: locSnapshot.districtId)
+                : cached
+            if let todayTime = activeTimesList.first(where: { $0.date == today }) {
                 LocalStorageService.shared.cacheTodayPrayerTimes(districtId: locSnapshot.districtId, times: todayTime)
                 await MainActor.run {
                     self.prayerTimes = todayTime

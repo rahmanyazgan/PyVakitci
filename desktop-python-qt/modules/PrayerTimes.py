@@ -208,17 +208,27 @@ class PrayerTimes(threading.Thread):
     def get_region_type(self):
         return "İlçe" if PrayerTimes.country in ("TÜRKİYE", 2) else "Şehir"
 
-    def _parse_gregorian_date(self, text, fallback_date):
+    def _parse_gregorian_date(self, text):
         try:
             parts = text.strip().split()
             if len(parts) >= 3 and parts[1] in self.MONTHS:
-                day = parts[0].zfill(2)
-                month = self.MONTHS[parts[1]]
-                year = parts[2]
-                return f"{day}.{month}.{year}"
+                day = int(parts[0])
+                month = int(self.MONTHS[parts[1]])
+                year = int(parts[2])
+                return datetime.date(year, month, day)
         except Exception:
             pass
-        return fallback_date.date().strftime("%d.%m.%Y")
+        return None
+
+    @staticmethod
+    def _parse_stored_date(date_str):
+        text = str(date_str or "").strip()
+        for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
+            try:
+                return datetime.datetime.strptime(text, fmt).date()
+            except ValueError:
+                continue
+        return None
 
     def save_monthly_times(self, region_type=None):
         url = DiyanetCountries.BASE_URL
@@ -236,14 +246,58 @@ class PrayerTimes(threading.Thread):
                     if not tables:
                         return
 
-                    target_table = tables[-1]
-                    monthly_rows = target_table.find_all("tr")
+                    # Merge all tables (weekly + monthly + yearly) so year-end transitions keep remaining days
+                    fetched_rows = {}
+                    for table in tables:
+                        for item in table.find_all("tr")[1:]:
+                            cells = [td.get_text(strip=True) for td in item.find_all("td")]
+                            if len(cells) >= 8:
+                                parsed_date = self._parse_gregorian_date(cells[0])
+                                hijri_str = " ".join(cells[1].split())
+                                times = tuple(cells[2:8])
+                            elif len(cells) == 7:
+                                parsed_date = self._parse_gregorian_date(cells[0])
+                                hijri_str = ""
+                                times = tuple(cells[1:7])
+                            else:
+                                continue
 
-                    if len(monthly_rows) > 1:
-                        monthly_rows = monthly_rows[1:]
+                            if parsed_date is None:
+                                continue
+                            existing = fetched_rows.get(parsed_date)
+                            if existing is None or (not existing[6] and hijri_str):
+                                fetched_rows[parsed_date] = (*times, hijri_str)
+
+                    if fetched_rows:
                         conn = sqlite3.connect(db_path)
                         try:
                             cursor = conn.cursor()
+                            merged_rows = {}
+                            target_city = str(self.db_city)
+                            target_norm = self.normalize_location(target_city)
+
+                            # Preserve existing dates for the same location so past months are not wiped
+                            try:
+                                cols = self._migrate_table(conn, cursor)
+                                if cols:
+                                    has_id = cols[0] == "id"
+                                    hicri_idx = cols.index("hicri") if "hicri" in cols else None
+                                    for raw_row in cursor.execute("SELECT * FROM prayertimes").fetchall():
+                                        parsed = self._parse_row(raw_row, has_id=has_id, hicri_idx=hicri_idx)
+                                        if not parsed:
+                                            continue
+                                        loc, d_str, t_vals, h_val = parsed
+                                        if self.normalize_location(loc) != target_norm:
+                                            merged_rows.clear()
+                                            break
+                                        d_obj = self._parse_stored_date(d_str)
+                                        if d_obj is not None:
+                                            merged_rows[d_obj] = (*t_vals, h_val)
+                            except sqlite3.OperationalError:
+                                merged_rows.clear()
+
+                            merged_rows.update(fetched_rows)
+
                             cursor.execute("DROP TABLE IF EXISTS namazvakitleri")
                             cursor.execute("DROP TABLE IF EXISTS prayertimes")
                             cursor.execute(
@@ -253,26 +307,13 @@ class PrayerTimes(threading.Thread):
                                 "ogle TEXT, ikindi TEXT, aksam TEXT, yatsi TEXT, hicri TEXT)"
                             )
 
-                            temp_date = datetime.datetime.now()
-                            for item in monthly_rows:
-                                cells = [td.get_text(strip=True) for td in item.find_all("td")]
-                                if len(cells) >= 8:
-                                    date_str = self._parse_gregorian_date(cells[0], temp_date)
-                                    hijri_str = " ".join(cells[1].split())
-                                    fajr, sunrise, dhuhr, asr, maghrib, isha = cells[2:8]
-                                elif len(cells) == 7:
-                                    date_str = self._parse_gregorian_date(cells[0], temp_date)
-                                    hijri_str = ""
-                                    fajr, sunrise, dhuhr, asr, maghrib, isha = cells[1:7]
-                                else:
-                                    continue
-
+                            for d_obj in sorted(merged_rows):
+                                fajr, sunrise, dhuhr, asr, maghrib, isha, hijri_str = merged_rows[d_obj]
                                 cursor.execute(
                                     "INSERT INTO prayertimes (sehir, tarih, imsak, gunes, ogle, ikindi, aksam, yatsi, hicri) "
                                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                                    (str(self.db_city), date_str, fajr, sunrise, dhuhr, asr, maghrib, isha, hijri_str),
+                                    (target_city, d_obj.strftime("%d.%m.%Y"), fajr, sunrise, dhuhr, asr, maghrib, isha, hijri_str),
                                 )
-                                temp_date += datetime.timedelta(days=1)
 
                             conn.commit()
                             PrayerTimes.date_error = False

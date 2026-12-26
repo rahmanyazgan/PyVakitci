@@ -450,6 +450,7 @@ public class DiyanetApiService {
             }
         }
 
+        results.sort { $0.date < $1.date }
         return results
     }
 }

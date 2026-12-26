@@ -452,6 +452,7 @@ class DiyanetApiService {
             e.printStackTrace()
         }
 
+        result.sortBy { it.date }
         result
     }
 }

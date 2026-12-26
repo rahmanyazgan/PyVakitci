@@ -17,7 +17,7 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 
 ## Özellikler
 
-- **Diyanet Namaz Vakitleri:** Tüm ülke, şehir ve ilçeler için aylık vakitleri çeker ve yerel SQLite veritabanında saklar (sonrasında çevrimdışı çalışır).
+- **Diyanet Namaz Vakitleri:** Tüm ülke, şehir ve ilçeler için haftalık, aylık ve yıllık vakit tablolarını birleştirerek yerel SQLite veritabanında saklar; yıl sonu geçişlerinde mevcut yılın kalan ve geçmiş günlerini korur (sonrasında çevrimdışı çalışır).
 - **4 Arayüz Modu:** **Vakit Saati** (24 saatlik canlı kadran), **Cam Kartlar** (dinamik gökyüzü ve hilal), **Modern Kartlar** ve **Klasik Görünüm**.
 - **5 Renk Teması:** Varsayılan, Koyu, Zümrüt, Gece Mavisi ve Kehribar.
 - **18 Dil Desteği:** Azərbaycan dili, Bahasa Indonesia, Deutsch, English, Español, Français, Italiano, Nederlands, Norsk, Português, Svenska, Türkçe, Русский, हिन्दी, বাংলা, 中文, 日本語, 한국어.

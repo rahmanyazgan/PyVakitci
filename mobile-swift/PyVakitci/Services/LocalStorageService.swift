@@ -185,45 +185,34 @@ public class LocalStorageService {
             guard sqlite3_exec(db, "BEGIN TRANSACTION;", nil, nil, nil) == SQLITE_OK else { return }
 
             var ok = true
-            var delStmt: OpaquePointer?
-            if sqlite3_prepare_v2(db, "DELETE FROM prayertimes WHERE district_id = ?;", -1, &delStmt, nil) == SQLITE_OK {
-                bindText(delStmt, 1, districtId)
-                if sqlite3_step(delStmt) != SQLITE_DONE { ok = false }
+            let insertSQL = """
+            INSERT OR REPLACE INTO prayertimes
+            (district_id, date, hijri_date, imsak, gunes, ogle, ikindi, aksam, yatsi)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """
+            var insStmt: OpaquePointer?
+            if sqlite3_prepare_v2(db, insertSQL, -1, &insStmt, nil) == SQLITE_OK {
+                for t in times {
+                    sqlite3_reset(insStmt)
+                    sqlite3_clear_bindings(insStmt)
+                    bindText(insStmt, 1, districtId)
+                    bindText(insStmt, 2, t.date)
+                    bindText(insStmt, 3, t.hijriDate)
+                    bindText(insStmt, 4, t.imsak)
+                    bindText(insStmt, 5, t.gunes)
+                    bindText(insStmt, 6, t.ogle)
+                    bindText(insStmt, 7, t.ikindi)
+                    bindText(insStmt, 8, t.aksam)
+                    bindText(insStmt, 9, t.yatsi)
+                    if sqlite3_step(insStmt) != SQLITE_DONE {
+                        ok = false
+                        break
+                    }
+                }
             } else {
                 ok = false
             }
-            sqlite3_finalize(delStmt)
-
-            if ok {
-                let insertSQL = """
-                INSERT OR REPLACE INTO prayertimes
-                (district_id, date, hijri_date, imsak, gunes, ogle, ikindi, aksam, yatsi)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-                """
-                var insStmt: OpaquePointer?
-                if sqlite3_prepare_v2(db, insertSQL, -1, &insStmt, nil) == SQLITE_OK {
-                    for t in times {
-                        sqlite3_reset(insStmt)
-                        sqlite3_clear_bindings(insStmt)
-                        bindText(insStmt, 1, districtId)
-                        bindText(insStmt, 2, t.date)
-                        bindText(insStmt, 3, t.hijriDate)
-                        bindText(insStmt, 4, t.imsak)
-                        bindText(insStmt, 5, t.gunes)
-                        bindText(insStmt, 6, t.ogle)
-                        bindText(insStmt, 7, t.ikindi)
-                        bindText(insStmt, 8, t.aksam)
-                        bindText(insStmt, 9, t.yatsi)
-                        if sqlite3_step(insStmt) != SQLITE_DONE {
-                            ok = false
-                            break
-                        }
-                    }
-                } else {
-                    ok = false
-                }
-                sqlite3_finalize(insStmt)
-            }
+            sqlite3_finalize(insStmt)
 
             sqlite3_exec(db, ok ? "COMMIT;" : "ROLLBACK;", nil, nil, nil)
             if ok {
