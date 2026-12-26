@@ -418,10 +418,10 @@ bool PrayerTimes::fetchAndSaveMonthlyTimes(const QString& selectedLocation, cons
             if (cells.size() >= 8) {
                 formattedDate = formatGregorianDate(cells[0]);
                 const QString hijri = cells[1].simplified();
-                rowData = {formattedDate, cells[2], cells[3], cells[4], cells[5], cells[6], cells[7], hijri};
+                rowData = QStringList{formattedDate, cells[2], cells[3], cells[4], cells[5], cells[6], cells[7], hijri};
             } else if (cells.size() == 7) {
                 formattedDate = formatGregorianDate(cells[0]);
-                rowData = {formattedDate, cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], QString()};
+                rowData = QStringList{formattedDate, cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], QString()};
             } else {
                 continue;
             }
