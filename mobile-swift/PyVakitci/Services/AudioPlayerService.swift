@@ -6,6 +6,7 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
     private var audioPlayer: AVAudioPlayer?
 
     @Published public var currentlyPlaying: String? = nil
+    @Published public private(set) var isScheduledPlayback: Bool = false
 
     override public init() {
         super.init()
@@ -14,7 +15,7 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
 
     private func setupAudioSession() {
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.duckOthers])
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             print("Audio session error: \(error)")
@@ -41,7 +42,12 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
         return "sabah_saba"
     }
 
-    public func play(soundName: String) {
+    public func play(soundName: String, isScheduled: Bool = false) {
+        // Never allow a manual preview to interrupt scheduled prayer/dua/warning playback
+        if !isScheduled && isScheduledPlayback && isPlaying() {
+            return
+        }
+
         stop()
 
         let cleanName = soundName.replacingOccurrences(of: ".mp3", with: "").lowercased()
@@ -52,12 +58,15 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
         }
 
         do {
+            try AVAudioSession.sharedInstance().setActive(true)
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.delegate = self
             audioPlayer?.prepareToPlay()
             audioPlayer?.play()
             currentlyPlaying = cleanName
+            isScheduledPlayback = isScheduled
         } catch {
+            isScheduledPlayback = false
             print("Playback failed: \(error)")
         }
     }
@@ -66,6 +75,13 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
         audioPlayer?.stop()
         audioPlayer = nil
         currentlyPlaying = nil
+        isScheduledPlayback = false
+    }
+
+    public func stopPreviewIfNeeded() {
+        if !isScheduledPlayback {
+            stop()
+        }
     }
 
     public func isPlaying() -> Bool {
@@ -74,13 +90,15 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
 
     public func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         let previous = currentlyPlaying
+        let wasScheduled = isScheduledPlayback
         DispatchQueue.main.async {
             self.currentlyPlaying = nil
-            // Play Adhan supplication after Adhan finishes if enabled
-            if flag, let prev = previous,
+            self.isScheduledPlayback = false
+            // Play Adhan supplication automatically only after scheduled Adhan playback
+            if flag, wasScheduled, let prev = previous,
                (prev.contains("saba") || prev.contains("rast") || prev.contains("hicaz") || prev.contains("segah") || prev.contains("ussak")) {
                 if LocalStorageService.shared.isAdhanSupplicationEnabled() {
-                    self.play(soundName: "ezan_duasi")
+                    self.play(soundName: "ezan_duasi", isScheduled: true)
                 }
             }
         }

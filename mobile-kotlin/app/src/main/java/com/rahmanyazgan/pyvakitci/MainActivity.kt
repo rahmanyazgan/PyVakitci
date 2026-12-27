@@ -208,7 +208,7 @@ class MainActivity : ComponentActivity() {
                     // 1) Prayer time entry trigger (once per minute)
                     for ((name, timeStr) in prayers) {
                         if (timeStr == currentHourMinute) {
-                            val triggerKey = "${TimeUtil.getTodayString()}_${currentHourMinute}_$name"
+                            val triggerKey = "${TimeUtil.getTodayString()}_${timeStr}_$name"
                             val prayerKey = prefs.normalizePrayerKey(name)
                             val prayerTag = "ezan_$prayerKey"
 
@@ -217,7 +217,7 @@ class MainActivity : ComponentActivity() {
                                 lastTriggeredPrayerMinute = triggerKey
                             } else if (lastTriggeredPrayerMinute != triggerKey &&
                                        AudioPlayerManager.lastTriggeredKey != triggerKey &&
-                                       !AudioPlayerManager.isAnyAudioPlaying()) {
+                                       !AudioPlayerManager.isScheduledAudioPlaying) {
                                 lastTriggeredPrayerMinute = triggerKey
                                 AudioPlayerManager.lastTriggeredKey = triggerKey
                                 PrayerWidgetProvider.updateAllWidgets(this@MainActivity)
@@ -240,14 +240,14 @@ class MainActivity : ComponentActivity() {
                             val pMinutes = TimeUtil.timeToMinutes(timeStr)
                             val targetWarnMinute = pMinutes - prefs.warningMinutes
                             if (targetWarnMinute == currentMinuteTotal) {
-                                val warnTriggerKey = "${TimeUtil.getTodayString()}_${currentHourMinute}_warn_$name"
+                                val warnTriggerKey = "${TimeUtil.getTodayString()}_${timeStr}_warn_$name"
                                 val warnTag = "uyari_$name"
 
                                 if (AudioPlayerManager.isAnyAudioPlaying() && AudioPlayerManager.currentPlayingTag == warnTag) {
                                     lastTriggeredWarningMinute = warnTriggerKey
                                 } else if (lastTriggeredWarningMinute != warnTriggerKey &&
                                            AudioPlayerManager.lastTriggeredKey != warnTriggerKey &&
-                                           !AudioPlayerManager.isAnyAudioPlaying()) {
+                                           !AudioPlayerManager.isScheduledAudioPlaying) {
                                     lastTriggeredWarningMinute = warnTriggerKey
                                     AudioPlayerManager.lastTriggeredKey = warnTriggerKey
                                     EzanPlaybackService.startWarning(

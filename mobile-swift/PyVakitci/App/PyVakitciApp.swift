@@ -13,6 +13,7 @@ final class OrientationAppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct PyVakitciApp: App {
     @UIApplicationDelegateAdaptor(OrientationAppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var themeManager = ThemeManager()
     @StateObject private var compassService = QiblaCompassService.shared
     @StateObject private var audioPlayer = AudioPlayerService.shared
@@ -147,6 +148,11 @@ struct PyVakitciApp: App {
                 compassService.currentLatitude = location.latitude
                 compassService.currentLongitude = location.longitude
                 loadData()
+            }
+            .onChange(of: scenePhase) { newPhase in
+                if newPhase != .active {
+                    audioPlayer.stopPreviewIfNeeded()
+                }
             }
             .onChange(of: selectedTab) { newTab in
                 if newTab == 2 {

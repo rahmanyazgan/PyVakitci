@@ -43,7 +43,7 @@ public struct AudioSettingsScreen: View {
                             soundFile: item.1,
                             desc: item.2,
                             colors: colors,
-                            isPlaying: audioPlayer.currentlyPlaying == item.1,
+                            isPlaying: !audioPlayer.isScheduledPlayback && audioPlayer.currentlyPlaying == item.1,
                             onPlayToggle: {
                                 togglePlay(soundName: item.1)
                             },
@@ -77,7 +77,7 @@ public struct AudioSettingsScreen: View {
                             Button(action: {
                                 togglePlay(soundName: "uyari")
                             }) {
-                                Image(systemName: audioPlayer.currentlyPlaying == "uyari" ? "stop.circle.fill" : "play.circle.fill")
+                                Image(systemName: (!audioPlayer.isScheduledPlayback && audioPlayer.currentlyPlaying == "uyari") ? "stop.circle.fill" : "play.circle.fill")
                                     .font(.system(size: 28))
                                     .foregroundColor(colors.primary)
                             }
@@ -146,7 +146,7 @@ public struct AudioSettingsScreen: View {
                         Button(action: {
                             togglePlay(soundName: "ezan_duasi")
                         }) {
-                            Image(systemName: audioPlayer.currentlyPlaying == "ezan_duasi" ? "stop.circle.fill" : "play.circle.fill")
+                            Image(systemName: (!audioPlayer.isScheduledPlayback && audioPlayer.currentlyPlaying == "ezan_duasi") ? "stop.circle.fill" : "play.circle.fill")
                                 .font(.system(size: 28))
                                 .foregroundColor(colors.primary)
                         }
@@ -179,7 +179,7 @@ public struct AudioSettingsScreen: View {
                         Button(action: {
                             togglePlay(soundName: "sela")
                         }) {
-                            Image(systemName: audioPlayer.currentlyPlaying == "sela" ? "stop.circle.fill" : "play.circle.fill")
+                            Image(systemName: (!audioPlayer.isScheduledPlayback && audioPlayer.currentlyPlaying == "sela") ? "stop.circle.fill" : "play.circle.fill")
                                 .font(.system(size: 28))
                                 .foregroundColor(colors.primary)
                         }
@@ -216,10 +216,13 @@ public struct AudioSettingsScreen: View {
     }
 
     private func togglePlay(soundName: String) {
+        if audioPlayer.isScheduledPlayback && audioPlayer.isPlaying() {
+            return
+        }
         if audioPlayer.currentlyPlaying == soundName {
             audioPlayer.stop()
         } else {
-            audioPlayer.play(soundName: soundName)
+            audioPlayer.play(soundName: soundName, isScheduled: false)
         }
     }
 }

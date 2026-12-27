@@ -108,14 +108,24 @@ class EzanPlaybackService : Service() {
             ACTION_PLAY_WARNING -> {
                 val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "Vakit"
                 val minutesLeft = intent.getIntExtra(EXTRA_MINUTES_LEFT, prefs.warningMinutes)
+                val warnTag = "uyari_$prayerName"
+
+                if (AudioPlayerManager.isEzanPlaying) {
+                    return START_NOT_STICKY
+                }
 
                 val notification = notifHelper.buildWarningNotification(prayerName, minutesLeft)
                 ServiceCompat.startForeground(this, PrayerNotificationHelper.NOTIFICATION_ID_WARNING, notification, fgsType)
+
+                if (AudioPlayerManager.isAnyAudioPlaying() && AudioPlayerManager.currentPlayingTag == warnTag) {
+                    return START_NOT_STICKY
+                }
+
                 acquireWakeLock(2 * 60 * 1000L)
 
                 val player = AudioPlayerManager(applicationContext).also { audioPlayer = it }
                 player.onCompletionListener = { stopPlaybackAndSelf() }
-                player.playAudio(prefs.getPrayerSound("uyari"), tag = "uyari_$prayerName")
+                player.playAudio(prefs.getPrayerSound("uyari"), tag = warnTag)
             }
         }
 

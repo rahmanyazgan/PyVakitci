@@ -20,16 +20,28 @@ public class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    // Show notifications while the app is in the foreground
+    // Show notifications while the app is in the foreground without double audio playback
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        let soundName = notification.request.content.userInfo["soundName"] as? String
+        let hasManagedAudio = (soundName?.isEmpty == false)
+
+        DispatchQueue.main.async {
+            if let soundName, !soundName.isEmpty {
+                // Stop any manual preview immediately and play the scheduled prayer/warning audio
+                AudioPlayerService.shared.play(soundName: soundName, isScheduled: true)
+            } else {
+                AudioPlayerService.shared.stopPreviewIfNeeded()
+            }
+        }
+
         if #available(iOS 14.0, *) {
-            completionHandler([.banner, .sound, .badge])
+            completionHandler(hasManagedAudio ? [.banner, .badge] : [.banner, .sound, .badge])
         } else {
-            completionHandler([.alert, .sound, .badge])
+            completionHandler(hasManagedAudio ? [.alert, .badge] : [.alert, .sound, .badge])
         }
     }
 
@@ -96,6 +108,7 @@ public class NotificationService: NSObject, UNUserNotificationCenterDelegate {
                         warnContent.title = LocalizationManager.shared.tr("n_warn_title")
                         warnContent.body = LocalizationManager.shared.f("n_warn_text", localizedPrayer, warningMinutes)
                         warnContent.sound = UNNotificationSound(named: UNNotificationSoundName("uyari.mp3"))
+                        warnContent.userInfo = ["soundName": "uyari"]
 
                         let warnTrigger = UNCalendarNotificationTrigger(dateMatching: warnComponents, repeats: false)
                         let warnReq = UNNotificationRequest(
@@ -118,10 +131,12 @@ public class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
                     switch soundMode {
                     case .adhan:
-                        let soundName = AudioPlayerService.getSoundFileForPrayer(prayerName: name) + ".mp3"
-                        content.sound = UNNotificationSound(named: UNNotificationSoundName(soundName))
+                        let baseName = AudioPlayerService.getSoundFileForPrayer(prayerName: name)
+                        content.sound = UNNotificationSound(named: UNNotificationSoundName(baseName + ".mp3"))
+                        content.userInfo = ["soundName": baseName]
                     case .beep:
                         content.sound = UNNotificationSound(named: UNNotificationSoundName("uyari.mp3"))
+                        content.userInfo = ["soundName": "uyari"]
                     case .silent:
                         content.sound = nil
                     }

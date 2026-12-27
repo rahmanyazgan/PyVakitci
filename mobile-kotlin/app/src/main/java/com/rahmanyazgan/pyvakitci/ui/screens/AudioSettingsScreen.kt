@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,7 +76,10 @@ fun AudioSettingsScreen(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    var currentPlayingSound by remember { mutableStateOf<String?>(null) }
+    val currentPlayingTag by AudioPlayerManager.currentPlayingTagFlow.collectAsState()
+    val currentPlayingSound = currentPlayingTag
+        ?.takeIf { it.startsWith("preview_") }
+        ?.removePrefix("preview_")
     var soundRefreshTrigger by remember { mutableIntStateOf(0) }
 
     var isWarningEnabled by remember { mutableStateOf(prefs.isWarningSoundEnabled) }
@@ -115,20 +119,15 @@ fun AudioSettingsScreen(
     }
 
     fun playOrStopKey(soundKey: String) {
-        if (AudioPlayerManager.isEzanPlaying) {
+        if (AudioPlayerManager.isScheduledAudioPlaying) {
             Toast.makeText(context, L10n.t("ezan_close_blocked"), Toast.LENGTH_SHORT).show()
             return
         }
         if (currentPlayingSound == soundKey) {
             audioPlayer.stopSound()
-            currentPlayingSound = null
         } else {
             val source = prefs.getPrayerSound(soundKey)
             audioPlayer.playAudio(source, tag = "preview_$soundKey")
-            currentPlayingSound = soundKey
-            audioPlayer.onCompletionListener = {
-                currentPlayingSound = null
-            }
         }
     }
 

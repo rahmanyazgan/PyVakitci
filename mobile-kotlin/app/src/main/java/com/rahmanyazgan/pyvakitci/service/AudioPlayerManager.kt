@@ -27,6 +27,8 @@ class AudioPlayerManager(private val context: Context) {
         .build()
 
     companion object {
+        private val playbackLock = Any()
+
         @Volatile
         var activeInstance: AudioPlayerManager? = null
 
@@ -36,19 +38,39 @@ class AudioPlayerManager(private val context: Context) {
         @Volatile
         var lastTriggeredKey: String? = null
 
+        private val _currentPlayingTagFlow = MutableStateFlow<String?>(null)
+        val currentPlayingTagFlow: StateFlow<String?> = _currentPlayingTagFlow.asStateFlow()
+
         private val _isEzanPlaying = MutableStateFlow(false)
         val isEzanPlayingFlow: StateFlow<Boolean> = _isEzanPlaying.asStateFlow()
         val isEzanPlaying: Boolean
             get() = _isEzanPlaying.value
 
-        fun isAnyAudioPlaying(): Boolean = activeInstance?.isPlaying() == true
+        fun isScheduledTag(tag: String?): Boolean =
+            tag != null && (tag.startsWith("ezan_") || tag.startsWith("uyari_"))
+
+        fun isAnyAudioPlaying(): Boolean = synchronized(playbackLock) {
+            activeInstance?.isPlaying() == true
+        }
+
+        val isScheduledAudioPlaying: Boolean
+            get() = synchronized(playbackLock) {
+                activeInstance?.isPlaying() == true && isScheduledTag(currentPlayingTag)
+            }
 
         fun stopActiveSound() {
+            synchronized(playbackLock) {
+                stopActiveSoundLocked()
+            }
+        }
+
+        private fun stopActiveSoundLocked() {
             try {
-                activeInstance?.stopSound()
+                activeInstance?.stopSoundInternal()
             } catch (_: Exception) {}
             activeInstance = null
             currentPlayingTag = null
+            _currentPlayingTagFlow.value = null
             _isEzanPlaying.value = false
         }
     }
@@ -101,7 +123,7 @@ class AudioPlayerManager(private val context: Context) {
         cb?.invoke()
     }
 
-    private fun configureAndStart(player: MediaPlayer, tag: String) {
+    private fun configureAndStartLocked(player: MediaPlayer, tag: String) {
         try {
             player.setWakeMode(context.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
         } catch (_: Exception) {}
@@ -117,8 +139,20 @@ class AudioPlayerManager(private val context: Context) {
         mediaPlayer = player
         activeInstance = this
         currentPlayingTag = tag
+        _currentPlayingTagFlow.value = tag
         _isEzanPlaying.value = tag.startsWith("ezan_")
         player.start()
+    }
+
+    private fun canStartLocked(tag: String): Boolean {
+        val playing = activeInstance?.isPlaying() == true
+        if (playing && tag.startsWith("preview_") && isScheduledTag(currentPlayingTag)) {
+            return false
+        }
+        if (playing && tag.isNotEmpty() && tag == currentPlayingTag) {
+            return false
+        }
+        return true
     }
 
     fun playSound(rawResId: Int, tag: String = "") {
@@ -126,28 +160,28 @@ class AudioPlayerManager(private val context: Context) {
             invokeCompletion()
             return
         }
-        if (isAnyAudioPlaying() && tag.isNotEmpty() && tag == currentPlayingTag) {
-            return
-        }
+        synchronized(playbackLock) {
+            if (!canStartLocked(tag)) return
 
-        stopActiveSound()
-        try {
-            requestAudioFocus()
-            val player = MediaPlayer.create(
-                context,
-                rawResId,
-                playbackAudioAttributes,
-                AudioManager.AUDIO_SESSION_ID_GENERATE
-            )
-            if (player == null) {
-                abandonAudioFocus()
+            stopActiveSoundLocked()
+            try {
+                requestAudioFocus()
+                val player = MediaPlayer.create(
+                    context,
+                    rawResId,
+                    playbackAudioAttributes,
+                    AudioManager.AUDIO_SESSION_ID_GENERATE
+                )
+                if (player == null) {
+                    abandonAudioFocus()
+                    invokeCompletion()
+                    return
+                }
+                configureAndStartLocked(player, tag)
+            } catch (_: Exception) {
+                stopSoundInternal()
                 invokeCompletion()
-                return
             }
-            configureAndStart(player, tag)
-        } catch (_: Exception) {
-            stopSound()
-            invokeCompletion()
         }
     }
 
@@ -170,26 +204,26 @@ class AudioPlayerManager(private val context: Context) {
             invokeCompletion()
             return
         }
-        if (isAnyAudioPlaying() && tag.isNotEmpty() && tag == currentPlayingTag) {
-            return
-        }
+        synchronized(playbackLock) {
+            if (!canStartLocked(tag)) return
 
-        stopActiveSound()
-        try {
-            requestAudioFocus()
-            val player = MediaPlayer().apply {
-                setAudioAttributes(playbackAudioAttributes)
-                if (soundSource.startsWith("content://")) {
-                    setDataSource(context, Uri.parse(soundSource))
-                } else {
-                    setDataSource(soundSource)
+            stopActiveSoundLocked()
+            try {
+                requestAudioFocus()
+                val player = MediaPlayer().apply {
+                    setAudioAttributes(playbackAudioAttributes)
+                    if (soundSource.startsWith("content://")) {
+                        setDataSource(context, Uri.parse(soundSource))
+                    } else {
+                        setDataSource(soundSource)
+                    }
+                    prepare()
                 }
-                prepare()
+                configureAndStartLocked(player, tag)
+            } catch (_: Exception) {
+                stopSoundInternal()
+                invokeCompletion()
             }
-            configureAndStart(player, tag)
-        } catch (_: Exception) {
-            stopSound()
-            invokeCompletion()
         }
     }
 
@@ -198,6 +232,12 @@ class AudioPlayerManager(private val context: Context) {
     }
 
     fun stopSound() {
+        synchronized(playbackLock) {
+            stopSoundInternal()
+        }
+    }
+
+    private fun stopSoundInternal() {
         abandonAudioFocus()
         try {
             mediaPlayer?.let {
@@ -211,6 +251,7 @@ class AudioPlayerManager(private val context: Context) {
         if (activeInstance === this) {
             activeInstance = null
             currentPlayingTag = null
+            _currentPlayingTagFlow.value = null
             _isEzanPlaying.value = false
         }
     }

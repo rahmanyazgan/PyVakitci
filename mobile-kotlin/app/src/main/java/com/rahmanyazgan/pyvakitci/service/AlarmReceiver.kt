@@ -59,14 +59,19 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         if (isWarning) {
-            if (prefs.isWarningSoundEnabled) {
-                AudioPlayerManager.lastTriggeredKey = "${TimeUtil.getTodayString()}_${prayerTime}_warn_$prayerName"
+            val triggerKey = "${TimeUtil.getTodayString()}_${prayerTime}_warn_$prayerName"
+            if (prefs.isWarningSoundEnabled &&
+                AudioPlayerManager.lastTriggeredKey != triggerKey &&
+                !AudioPlayerManager.isEzanPlaying
+            ) {
+                AudioPlayerManager.lastTriggeredKey = triggerKey
                 EzanPlaybackService.startWarning(context, prayerName, prefs.warningMinutes)
             }
         } else {
             val prayerKey = prefs.normalizePrayerKey(prayerName)
-            if (prefs.isPrayerSoundEnabled(prayerKey)) {
-                AudioPlayerManager.lastTriggeredKey = "${TimeUtil.getTodayString()}_${prayerTime}_$prayerName"
+            val triggerKey = "${TimeUtil.getTodayString()}_${prayerTime}_$prayerName"
+            if (prefs.isPrayerSoundEnabled(prayerKey) && AudioPlayerManager.lastTriggeredKey != triggerKey) {
+                AudioPlayerManager.lastTriggeredKey = triggerKey
                 val loc = prefs.location
                 EzanPlaybackService.startEzan(context, prayerName, prayerTime, "${loc.cityName} / ${loc.districtName}")
             }
