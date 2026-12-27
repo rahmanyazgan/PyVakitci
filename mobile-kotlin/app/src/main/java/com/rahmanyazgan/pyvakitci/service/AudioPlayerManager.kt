@@ -101,12 +101,10 @@ class AudioPlayerManager(private val context: Context) {
         cb?.invoke()
     }
 
-    private fun configureAndStart(player: MediaPlayer, volumePercent: Int, tag: String) {
+    private fun configureAndStart(player: MediaPlayer, tag: String) {
         try {
             player.setWakeMode(context.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
         } catch (_: Exception) {}
-        val vol = volumePercent.coerceIn(0, 100) / 100f
-        player.setVolume(vol, vol)
         player.setOnCompletionListener {
             stopSound()
             invokeCompletion()
@@ -123,7 +121,7 @@ class AudioPlayerManager(private val context: Context) {
         player.start()
     }
 
-    fun playSound(rawResId: Int, volumePercent: Int = 100, tag: String = "") {
+    fun playSound(rawResId: Int, tag: String = "") {
         if (isInCall()) {
             invokeCompletion()
             return
@@ -146,14 +144,14 @@ class AudioPlayerManager(private val context: Context) {
                 invokeCompletion()
                 return
             }
-            configureAndStart(player, volumePercent, tag)
+            configureAndStart(player, tag)
         } catch (_: Exception) {
             stopSound()
             invokeCompletion()
         }
     }
 
-    fun playAudio(soundSource: String, volumePercent: Int = 100, tag: String = "") {
+    fun playAudio(soundSource: String, tag: String = "") {
         val isCustomFile = soundSource.startsWith("/") ||
             soundSource.startsWith("content://") ||
             File(soundSource).exists()
@@ -161,7 +159,7 @@ class AudioPlayerManager(private val context: Context) {
         if (!isCustomFile) {
             val resId = getRawResourceId(soundSource)
             if (resId != 0) {
-                playSound(resId, volumePercent, tag)
+                playSound(resId, tag)
             } else {
                 invokeCompletion()
             }
@@ -188,15 +186,15 @@ class AudioPlayerManager(private val context: Context) {
                 }
                 prepare()
             }
-            configureAndStart(player, volumePercent, tag)
+            configureAndStart(player, tag)
         } catch (_: Exception) {
             stopSound()
             invokeCompletion()
         }
     }
 
-    fun playByName(soundName: String, volumePercent: Int = 100, tag: String = "") {
-        playAudio(soundName, volumePercent, tag)
+    fun playByName(soundName: String, tag: String = "") {
+        playAudio(soundName, tag)
     }
 
     fun stopSound() {

@@ -38,7 +38,6 @@ public class LocalStorageService {
     private let legacyKeyWeather = "pyvakitci_cached_weather"
     private let keyWarningSound = "pyvakitci_warning_sound"
     private let keyWarningMinutes = "pyvakitci_warning_minutes"
-    private let keyVolume = "pyvakitci_volume"
     private let keyVibration = "pyvakitci_vibration"
     private let keyAdhanSupplication = "pyvakitci_ezan_duasi"
     private let keyLanguage = "pyvakitci_language"
@@ -431,17 +430,6 @@ public class LocalStorageService {
 
     public func setWarningMinutes(_ minutes: Int) {
         userDefaults.set(minutes, forKey: keyWarningMinutes)
-    }
-
-    public func getVolume() -> Double {
-        if userDefaults.object(forKey: keyVolume) == nil {
-            return 1.0
-        }
-        return userDefaults.double(forKey: keyVolume)
-    }
-
-    public func setVolume(_ vol: Double) {
-        userDefaults.set(vol, forKey: keyVolume)
     }
 
     public func isVibrationEnabled() -> Bool {

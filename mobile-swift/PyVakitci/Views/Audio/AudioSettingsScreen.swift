@@ -5,7 +5,6 @@ public struct AudioSettingsScreen: View {
     @ObservedObject public var audioPlayer = AudioPlayerService.shared
     public let colors: AppThemeColors
 
-    @State private var volume: Double = LocalStorageService.shared.getVolume()
     @State private var isVibrationEnabled: Bool = LocalStorageService.shared.isVibrationEnabled()
     @State private var isWarningEnabled: Bool = LocalStorageService.shared.isWarningSoundEnabled()
     @State private var warningMinutes: Int = LocalStorageService.shared.getWarningMinutes()
@@ -191,31 +190,19 @@ public struct AudioSettingsScreen: View {
                     .shadow(color: Color.black.opacity(0.02), radius: 2, y: 1)
                 }
 
-                // 4. Volume & Vibration
+                // 4. Vibration
                 VStack(alignment: .leading, spacing: 14) {
                     Text("GENEL SES AYARLARI")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(colors.primary)
 
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("\(loc.tr("a_volume")): \(Int(volume * 100))%")
-                            .font(.system(size: 14, weight: .semibold))
+                    Toggle(isOn: $isVibrationEnabled) {
+                        Text(loc.tr("a_vibration"))
+                            .font(.system(size: 14))
                             .foregroundColor(colors.text)
-
-                        Slider(value: $volume, in: 0...1) { _ in
-                            LocalStorageService.shared.setVolume(volume)
-                        }
-
-                        Divider()
-
-                        Toggle(isOn: $isVibrationEnabled) {
-                            Text(loc.tr("a_vibration"))
-                                .font(.system(size: 14))
-                                .foregroundColor(colors.text)
-                        }
-                        .onChange(of: isVibrationEnabled) { val in
-                            LocalStorageService.shared.setVibrationEnabled(val)
-                        }
+                    }
+                    .onChange(of: isVibrationEnabled) { val in
+                        LocalStorageService.shared.setVibrationEnabled(val)
                     }
                     .padding(16)
                     .background(colors.surface)
@@ -232,7 +219,7 @@ public struct AudioSettingsScreen: View {
         if audioPlayer.currentlyPlaying == soundName {
             audioPlayer.stop()
         } else {
-            audioPlayer.play(soundName: soundName, volume: Float(volume))
+            audioPlayer.play(soundName: soundName)
         }
     }
 }

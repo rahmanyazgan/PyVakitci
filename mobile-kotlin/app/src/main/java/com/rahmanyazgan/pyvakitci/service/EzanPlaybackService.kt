@@ -97,12 +97,12 @@ class EzanPlaybackService : Service() {
                 player.onCompletionListener = {
                     if (prefs.isPrayerSoundEnabled("dua")) {
                         player.onCompletionListener = { stopPlaybackAndSelf() }
-                        player.playAudio(prefs.getPrayerSound("dua"), prefs.volume, tag = "ezan_duasi")
+                        player.playAudio(prefs.getPrayerSound("dua"), tag = "ezan_duasi")
                     } else {
                         stopPlaybackAndSelf()
                     }
                 }
-                player.playAudio(prefs.getPrayerSound(prayerKey), prefs.volume, tag = prayerTag)
+                player.playAudio(prefs.getPrayerSound(prayerKey), tag = prayerTag)
             }
 
             ACTION_PLAY_WARNING -> {
@@ -115,7 +115,7 @@ class EzanPlaybackService : Service() {
 
                 val player = AudioPlayerManager(applicationContext).also { audioPlayer = it }
                 player.onCompletionListener = { stopPlaybackAndSelf() }
-                player.playAudio(prefs.getPrayerSound("uyari"), prefs.volume, tag = "uyari_$prayerName")
+                player.playAudio(prefs.getPrayerSound("uyari"), tag = "uyari_$prayerName")
             }
         }
 

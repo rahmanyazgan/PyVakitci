@@ -38,7 +38,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,7 +80,6 @@ fun AudioSettingsScreen(
 
     var isWarningEnabled by remember { mutableStateOf(prefs.isWarningSoundEnabled) }
     var isVibrationEnabled by remember { mutableStateOf(prefs.isVibrationEnabled) }
-    var volumeLevel by remember { mutableStateOf(prefs.volume.toFloat()) }
 
     var activePickerTarget by remember { mutableStateOf<String?>(null) }
 
@@ -126,7 +124,7 @@ fun AudioSettingsScreen(
             currentPlayingSound = null
         } else {
             val source = prefs.getPrayerSound(soundKey)
-            audioPlayer.playAudio(source, volumeLevel.toInt(), tag = "preview_$soundKey")
+            audioPlayer.playAudio(source, tag = "preview_$soundKey")
             currentPlayingSound = soundKey
             audioPlayer.onCompletionListener = {
                 currentPlayingSound = null
@@ -367,49 +365,32 @@ fun AudioSettingsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Volume Level Slider
+        // Vibration Card
         Card(
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = colors.surface),
             elevation = CardDefaults.cardElevation(1.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
-                    text = "${L10n.t("a_volume")}: %${volumeLevel.toInt()}",
+                    text = L10n.t("a_vibration"),
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
                     color = colors.text
                 )
-                Slider(
-                    value = volumeLevel,
-                    onValueChange = {
-                        volumeLevel = it
-                        prefs.volume = it.toInt()
-                    },
-                    valueRange = 0f..100f
+                Switch(
+                    checked = isVibrationEnabled,
+                    onCheckedChange = {
+                        isVibrationEnabled = it
+                        prefs.isVibrationEnabled = it
+                    }
                 )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = L10n.t("a_vibration"),
-                        fontSize = 14.sp,
-                        color = colors.text
-                    )
-                    Switch(
-                        checked = isVibrationEnabled,
-                        onCheckedChange = {
-                            isVibrationEnabled = it
-                            prefs.isVibrationEnabled = it
-                        }
-                    )
-                }
             }
         }
         Spacer(modifier = Modifier.height(16.dp))

@@ -22,7 +22,7 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 - **5 Renk Teması:** Varsayılan, Koyu, Zümrüt, Gece Mavisi ve Kehribar.
 - **18 Dil Desteği:** Azərbaycan dili, Bahasa Indonesia, Deutsch, English, Español, Français, Italiano, Nederlands, Norsk, Português, Svenska, Türkçe, Русский, हिन्दी, বাংলা, 中文, 日本語, 한국어.
 - **Canlı Hava Durumu:** Open-Meteo üzerinden seçili konum için anlık hava durumu ve 5 günlük tahmin.
-- **Ezan, Dua, Sela ve Erken Uyarı:** Her vakit için ayrı ezan açma/kapama, ezan sonrası dua, Cuma selası dakika ayarı, vakit öncesi erken uyarı, özel ses dosyası seçimi, önizleme oynatma ve uygulamaya özel ses seviyesi kontrolü.
+- **Ezan, Dua, Sela ve Erken Uyarı:** Her vakit için ayrı ezan açma/kapama, ezan sonrası dua, Cuma selası dakika ayarı, vakit öncesi erken uyarı, özel ses dosyası seçimi, önizleme oynatma; masaüstünde uygulamaya özel ses seviyesi kontrolü, mobilde cihazın sistem ses seviyesini dinamik olarak takip etme.
 - **Medya Duraklatma ve Ezan Kontrolü:** Ezan veya sela okunurken sistemde çalan medyayı (Spotify, tarayıcı, VLC, Winamp vb.) sesini kısmak yerine otomatik duraklatır. Android sürümünde ezan ön plan servisiyle kesintisiz çalar; ezan okunurken uygulama kapatılamaz ve yalnızca bildirimdeki **"Ezanı Durdur"** düğmesinden susturulabilir.
 - **Mobil Özellikler (Android & iOS):** Ana ekran namaz vakti widget'ı ve sensör tabanlı kıble pusulası.
 - **Otomatik Başlatma:** Sistem açılışında otomatik çalışır (Windows Başlangıç kısayolu / Linux `~/.config/autostart/pyvakitci.desktop`).

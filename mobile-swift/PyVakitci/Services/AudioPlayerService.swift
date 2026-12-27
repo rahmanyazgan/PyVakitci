@@ -41,7 +41,7 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
         return "sabah_saba"
     }
 
-    public func play(soundName: String, volume: Float = 1.0) {
+    public func play(soundName: String) {
         stop()
 
         let cleanName = soundName.replacingOccurrences(of: ".mp3", with: "").lowercased()
@@ -54,7 +54,6 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
         do {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.delegate = self
-            audioPlayer?.volume = volume
             audioPlayer?.prepareToPlay()
             audioPlayer?.play()
             currentlyPlaying = cleanName
@@ -81,8 +80,7 @@ public class AudioPlayerService: NSObject, ObservableObject, AVAudioPlayerDelega
             if flag, let prev = previous,
                (prev.contains("saba") || prev.contains("rast") || prev.contains("hicaz") || prev.contains("segah") || prev.contains("ussak")) {
                 if LocalStorageService.shared.isAdhanSupplicationEnabled() {
-                    let volume = Float(LocalStorageService.shared.getVolume())
-                    self.play(soundName: "ezan_duasi", volume: volume)
+                    self.play(soundName: "ezan_duasi")
                 }
             }
         }

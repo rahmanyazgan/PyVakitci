@@ -26,7 +26,6 @@ class PreferencesManager(context: Context) {
         // Audio & Notifications
         private const val KEY_WARNING_SOUND = "warning_sound"
         private const val KEY_WARNING_MINUTES = "warning_minutes"
-        private const val KEY_VOLUME = "volume"
         private const val KEY_VIBRATION = "vibration"
 
         private const val PREFIX_AZAN_ENABLED = "azan_enabled_"
@@ -83,10 +82,6 @@ class PreferencesManager(context: Context) {
     var warningMinutes: Int
         get() = prefs.getInt(KEY_WARNING_MINUTES, 15)
         set(value) = prefs.edit().putInt(KEY_WARNING_MINUTES, value).apply()
-
-    var volume: Int
-        get() = prefs.getInt(KEY_VOLUME, 100)
-        set(value) = prefs.edit().putInt(KEY_VOLUME, value).apply()
 
     var isVibrationEnabled: Boolean
         get() = prefs.getBoolean(KEY_VIBRATION, true)
