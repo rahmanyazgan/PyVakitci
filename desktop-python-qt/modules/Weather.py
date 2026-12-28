@@ -434,6 +434,27 @@ class WeatherFetchThread(QtCore.QThread):
 class WeatherWidget(QtWidgets.QWidget):
     """Animated current weather and scrollable multi-day forecast widget."""
 
+    auto_sync_changed = QtCore.pyqtSignal(bool)
+
+    AUTO_SYNC_INTERVAL_MS = 3600 * 1000
+    AUTO_SYNC_ACTIVE_QSS = (
+        "QPushButton {"
+        "  background-color: #10B981;"
+        "  color: #FFFFFF;"
+        "  border: 1px solid #059669;"
+        "  border-radius: 5px;"
+        "  padding: 2px 6px;"
+        "  font-weight: 600;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #059669;"
+        "  border-color: #047857;"
+        "}"
+        "QPushButton:pressed {"
+        "  background-color: #047857;"
+        "}"
+    )
+
     def __init__(self, parent=None, cache_dir=None):
         super().__init__(parent)
         self.setGeometry(QtCore.QRect(10, 8, 306, 378))
@@ -452,18 +473,56 @@ class WeatherWidget(QtWidgets.QWidget):
         self._last_query_key = None
         self.scroll_offset = 0.0
         self._last_today_iso = datetime.date.today().isoformat()
+        self.auto_sync_enabled = False
 
-        # Refresh button
+        # 1-hour automatic weather sync timer
+        self.auto_sync_timer = QtCore.QTimer(self)
+        self.auto_sync_timer.setInterval(self.AUTO_SYNC_INTERVAL_MS)
+        self.auto_sync_timer.timeout.connect(lambda: self.update_weather(force=True))
+
+        # Auto-sync toggle button
         self.refresh_btn = QtWidgets.QPushButton("↻", self)
-        self.refresh_btn.setGeometry(QtCore.QRect(228, 12, 64, 24))
+        self.refresh_btn.setObjectName("weather_auto_sync_btn")
+        self.refresh_btn.setGeometry(QtCore.QRect(196, 12, 96, 24))
+        self.refresh_btn.setCheckable(True)
         self.refresh_btn.setCursor(QtCore.Qt.PointingHandCursor)
-        self.refresh_btn.clicked.connect(lambda: self.update_weather(force=True))
+        self.refresh_btn.toggled.connect(self._on_auto_sync_toggled)
         self.retranslate_ui()
 
+    def _update_auto_sync_ui(self):
+        if not hasattr(self, "refresh_btn") or not self.refresh_btn:
+            return
+        self.refresh_btn.setText("↻ " + tr("hava_oto_yenile"))
+        if self.auto_sync_enabled:
+            self.refresh_btn.setStyleSheet(self.AUTO_SYNC_ACTIVE_QSS)
+            self.refresh_btn.setToolTip(tr("hava_oto_yenile_acik_tooltip"))
+        else:
+            self.refresh_btn.setStyleSheet("")
+            self.refresh_btn.setToolTip(tr("hava_oto_yenile_kapali_tooltip"))
+
+    def _on_auto_sync_toggled(self, checked):
+        self.auto_sync_enabled = bool(checked)
+        self._update_auto_sync_ui()
+        if self.auto_sync_enabled:
+            self.auto_sync_timer.start(self.AUTO_SYNC_INTERVAL_MS)
+            self.update_weather(force=True)
+        else:
+            self.auto_sync_timer.stop()
+        self.auto_sync_changed.emit(self.auto_sync_enabled)
+
+    def set_auto_sync(self, enabled):
+        self.auto_sync_enabled = bool(enabled)
+        self.refresh_btn.blockSignals(True)
+        self.refresh_btn.setChecked(self.auto_sync_enabled)
+        self.refresh_btn.blockSignals(False)
+        self._update_auto_sync_ui()
+        if self.auto_sync_enabled:
+            self.auto_sync_timer.start(self.AUTO_SYNC_INTERVAL_MS)
+        else:
+            self.auto_sync_timer.stop()
+
     def retranslate_ui(self):
-        if hasattr(self, "refresh_btn") and self.refresh_btn:
-            self.refresh_btn.setText("↻ " + tr("yenile"))
-            self.refresh_btn.setToolTip(tr("hava_yenile_tooltip"))
+        self._update_auto_sync_ui()
         self.update()
 
     def set_theme(self, theme):
@@ -691,11 +750,11 @@ class WeatherWidget(QtWidgets.QWidget):
         p.setPen(muted_color)
         p.setFont(QtGui.QFont("Segoe UI", 8, QtGui.QFont.Bold))
         loc_header = f"{self.country} • {self.city}" if (self.city and self.city != self.district) else self.country
-        p.drawText(QtCore.QRectF(14, 10, 205, 15), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, loc_header)
+        p.drawText(QtCore.QRectF(14, 10, 178, 15), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, loc_header)
 
         p.setPen(title_color)
         p.setFont(QtGui.QFont("Segoe UI", 12, QtGui.QFont.Bold))
-        p.drawText(QtCore.QRectF(14, 25, 205, 22), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, self.district)
+        p.drawText(QtCore.QRectF(14, 25, 178, 22), QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter, self.district)
 
         if self.loading and self.data is None:
             p.setPen(muted_color)

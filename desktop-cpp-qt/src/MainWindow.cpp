@@ -407,6 +407,12 @@ void MainWindow::setupWeatherTab() {
     m_weatherWidget = new WeatherWidget(m_weatherTab);
     m_weatherWidget->setGeometry(10, 8, 306, 378);
     m_weatherWidget->show();
+    connect(m_weatherWidget, &WeatherWidget::autoSyncToggled, this, [this](bool enabled) {
+        if (m_settings) {
+            m_settings->setValue("Ayarlar/weather_auto_sync", enabled);
+            m_settings->sync();
+        }
+    });
 
     m_tabWidget->addTab(m_weatherTab, createWeatherTabIcon(), "");
     m_tabWidget->setTabToolTip(1, Localization::tr("tab_hava"));
@@ -1229,6 +1235,10 @@ void MainWindow::loadAndApplySettings() {
         if (!val.isEmpty()) m_soundEdits[key]->setText(val);
     }
 
+    if (m_weatherWidget) {
+        m_weatherWidget->setAutoSync(m_settings->value("Ayarlar/weather_auto_sync", false).toBool(), false);
+    }
+
     loadPrayerTimes();
 }
 
@@ -1294,6 +1304,7 @@ void MainWindow::saveSettings() {
     m_settings->setValue("Ayarlar/erken_uyari_suresi_sela", m_spnEarlySela->text());
     m_settings->setValue("Ayarlar/hicri_gun_ilave", static_cast<int>(m_chkHijriDayOffset->checkState()));
     m_settings->setValue("Ayarlar/ilave_gun_sayisi", m_spnHijriDayOffset->text());
+    m_settings->setValue("Ayarlar/weather_auto_sync", m_weatherWidget ? m_weatherWidget->isAutoSyncEnabled() : false);
 
     static const QStringList soundKeys = {"sabah", "ogle", "ikindi", "aksam", "yatsi", "dua", "uyari", "sela"};
     for (const QString& key : soundKeys) {

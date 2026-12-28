@@ -175,6 +175,9 @@ void Localization::init() {
     trMap["dakika"] = "Dakika";
     trMap["yenile"] = "Yenile";
     trMap["hava_yenile_tooltip"] = "Hava durumunu şimdi güncelle";
+    trMap["hava_oto_yenile"] = "Oto Yenile";
+    trMap["hava_oto_yenile_acik_tooltip"] = "Otomatik yenileme açık (her 1 saatte bir güncellenir). Kapatmak için tıklayın.";
+    trMap["hava_oto_yenile_kapali_tooltip"] = "Otomatik yenileme kapalı. Şimdi yenilemek ve her 1 saatte bir otomatik güncellemek için tıklayın.";
     trMap["hava_ruzgar_birim"] = "km/s";
 
     // ==========================================
@@ -306,6 +309,9 @@ void Localization::init() {
     enMap["dakika"] = "Minutes";
     enMap["yenile"] = "Refresh";
     enMap["hava_yenile_tooltip"] = "Update weather now";
+    enMap["hava_oto_yenile"] = "Auto Sync";
+    enMap["hava_oto_yenile_acik_tooltip"] = "Auto-sync is ON (updates every 1 hour). Click to turn off.";
+    enMap["hava_oto_yenile_kapali_tooltip"] = "Auto-sync is OFF. Click to refresh now and auto-update every 1 hour.";
     enMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -437,6 +443,9 @@ void Localization::init() {
     deMap["dakika"] = "Minuten";
     deMap["yenile"] = "Aktualisieren";
     deMap["hava_yenile_tooltip"] = "Wetter jetzt aktualisieren";
+    deMap["hava_oto_yenile"] = "Auto-Sync";
+    deMap["hava_oto_yenile_acik_tooltip"] = "Auto-Sync ist EIN (aktualisiert jede Stunde). Zum Ausschalten klicken.";
+    deMap["hava_oto_yenile_kapali_tooltip"] = "Auto-Sync ist AUS. Klicken, um jetzt zu aktualisieren und stündlich automatisch zu synchronisieren.";
     deMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -568,6 +577,9 @@ void Localization::init() {
     zhMap["dakika"] = "分钟";
     zhMap["yenile"] = "刷新";
     zhMap["hava_yenile_tooltip"] = "立即更新天气";
+    zhMap["hava_oto_yenile"] = "自动同步";
+    zhMap["hava_oto_yenile_acik_tooltip"] = "自动同步已开启（每1小时更新一次）。点击关闭。";
+    zhMap["hava_oto_yenile_kapali_tooltip"] = "自动同步已关闭。点击立即刷新并每1小时自动更新。";
     zhMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -699,6 +711,9 @@ void Localization::init() {
     jaMap["dakika"] = "分";
     jaMap["yenile"] = "更新";
     jaMap["hava_yenile_tooltip"] = "天気を今すぐ更新";
+    jaMap["hava_oto_yenile"] = "自動同期";
+    jaMap["hava_oto_yenile_acik_tooltip"] = "自動同期がオンです（1時間ごとに更新）。クリックしてオフにします。";
+    jaMap["hava_oto_yenile_kapali_tooltip"] = "自動同期がオフです。クリックして今すぐ更新し、1時間ごとに自動更新します。";
     jaMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -830,6 +845,9 @@ void Localization::init() {
     ruMap["dakika"] = "минут";
     ruMap["yenile"] = "Обновить";
     ruMap["hava_yenile_tooltip"] = "Обновить погоду сейчас";
+    ruMap["hava_oto_yenile"] = "Автосинхр.";
+    ruMap["hava_oto_yenile_acik_tooltip"] = "Автосинхронизация ВКЛ (обновление каждый час). Нажмите, чтобы выключить.";
+    ruMap["hava_oto_yenile_kapali_tooltip"] = "Автосинхронизация ВЫКЛ. Нажмите, чтобы обновить сейчас и обновлять каждый час.";
     ruMap["hava_ruzgar_birim"] = "км/ч";
 
     // ==========================================
@@ -959,6 +977,9 @@ void Localization::init() {
     hiMap["dakika"] = "मिनट";
     hiMap["yenile"] = "ताज़ा करें";
     hiMap["hava_yenile_tooltip"] = "मौसम अभी अपडेट करें";
+    hiMap["hava_oto_yenile"] = "ऑटो सिंक";
+    hiMap["hava_oto_yenile_acik_tooltip"] = "ऑटो-सिंक चालू है (हर 1 घंटे में अपडेट होता है)। बंद करने के लिए क्लिक करें।";
+    hiMap["hava_oto_yenile_kapali_tooltip"] = "ऑटो-सिंक बंद है। अभी रिफ्रेश करने और हर 1 घंटे में ऑटो-अपडेट के लिए क्लिक करें।";
     hiMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -1088,6 +1109,9 @@ void Localization::init() {
     itMap["dakika"] = "minuti";
     itMap["yenile"] = "Aggiorna";
     itMap["hava_yenile_tooltip"] = "Aggiorna il meteo adesso";
+    itMap["hava_oto_yenile"] = "Sincr. Auto";
+    itMap["hava_oto_yenile_acik_tooltip"] = "Sincronizzazione automatica ATTIVA (aggiorna ogni ora). Clicca per disattivare.";
+    itMap["hava_oto_yenile_kapali_tooltip"] = "Sincronizzazione automatica DISATTIVA. Clicca per aggiornare ora e ogni ora automaticamente.";
     itMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -1217,6 +1241,9 @@ void Localization::init() {
     esMap["dakika"] = "minutos";
     esMap["yenile"] = "Actualizar";
     esMap["hava_yenile_tooltip"] = "Actualizar el clima ahora";
+    esMap["hava_oto_yenile"] = "Auto Sinc.";
+    esMap["hava_oto_yenile_acik_tooltip"] = "Sincronización automática ACTIVADA (actualiza cada hora). Haz clic para desactivar.";
+    esMap["hava_oto_yenile_kapali_tooltip"] = "Sincronización automática DESACTIVADA. Haz clic para actualizar ahora y cada hora automáticamente.";
     esMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -1346,6 +1373,9 @@ void Localization::init() {
     frMap["dakika"] = "minutes";
     frMap["yenile"] = "Actualiser";
     frMap["hava_yenile_tooltip"] = "Mettre à jour la météo maintenant";
+    frMap["hava_oto_yenile"] = "Synchro Auto";
+    frMap["hava_oto_yenile_acik_tooltip"] = "Synchronisation auto ACTIVÉE (mise à jour toutes les heures). Cliquez pour désactiver.";
+    frMap["hava_oto_yenile_kapali_tooltip"] = "Synchronisation auto DÉSACTIVÉE. Cliquez pour actualiser maintenant et toutes les heures.";
     frMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -1475,6 +1505,9 @@ void Localization::init() {
     bnMap["dakika"] = "মিনিট";
     bnMap["yenile"] = "রিফ্রেশ";
     bnMap["hava_yenile_tooltip"] = "এখনই আবহাওয়া আপডেট করুন";
+    bnMap["hava_oto_yenile"] = "অটো সিঙ্ক";
+    bnMap["hava_oto_yenile_acik_tooltip"] = "অটো-সিঙ্ক চালু আছে (প্রতি ১ ঘণ্টায় আপডেট হয়)। বন্ধ করতে ক্লিক করুন।";
+    bnMap["hava_oto_yenile_kapali_tooltip"] = "অটো-সিঙ্ক বন্ধ আছে। এখনই রিফ্রেশ করতে এবং প্রতি ১ ঘণ্টায় অটো-আপডেট করতে ক্লিক করুন।";
     bnMap["hava_ruzgar_birim"] = "কিমি/ঘণ্টা";
 
     // ==========================================
@@ -1604,6 +1637,9 @@ void Localization::init() {
     ptMap["dakika"] = "minutos";
     ptMap["yenile"] = "Atualizar";
     ptMap["hava_yenile_tooltip"] = "Atualizar clima agora";
+    ptMap["hava_oto_yenile"] = "Auto Sinc.";
+    ptMap["hava_oto_yenile_acik_tooltip"] = "Sincronização automática ATIVA (atualiza a cada 1 hora). Clique para desativar.";
+    ptMap["hava_oto_yenile_kapali_tooltip"] = "Sincronização automática DESATIVADA. Clique para atualizar agora e a cada 1 hora automaticamente.";
     ptMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -1733,6 +1769,9 @@ void Localization::init() {
     nbMap["dakika"] = "Minutter";
     nbMap["yenile"] = "Oppdater";
     nbMap["hava_yenile_tooltip"] = "Oppdater været nå";
+    nbMap["hava_oto_yenile"] = "Autosynk";
+    nbMap["hava_oto_yenile_acik_tooltip"] = "Autosynk er PÅ (oppdaterer hver time). Klikk for å slå av.";
+    nbMap["hava_oto_yenile_kapali_tooltip"] = "Autosynk er AV. Klikk for å oppdatere nå og automatisk hver time.";
     nbMap["hava_ruzgar_birim"] = "km/t";
 
     // ==========================================
@@ -1862,6 +1901,9 @@ void Localization::init() {
     svMap["dakika"] = "Minuter";
     svMap["yenile"] = "Uppdatera";
     svMap["hava_yenile_tooltip"] = "Uppdatera vädret nu";
+    svMap["hava_oto_yenile"] = "Autosynk";
+    svMap["hava_oto_yenile_acik_tooltip"] = "Autosynk är PÅ (uppdaterar varje timme). Klicka för att stänga av.";
+    svMap["hava_oto_yenile_kapali_tooltip"] = "Autosynk är AV. Klicka för att uppdatera nu och automatiskt varje timme.";
     svMap["hava_ruzgar_birim"] = "km/h";
 
     // ==========================================
@@ -1991,6 +2033,9 @@ void Localization::init() {
     nlMap["dakika"] = "Minuten";
     nlMap["yenile"] = "Vernieuwen";
     nlMap["hava_yenile_tooltip"] = "Weer nu bijwerken";
+    nlMap["hava_oto_yenile"] = "Auto-sync";
+    nlMap["hava_oto_yenile_acik_tooltip"] = "Auto-sync is AAN (werkt elk uur bij). Klik om uit te schakelen.";
+    nlMap["hava_oto_yenile_kapali_tooltip"] = "Auto-sync is UIT. Klik om nu te vernieuwen en elk uur automatisch bij te werken.";
     nlMap["hava_ruzgar_birim"] = "km/u";
 
     // ==========================================
@@ -2120,6 +2165,9 @@ void Localization::init() {
     azMap["dakika"] = "Dəqiqə";
     azMap["yenile"] = "Yenilə";
     azMap["hava_yenile_tooltip"] = "Hava durumunu indi yenilə";
+    azMap["hava_oto_yenile"] = "Avto Yenilə";
+    azMap["hava_oto_yenile_acik_tooltip"] = "Avtomatik yeniləmə AÇIQDIR (hər 1 saatdan bir yenilənir). Söndürmək üçün klikləyin.";
+    azMap["hava_oto_yenile_kapali_tooltip"] = "Avtomatik yeniləmə BAĞLIDIR. İndi yeniləmək və hər 1 saatdan bir avtomatik yeniləmək üçün klikləyin.";
     azMap["hava_ruzgar_birim"] = "km/s";
 
     // ==========================================
@@ -2249,6 +2297,9 @@ void Localization::init() {
     idMap["dakika"] = "Menit";
     idMap["yenile"] = "Muat Ulang";
     idMap["hava_yenile_tooltip"] = "Perbarui cuaca sekarang";
+    idMap["hava_oto_yenile"] = "Sink. Otomatis";
+    idMap["hava_oto_yenile_acik_tooltip"] = "Sinkronisasi otomatis AKTIF (diperbarui setiap 1 jam). Klik untuk mematikan.";
+    idMap["hava_oto_yenile_kapali_tooltip"] = "Sinkronisasi otomatis NONAKTIF. Klik untuk memperbarui sekarang dan otomatis setiap 1 jam.";
     idMap["hava_ruzgar_birim"] = "km/j";
 
     // ==========================================
@@ -2378,6 +2429,9 @@ void Localization::init() {
     koMap["dakika"] = "분";
     koMap["yenile"] = "새로고침";
     koMap["hava_yenile_tooltip"] = "날씨 지금 업데이트";
+    koMap["hava_oto_yenile"] = "자동 동기화";
+    koMap["hava_oto_yenile_acik_tooltip"] = "자동 동기화 켜짐 (1시간마다 자동 업데이트). 끄려면 클릭하세요.";
+    koMap["hava_oto_yenile_kapali_tooltip"] = "자동 동기화 꺼짐. 지금 새로고침하고 1시간마다 자동 업데이트하려면 클릭하세요.";
     koMap["hava_ruzgar_birim"] = "km/h";
 }
 

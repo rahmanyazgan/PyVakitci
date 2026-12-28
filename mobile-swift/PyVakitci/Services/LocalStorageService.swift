@@ -42,6 +42,7 @@ public class LocalStorageService {
     private let keyAdhanSupplication = "pyvakitci_ezan_duasi"
     private let keyLanguage = "pyvakitci_language"
     private let keyTodayPrayerCache = "pyvakitci_today_prayer_cache"
+    private let keyWeatherAutoSync = "pyvakitci_weather_auto_sync"
 
     init() {}
 
@@ -141,6 +142,14 @@ public class LocalStorageService {
 
     public func setLanguage(_ lang: String) {
         userDefaults.set(lang, forKey: keyLanguage)
+    }
+
+    public func isWeatherAutoSyncEnabled() -> Bool {
+        return userDefaults.bool(forKey: keyWeatherAutoSync)
+    }
+
+    public func setWeatherAutoSyncEnabled(_ enabled: Bool) {
+        userDefaults.set(enabled, forKey: keyWeatherAutoSync)
     }
 
     public func saveLocation(_ location: SelectedLocation) {

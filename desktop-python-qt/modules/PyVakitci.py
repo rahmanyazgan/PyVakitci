@@ -748,6 +748,7 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         # 2) Weather widget in tab 2
         self.weather_widget = WeatherWidget(self.bolgesel_ayarlar_tab, cache_dir=self.settings_dir)
         self.weather_widget.setGeometry(QtCore.QRect(10, 8, 306, 378))
+        self.weather_widget.auto_sync_changed.connect(self._on_weather_auto_sync_changed)
         self.weather_widget.show()
 
         self.tabWidget.setTabIcon(1, self._create_weather_tab_icon())
@@ -756,6 +757,13 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.tabWidget.setTabToolTip(2, tr("tab_ayarlar"))
         self.tabWidget.setTabToolTip(3, tr("tab_ses"))
         self.tabWidget.setTabToolTip(4, tr("tab_linkler"))
+
+    def _on_weather_auto_sync_changed(self, enabled):
+        self.prepare_working_dir()
+        if not hasattr(self, "settings") or self.settings is None or self.settings.fileName() != self.settings_file:
+            self.settings = QtCore.QSettings(self.settings_file, QtCore.QSettings.IniFormat)
+        self.settings.setValue("Ayarlar/weather_auto_sync", "true" if enabled else "false")
+        self.settings.sync()
 
     def _switch_settings_subtab(self, index):
         if index == 0:
@@ -1400,6 +1408,10 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
 
             self.hicri_tarih_gun_ekle_spinBox.setValue(self._parse_int_setting(self.settings.value("Ayarlar/ilave_gun_sayisi"), 0))
 
+            weather_auto_sync = str(self.settings.value("Ayarlar/weather_auto_sync", "false")).strip().lower() in ("true", "1", "2")
+            if hasattr(self, "weather_widget") and self.weather_widget:
+                self.weather_widget.set_auto_sync(weather_auto_sync)
+
             volume_val = self._parse_int_setting(self.settings.value("Ses_Ayarlari/ses_ayari"), 30)
             self.horizontalSlider.setValue(volume_val)
             self.volume = self.horizontalSlider.value()
@@ -1499,6 +1511,8 @@ class PyVakitci(QtWidgets.QMainWindow, Ui_MainWindow):
         self.settings.setValue("Ayarlar/erken_uyari_suresi_sela", self.erken_uyari_sela_spinBox.text())
         self.settings.setValue("Ayarlar/hicri_gun_ilave", self.hicri_gun_ekle_checkBox.checkState())
         self.settings.setValue("Ayarlar/ilave_gun_sayisi", self.hicri_tarih_gun_ekle_spinBox.text())
+        if hasattr(self, "weather_widget") and self.weather_widget:
+            self.settings.setValue("Ayarlar/weather_auto_sync", "true" if self.weather_widget.auto_sync_enabled else "false")
         self.settings.setValue("Ses_Ayarlari/sabah", self.sabah_lineEdit.text())
         self.settings.setValue("Ses_Ayarlari/ogle", self.ogle_lineEdit.text())
         self.settings.setValue("Ses_Ayarlari/ikindi", self.ikindi_lineEdit.text())

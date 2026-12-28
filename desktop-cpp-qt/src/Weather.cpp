@@ -446,10 +446,20 @@ WeatherWidget::WeatherWidget(QWidget* parent) : QWidget(parent) {
     setObjectName("hava_durumu_widget");
 
     m_refreshBtn = new QPushButton("↻", this);
-    m_refreshBtn->setGeometry(228, 12, 64, 24);
+    m_refreshBtn->setObjectName("hava_oto_yenile_btn");
+    m_refreshBtn->setGeometry(200, 12, 94, 24);
+    m_refreshBtn->setCheckable(true);
     m_refreshBtn->setCursor(Qt::PointingHandCursor);
-    connect(m_refreshBtn, &QPushButton::clicked, this, [this]() {
+
+    m_autoSyncTimer = new QTimer(this);
+    m_autoSyncTimer->setInterval(3600 * 1000);
+    connect(m_autoSyncTimer, &QTimer::timeout, this, [this]() {
         refreshWeather(true);
+    });
+
+    connect(m_refreshBtn, &QPushButton::clicked, this, [this](bool checked) {
+        setAutoSync(checked, checked);
+        emit autoSyncToggled(checked);
     });
     retranslateUi();
 }
@@ -460,11 +470,40 @@ WeatherWidget::~WeatherWidget() {
     }
 }
 
-void WeatherWidget::retranslateUi() {
+void WeatherWidget::setAutoSync(bool enabled, bool refreshNow) {
+    m_autoSync = enabled;
     if (m_refreshBtn) {
-        m_refreshBtn->setText(QString("↻ %1").arg(Localization::tr("yenile")));
-        m_refreshBtn->setToolTip(Localization::tr("hava_yenile_tooltip"));
+        m_refreshBtn->setChecked(enabled);
     }
+    if (enabled) {
+        if (m_autoSyncTimer) m_autoSyncTimer->start(3600 * 1000);
+        if (refreshNow) refreshWeather(true);
+    } else {
+        if (m_autoSyncTimer) m_autoSyncTimer->stop();
+    }
+    updateAutoSyncButton();
+}
+
+void WeatherWidget::updateAutoSyncButton() {
+    if (!m_refreshBtn) return;
+    m_refreshBtn->setText(QString("↻ %1").arg(Localization::tr("hava_oto_yenile")));
+    m_refreshBtn->setToolTip(Localization::tr(
+        m_autoSync ? "hava_oto_yenile_acik_tooltip" : "hava_oto_yenile_kapali_tooltip"
+    ));
+    if (m_autoSync) {
+        m_refreshBtn->setStyleSheet(
+            "QPushButton { background-color: #10B981; color: #ffffff; border: 1px solid #059669; "
+            "border-radius: 5px; padding: 2px 6px; font-weight: bold; }"
+            "QPushButton:hover { background-color: #059669; border-color: #047857; }"
+            "QPushButton:pressed { background-color: #047857; }"
+        );
+    } else {
+        m_refreshBtn->setStyleSheet("");
+    }
+}
+
+void WeatherWidget::retranslateUi() {
+    updateAutoSyncButton();
     if (m_data.isValid) {
         QString todayIso = QDate::currentDate().toString(Qt::ISODate);
         m_data.condition = Localization::weatherDescription(m_data.wmoCode);
@@ -742,11 +781,11 @@ void WeatherWidget::paintEvent(QPaintEvent*) {
     p.setPen(subtitleColor);
     p.setFont(QFont("Segoe UI", 8, QFont::Bold));
     QString topLocation = (!m_city.isEmpty() && m_city != m_district) ? QString("%1 • %2").arg(m_country, m_city) : m_country;
-    p.drawText(QRectF(14, 10, 205, 15), Qt::AlignLeft | Qt::AlignVCenter, topLocation);
+    p.drawText(QRectF(14, 10, 182, 15), Qt::AlignLeft | Qt::AlignVCenter, topLocation);
 
     p.setPen(titleColor);
     p.setFont(QFont("Segoe UI", 12, QFont::Bold));
-    p.drawText(QRectF(14, 25, 205, 22), Qt::AlignLeft | Qt::AlignVCenter, m_district);
+    p.drawText(QRectF(14, 25, 182, 22), Qt::AlignLeft | Qt::AlignVCenter, m_district);
 
     if (m_loading && !m_data.isValid) {
         p.setPen(subtitleColor);

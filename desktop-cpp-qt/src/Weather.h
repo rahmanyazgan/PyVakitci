@@ -3,6 +3,7 @@
 
 #include <QWidget>
 #include <QPushButton>
+#include <QTimer>
 #include <QThread>
 #include <QVector>
 #include <QMap>
@@ -66,8 +67,13 @@ public:
 
     void setLocation(const QString& country, const QString& city, const QString& district, const QString& theme = "varsayilan", bool force = false);
     void setTheme(const QString& theme);
+    void setAutoSync(bool enabled, bool refreshNow = false);
+    bool isAutoSyncEnabled() const { return m_autoSync; }
     void stepAnimation();
     void retranslateUi();
+
+signals:
+    void autoSyncToggled(bool enabled);
 
 public slots:
     void refreshWeather(bool force = false);
@@ -82,6 +88,8 @@ private slots:
 
 private:
     QPushButton* m_refreshBtn = nullptr;
+    QTimer* m_autoSyncTimer = nullptr;
+    bool m_autoSync = false;
     WeatherFetchThread* m_activeThread = nullptr;
     WeatherData m_data;
     bool m_loading = true;
@@ -99,6 +107,7 @@ private:
     int remainingForecastDays() const;
     double maxScroll() const;
     void scrollToToday();
+    void updateAutoSyncButton();
     void drawCloud(QPainter& p, double x, double y, const QColor& color);
     void drawWeatherIcon(QPainter& p, double cx, double cy, double scale, const QString& iconType, bool isDay);
 };

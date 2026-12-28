@@ -21,7 +21,7 @@ Diyanet İşleri Başkanlığı verilerine göre tüm dünya ülke, şehir ve il
 - **4 Arayüz Modu:** **Vakit Saati** (24 saatlik canlı kadran), **Cam Kartlar** (dinamik gökyüzü ve hilal), **Modern Kartlar** ve **Klasik Görünüm**.
 - **5 Renk Teması:** Varsayılan, Koyu, Zümrüt, Gece Mavisi ve Kehribar.
 - **18 Dil Desteği:** Azərbaycan dili, Bahasa Indonesia, Deutsch, English, Español, Français, Italiano, Nederlands, Norsk, Português, Svenska, Türkçe, Русский, हिन्दी, বাংলা, 中文, 日本語, 한국어.
-- **Canlı Hava Durumu:** Open-Meteo üzerinden seçili konum için anlık hava durumu ve 5 günlük tahmin.
+- **Canlı Hava Durumu:** Open-Meteo üzerinden seçili konum için anlık hava durumu, 5 günlük tahmin ve saatlik otomatik yenileme (Auto Sync) düğmesi.
 - **Ezan, Dua, Sela ve Erken Uyarı:** Her vakit için ayrı ezan açma/kapama, ezan sonrası dua, Cuma selası dakika ayarı, vakit öncesi erken uyarı, özel ses dosyası seçimi, önizleme oynatma; masaüstünde uygulamaya özel ses seviyesi kontrolü, mobilde cihazın sistem ses seviyesini dinamik olarak takip etme.
 - **Medya Duraklatma ve Tek Kanal Ezan Kontrolü:** Ezan veya sela okunurken sistemde çalan medyayı (Spotify, tarayıcı, VLC, Winamp vb.) sesini kısmak yerine otomatik duraklatır. Mobil sürümlerde (Android & iOS) aynı anda yalnızca tek ses oynatılır: vakit ezanı, dua veya erken uyarı girdiğinde harici önizleme anında durdurulup vakit sesi çalınır; otomatik vakit sesleri harici önizleme ile kesilemez. Android sürümünde ezan ön plan servisiyle kesintisiz çalar; ezan okunurken uygulama kapatılamaz ve yalnızca bildirimdeki **"Ezanı Durdur"** düğmesinden susturulabilir.
 - **Mobil Özellikler (Android & iOS):** Ana ekran namaz vakti widget'ı ve sensör tabanlı kıble pusulası.

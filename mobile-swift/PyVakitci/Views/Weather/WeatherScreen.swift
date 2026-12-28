@@ -23,11 +23,14 @@ private enum WeatherIconKind {
 
 public struct WeatherScreen: View {
     @ObservedObject private var loc = LocalizationManager.shared
+    @State private var showAutoSyncTip: Bool = false
     public let location: SelectedLocation
     public let weatherData: WeatherData
     public let colors: AppThemeColors
     public let isLight: Bool
     public let isRefreshing: Bool
+    public let isAutoSyncEnabled: Bool
+    public let onToggleAutoSync: (Bool) -> Void
     public let onRefresh: () -> Void
 
     public init(
@@ -36,6 +39,8 @@ public struct WeatherScreen: View {
         colors: AppThemeColors,
         isLight: Bool = true,
         isRefreshing: Bool = false,
+        isAutoSyncEnabled: Bool = false,
+        onToggleAutoSync: @escaping (Bool) -> Void = { _ in },
         onRefresh: @escaping () -> Void = {}
     ) {
         self.location = location
@@ -43,6 +48,8 @@ public struct WeatherScreen: View {
         self.colors = colors
         self.isLight = isLight
         self.isRefreshing = isRefreshing
+        self.isAutoSyncEnabled = isAutoSyncEnabled
+        self.onToggleAutoSync = onToggleAutoSync
         self.onRefresh = onRefresh
     }
 
@@ -64,10 +71,12 @@ public struct WeatherScreen: View {
         let cardBorder = isLight ? Color(red: 0.89, green: 0.91, blue: 0.94) : Color(red: 0.20, green: 0.25, blue: 0.33).opacity(0.6)
         let cardBg = isLight ? Color(red: 0.97, green: 0.98, blue: 0.99) : colors.surface
         let todayRowBg = isLight ? Color(red: 0.94, green: 0.96, blue: 1.0) : Color(red: 0.12, green: 0.23, blue: 0.54).opacity(0.55)
+        let emeraldGreen = Color(red: 16.0 / 255.0, green: 185.0 / 255.0, blue: 129.0 / 255.0)
+        let autoSyncTip = loc.tr(isAutoSyncEnabled ? "w_auto_sync_on_tip" : "w_auto_sync_off_tip")
 
         VStack(spacing: 12) {
-                // 1. Location Header & Refresh Button
-                HStack(alignment: .center) {
+                // 1. Location Header & Auto-Sync Toggle
+                HStack(alignment: .center, spacing: 6) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(topLocationText)
                             .font(.system(size: 11, weight: .bold))
@@ -79,20 +88,70 @@ public struct WeatherScreen: View {
                             .lineLimit(1)
                     }
                     Spacer()
-                    Button(action: onRefresh) {
-                        Text("↻ \(loc.tr("w_refresh"))")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(colors.text)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(cardBg)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(cardBorder, lineWidth: 1)
-                            )
-                            .cornerRadius(8)
+                    Button(action: {
+                        onToggleAutoSync(!isAutoSyncEnabled)
+                    }) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text(loc.tr("w_auto_sync"))
+                                .font(.system(size: 12, weight: .semibold))
+                                .lineLimit(1)
+                        }
+                        .foregroundColor(isAutoSyncEnabled ? .white : colors.text)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7)
+                        .background(isAutoSyncEnabled ? emeraldGreen : cardBg)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(isAutoSyncEnabled ? emeraldGreen : cardBorder, lineWidth: 1)
+                        )
+                        .cornerRadius(8)
                     }
-                    .disabled(isRefreshing)
+                    .buttonStyle(.plain)
+                    .disabled(isRefreshing && !isAutoSyncEnabled)
+                    .help(autoSyncTip)
+                    .accessibilityHint(autoSyncTip)
+
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showAutoSyncTip.toggle()
+                        }
+                    }) {
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(isAutoSyncEnabled ? emeraldGreen : subtleText)
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .help(autoSyncTip)
+                    .accessibilityLabel(autoSyncTip)
+                }
+
+                if showAutoSyncTip {
+                    HStack(spacing: 6) {
+                        Image(systemName: isAutoSyncEnabled ? "checkmark.circle.fill" : "clock.arrow.2.circlepath")
+                            .font(.system(size: 12))
+                            .foregroundColor(isAutoSyncEnabled ? emeraldGreen : subtleText)
+                        Text(autoSyncTip)
+                            .font(.system(size: 11))
+                            .foregroundColor(subtleText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(cardBg)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(isAutoSyncEnabled ? emeraldGreen.opacity(0.5) : cardBorder, lineWidth: 1)
+                    )
+                    .cornerRadius(8)
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showAutoSyncTip = false
+                        }
+                    }
                 }
 
                 // 2. Current Weather Hero Card

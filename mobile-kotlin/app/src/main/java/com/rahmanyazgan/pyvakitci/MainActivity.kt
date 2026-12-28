@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
             // Weather state loaded asynchronously off the main thread
             var weatherData by remember { mutableStateOf<com.rahmanyazgan.pyvakitci.data.model.WeatherData?>(null) }
             var isWeatherRefreshing by remember { mutableStateOf(false) }
+            var isWeatherAutoSyncEnabled by remember { mutableStateOf(prefs.isWeatherAutoSyncEnabled) }
 
             // Compass state (active only on the Qibla tab)
             var azimuth by remember { mutableFloatStateOf(0f) }
@@ -153,6 +154,33 @@ class MainActivity : ComponentActivity() {
             var districts by remember { mutableStateOf<List<District>>(emptyList()) }
 
             val scope = rememberCoroutineScope()
+
+            fun refreshWeather() {
+                if (!isWeatherRefreshing) {
+                    isWeatherRefreshing = true
+                    scope.launch {
+                        val loc = prefs.location
+                        val (lat, lon) = weatherApi.resolveCoordinates(loc.countryName, loc.cityName, loc.districtName)
+                        if (loc.latitude != lat || loc.longitude != lon) {
+                            prefs.location = loc.copy(latitude = lat, longitude = lon)
+                        }
+                        val fresh = weatherApi.fetchWeather(lat, lon)
+                        if (fresh != null) {
+                            withContext(Dispatchers.IO) { dbHelper.saveWeatherCache(loc.districtId, fresh) }
+                            weatherData = fresh
+                        }
+                        isWeatherRefreshing = false
+                    }
+                }
+            }
+
+            // Hourly automatic weather sync when enabled
+            LaunchedEffect(isWeatherAutoSyncEnabled, prefs.location.districtId) {
+                while (isWeatherAutoSyncEnabled) {
+                    delay(60 * 60 * 1000L)
+                    refreshWeather()
+                }
+            }
 
             // Minute-level trigger guards to prevent duplicate adhan/warning playback
             var lastTriggeredPrayerMinute by remember { mutableStateOf<String?>(null) }
@@ -401,23 +429,13 @@ class MainActivity : ComponentActivity() {
                             location = prefs.location,
                             weatherData = weatherData,
                             colors = appColors,
+                            isAutoSyncEnabled = isWeatherAutoSyncEnabled,
                             isRefreshing = isWeatherRefreshing,
-                            onRefresh = {
-                                if (!isWeatherRefreshing) {
-                                    isWeatherRefreshing = true
-                                    scope.launch {
-                                        val loc = prefs.location
-                                        val (lat, lon) = weatherApi.resolveCoordinates(loc.countryName, loc.cityName, loc.districtName)
-                                        if (loc.latitude != lat || loc.longitude != lon) {
-                                            prefs.location = loc.copy(latitude = lat, longitude = lon)
-                                        }
-                                        val fresh = weatherApi.fetchWeather(lat, lon)
-                                        if (fresh != null) {
-                                            dbHelper.saveWeatherCache(loc.districtId, fresh)
-                                            weatherData = fresh
-                                        }
-                                        isWeatherRefreshing = false
-                                    }
+                            onToggleAutoSync = { enabled ->
+                                isWeatherAutoSyncEnabled = enabled
+                                prefs.isWeatherAutoSyncEnabled = enabled
+                                if (enabled) {
+                                    refreshWeather()
                                 }
                             },
                             modifier = Modifier.padding(innerPadding)

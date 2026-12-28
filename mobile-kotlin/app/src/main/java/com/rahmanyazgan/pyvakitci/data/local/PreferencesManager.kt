@@ -33,6 +33,7 @@ class PreferencesManager(context: Context) {
         private const val PREFIX_AZAN_DISPLAY_NAME = "azan_display_name_"
 
         private const val KEY_TODAY_CACHE = "today_prayer_cache"
+        private const val KEY_WEATHER_AUTO_SYNC = "weather_auto_sync"
     }
 
     var location: SelectedLocation
@@ -86,6 +87,10 @@ class PreferencesManager(context: Context) {
     var isVibrationEnabled: Boolean
         get() = prefs.getBoolean(KEY_VIBRATION, true)
         set(value) = prefs.edit().putBoolean(KEY_VIBRATION, value).apply()
+
+    var isWeatherAutoSyncEnabled: Boolean
+        get() = prefs.getBoolean(KEY_WEATHER_AUTO_SYNC, false)
+        set(value) = prefs.edit().putBoolean(KEY_WEATHER_AUTO_SYNC, value).apply()
 
     fun normalizePrayerKey(name: String): String {
         val clean = name.trim().lowercase(java.util.Locale("tr", "TR"))

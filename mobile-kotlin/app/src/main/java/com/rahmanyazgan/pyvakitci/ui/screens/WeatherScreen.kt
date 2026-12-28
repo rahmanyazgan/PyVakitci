@@ -1,5 +1,6 @@
 package com.rahmanyazgan.pyvakitci.ui.screens
 
+import android.widget.Toast
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -26,10 +27,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PlainTooltipBox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +52,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -100,15 +107,18 @@ private fun localizedDayName(date: String, fallback: String, todayIso: String, i
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherScreen(
     location: SelectedLocation,
     weatherData: WeatherData?,
     colors: AppColors,
+    isAutoSyncEnabled: Boolean = false,
     isRefreshing: Boolean = false,
-    onRefresh: () -> Unit = {},
+    onToggleAutoSync: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val todayIso = TimeUtil.getTodayString()
     val isLight = colors.background.luminance() > 0.5f
     val dailyList = weatherData?.daily ?: emptyList()
@@ -178,22 +188,40 @@ fun WeatherScreen(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            OutlinedButton(
-                onClick = onRefresh,
-                enabled = !isRefreshing,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, cardBorder),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = cardBg,
-                    contentColor = strongText
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            val activeGreen = Color(0xFF10B981)
+            val syncTooltip = L10n.t(if (isAutoSyncEnabled) "w_auto_sync_on_tip" else "w_auto_sync_off_tip")
+            PlainTooltipBox(
+                tooltip = { Text(syncTooltip) }
             ) {
-                Text(
-                    text = "↻ ${L10n.t("w_refresh")}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                OutlinedButton(
+                    onClick = {
+                        val nextState = !isAutoSyncEnabled
+                        onToggleAutoSync(nextState)
+                        val tip = L10n.t(if (nextState) "w_auto_sync_on_tip" else "w_auto_sync_off_tip")
+                        Toast.makeText(context, tip, Toast.LENGTH_SHORT).show()
+                    },
+                    enabled = !isRefreshing || isAutoSyncEnabled,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, if (isAutoSyncEnabled) activeGreen else cardBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (isAutoSyncEnabled) activeGreen else cardBg,
+                        contentColor = if (isAutoSyncEnabled) Color.White else strongText
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.tooltipAnchor()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Sync,
+                        contentDescription = syncTooltip,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = L10n.t("w_auto_sync"),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
 

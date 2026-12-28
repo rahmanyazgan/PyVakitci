@@ -28,6 +28,8 @@ struct PyVakitciApp: App {
 
     @State private var weatherData: WeatherData = WeatherData.defaultSample()
     @State private var isWeatherRefreshing: Bool = false
+    @State private var isWeatherAutoSyncEnabled: Bool
+    @State private var lastAutoWeatherSync: Date = Date()
 
     @State private var countries: [Country] = []
     @State private var cities: [City] = []
@@ -44,6 +46,7 @@ struct PyVakitciApp: App {
         _location = State(initialValue: savedLoc)
         _prayerTimes = State(initialValue: initialTimes)
         _activePrayerInfo = State(initialValue: TimeUtil.calculateActivePrayer(prayerTimes: initialTimes))
+        _isWeatherAutoSyncEnabled = State(initialValue: LocalStorageService.shared.isWeatherAutoSyncEnabled())
     }
 
     var body: some Scene {
@@ -69,6 +72,15 @@ struct PyVakitciApp: App {
                             colors: colors,
                             isLight: themeManager.currentTheme == "varsayilan",
                             isRefreshing: isWeatherRefreshing,
+                            isAutoSyncEnabled: isWeatherAutoSyncEnabled,
+                            onToggleAutoSync: { enabled in
+                                self.isWeatherAutoSyncEnabled = enabled
+                                LocalStorageService.shared.setWeatherAutoSyncEnabled(enabled)
+                                if enabled {
+                                    self.lastAutoWeatherSync = Date()
+                                    self.refreshWeatherOnly()
+                                }
+                            },
                             onRefresh: {
                                 refreshWeatherOnly()
                             }
@@ -120,6 +132,12 @@ struct PyVakitciApp: App {
                 let now = Date()
                 self.currentTimeStr = TimeUtil.getCurrentTimeString(date: now)
                 self.activePrayerInfo = TimeUtil.calculateActivePrayer(prayerTimes: prayerTimes, date: now)
+
+                // Hourly automatic weather sync when enabled
+                if isWeatherAutoSyncEnabled && now.timeIntervalSince(lastAutoWeatherSync) >= 3600 {
+                    self.lastAutoWeatherSync = now
+                    self.refreshWeatherOnly()
+                }
 
                 // Handle midnight date rollover
                 let today = TimeUtil.getTodayString(date: now)
